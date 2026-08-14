@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Backtest artifacts
+results/
+historical-data/
+
+# Golden master working output — the committed baseline lives in test/golden/
+test/golden/*.actual.json
+
+.DS_Store
+Thumbs.db
+*.log
