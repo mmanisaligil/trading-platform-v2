@@ -211,7 +211,7 @@ for (let x = lo; x < hi; x += bandSize) {
   if (!at.length) continue;
   const s = summarize(at);
   cumulative.push({ threshold: x, ...s });
-  const flag = s.expectancyR > 0 && s.expectancyR > 2 * s.seR ? '  ← positive beyond 2·SE' : '';
+  const flag = s.ci95 && s.ci95.lo > 0 ? '  ← 95% CI excludes zero' : '';
   console.log(
     `${String(x).padStart(4)} ${String(s.n).padStart(7)} ${String(s.winRate).padStart(6)}  ` +
     `${String(s.expectancyR).padStart(7)} ${String(s.seR).padStart(6)} ${String(s.totalR).padStart(8)} ` +
@@ -236,6 +236,7 @@ const slSrc = {};
 for (const t of allTrades) slSrc[t.slSource] = (slSrc[t.slSource] ?? 0) + 1;
 console.log(`stop anchor: ${Object.entries(slSrc).map(([k, v]) => `${k} ${v} (${(v / all.n * 100).toFixed(0)}%)`).join(' · ')}`);
 console.log(`avg hold ${all.avgBars} bars · median ${all.medianR}R · best ${all.bestR}R · worst ${all.worstR}R`);
+console.log(`E[R] ${all.expectancyR} · bootstrap 95% CI [${all.ci95?.lo}, ${all.ci95?.hi}] · best single trade = ${(all.topTradeShare * 100).toFixed(0)}% of total R`);
 
 // ── Bucket coverage ───────────────────────────────────────────────
 // A bucket that never fires is not neutral: it sits in the derived
@@ -284,11 +285,14 @@ for (let i = 0; i < cumulative.length; i++) {
 
 console.log(`\n── CANDIDATE GATE ───────────────────────────────────────────`);
 if (candidate) {
-  const significant = candidate.expectancyR > 2 * candidate.seR;
+  const significant = candidate.ci95 && candidate.ci95.lo > 0;
   console.log(`gates['${tf}'] ≈ ${candidate.threshold}  ·  n=${candidate.n} · E=${candidate.expectancyR}R ±${candidate.seR} · WR ${candidate.winRate}%`);
+  console.log(`bootstrap 95% CI [${candidate.ci95?.lo}, ${candidate.ci95?.hi}]`);
   console.log(significant
-    ? `expectancy exceeds 2·SE — the sample supports the claim.`
-    : `⚠ expectancy is within 2·SE of zero. NOT yet a fittable gate: widen the sample (more symbols, R2/R4) before committing.`);
+    ? `the resampled interval excludes zero — the sample supports the claim.`
+    : `⚠ the resampled interval includes zero. NOT a fittable gate: the apparent edge`
+    + `
+  is not separable from the handful of trades carrying it.`);
 } else {
   console.log(`No threshold gives sustained positive expectancy on this sample.`);
   console.log(`That is a result, not a failure: it says S1 as declared does not have an edge HERE.`);

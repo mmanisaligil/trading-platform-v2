@@ -145,6 +145,34 @@ was too strong.
 
 ---
 
+## 4 · Is the LONG edge just the bull market?
+
+The R1 findings flagged that a `shortDelta` fitted on 2020–2026 crypto would
+encode the sample's drift. Splitting the 4h pooled trades by calendar year
+tests it:
+
+| year | n LONG | E[R] LONG | ±SE | n SHORT | E[R] SHORT | ±SE |
+|---|---:|---:|---:|---:|---:|---:|
+| 2020 | 92 | **+0.700** | 0.269 | 47 | −0.184 | 0.194 |
+| 2021 | 142 | +0.093 | 0.151 | 72 | +0.150 | 0.219 |
+| 2022 | 77 | −0.168 | 0.190 | 183 | −0.157 | 0.103 |
+| 2023 | 139 | **+0.428** | 0.284 | 92 | −0.395 | 0.157 |
+| 2024 | 132 | −0.002 | 0.153 | 97 | +0.032 | 0.146 |
+| 2025 | 99 | +0.090 | 0.184 | 139 | −0.301 | 0.095 |
+| 2026 | 70 | +0.445 | 0.459 | 102 | +0.161 | 0.279 |
+
+Two readings, and both matter:
+
+- **SHORT's weakness is not a sampling artefact.** If LONG's advantage were
+  purely directional drift, SHORT should have worked in **2022** — the one
+  clearly bearish year, and the only year where SHORT signals outnumber LONG
+  two to one. It did not: −0.157. A trend-continuation short does not work in
+  this construction even when the trend is down.
+- **LONG's edge is not consistent either.** It is carried by 2020 and 2023;
+  five of seven years are inside one standard error of zero. The pooled
+  +0.218R is a real number over 751 trades, but it is not an edge you could
+  count on in any given year.
+
 ## Verdict
 
 The scoring model, not the strategy, is what has failed so far. Specifically:
