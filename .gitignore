@@ -8,6 +8,11 @@ dist/
 results/
 historical-data/
 
+# Kline cache — large, and regenerable with tools/fetch-klines.js.
+# Each series carries a .meta.json recording market, host, range and gap
+# integrity, so a re-fetch is verifiable rather than merely repeated.
+data/
+
 # Golden master working output — the committed baseline lives in test/golden/
 test/golden/*.actual.json
 
