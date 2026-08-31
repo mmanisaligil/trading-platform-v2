@@ -152,8 +152,21 @@ export async function replay(config) {
     const l = typeof ls      === 'function' ? ls(bar)      : ls;
 
     let result;
-    try { result = scoreFn({ d, cfg: activeCfg, htfData, funding: f, oi: o, ls: l, tf, symbol, bar, index: i }); }
-    catch { errors.score++; continue; }
+    try {
+      result = scoreFn({
+        d, cfg: activeCfg, htfData, funding: f, oi: o, ls: l,
+        tf, symbol, bar, index: i,
+        // Scenarios need both: `regime` for vetoes that read it, and the
+        // window itself for anything analyze() does not return — the
+        // volume array in particular, which S1's volumeSignature reads
+        // and which must be the same window as d.closes.
+        regime, slice,
+      });
+    } catch (e) {
+      errors.score++;
+      if (errors.score === 1) errors.firstScoreError = e.message;
+      continue;
+    }
 
     const rec = {
       i,
@@ -172,6 +185,10 @@ export async function replay(config) {
 
   return {
     records,
+    // The bar array the records index into. Returned so a caller can
+    // simulate forward from a signal without re-loading and re-slicing
+    // a second copy that might not align.
+    klines,
     meta: {
       symbol, tf, market, from, to,
       window: growingWindow ? 'growing (v0.8)' : window,
