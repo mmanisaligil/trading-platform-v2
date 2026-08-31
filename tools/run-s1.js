@@ -225,6 +225,38 @@ for (const t of allTrades) slSrc[t.slSource] = (slSrc[t.slSource] ?? 0) + 1;
 console.log(`stop anchor: ${Object.entries(slSrc).map(([k, v]) => `${k} ${v} (${(v / all.n * 100).toFixed(0)}%)`).join(' · ')}`);
 console.log(`avg hold ${all.avgBars} bars · median ${all.medianR}R · best ${all.bestR}R · worst ${all.worstR}R`);
 
+// ── Bucket coverage ───────────────────────────────────────────────
+// A bucket that never fires is not neutral: it sits in the derived
+// denominator and can only deflate its tier. A bucket that always fires
+// carries no information. Neither throws — scoring a legitimate 0 for
+// every bar is indistinguishable, to the contract layer, from a bucket
+// that simply is not firing today. That is audit C-03's failure mode in
+// a new costume, so it is reported on every run instead of being found
+// by hand a thousand trades later.
+const instrumented = allTrades.filter(t => t.buckets);
+if (instrumented.length) {
+  const ids = Object.keys(instrumented[0].buckets);
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+  const dead = [], always = [], discriminating = [];
+
+  for (const id of ids) {
+    const on  = instrumented.filter(t => t.buckets[id] > 0);
+    const off = instrumented.filter(t => !(t.buckets[id] > 0));
+    if (!on.length)  { dead.push(id);   continue; }
+    if (!off.length) { always.push(id); continue; }
+    discriminating.push({ id, fired: on.length, delta: mean(on.map(t => t.R)) - mean(off.map(t => t.R)) });
+  }
+
+  console.log(`\n── BUCKET COVERAGE ──────────────────────────────────────────`);
+  if (dead.length)   console.log(`⚠ NEVER fires — dead denominator weight: ${dead.join(', ')}`);
+  if (always.length) console.log(`  always fires — carries no information: ${always.join(', ')}`);
+  discriminating.sort((a, b) => b.delta - a.delta);
+  console.log(`  bucket                fired    ΔE[R] fired vs not`);
+  for (const b of discriminating) {
+    console.log(`  ${b.id.padEnd(22)} ${String(b.fired).padStart(5)}    ${b.delta >= 0 ? '+' : ''}${b.delta.toFixed(3)}`);
+  }
+}
+
 console.log(`\n── ELIGIBILITY ──────────────────────────────────────────────`);
 console.log(Object.entries(reasonTotals).map(([k, v]) => `${k} ${v}`).join(' · '));
 console.log(`veto firings: ${Object.entries(vetoTotals).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);

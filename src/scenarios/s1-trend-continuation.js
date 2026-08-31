@@ -279,15 +279,19 @@ export const S1 = buildScenario({
     { id: 'pocAlign', tier: 3, max: 8, sign: 'positive-only',
       score: (c) => {
         const p = c.d.poc;
-        if (!p?.migrating) return 0;
-        return (isLong(c) ? p.pocBull : p.pocBear) ? 8 : 0;
+        // `migrating` is a STRING — 'up' | 'down' | 'flat'. A truthiness
+        // check passes 'flat' too, which is the opposite of what the
+        // bucket means.
+        if (!p || p.migrating === 'flat' || !p.migrating) return 0;
+        return p.migrating === (isLong(c) ? 'up' : 'down') ? 8 : 0;
       } },
 
     { id: 'cvdAlign', tier: 3, max: 8, sign: 'positive-only',
       score: (c) => {
         const v = c.d.cvd;
         if (!v) return 0;
-        return v.cvdDir === (isLong(c) ? 'bull' : 'bear') ? 8 : 0;
+        // calcCVD emits 'up' | 'down', NOT 'bull' | 'bear'.
+        return v.cvdDir === (isLong(c) ? 'up' : 'down') ? 8 : 0;
       } },
 
     { id: 'wyckoffPhase', tier: 3, max: 6, sign: 'positive-only',
