@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\"",
     "golden:capture": "node tools/golden-capture.js",
     "golden:verify": "node tools/golden-verify.js",
     "fetch": "node tools/fetch-klines.js",
