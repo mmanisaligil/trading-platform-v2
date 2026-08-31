@@ -1,0 +1,163 @@
+# S1 · the three validation items
+
+**Date:** 2026-08-31
+Follows [S1-R1-FINDINGS.md](./S1-R1-FINDINGS.md), which ended with "no gate is
+fittable yet" and three pieces of work to explain why. This is what they found.
+
+---
+
+## 1 · Maker entry — helps on 4h, does NOT help on 1h
+
+The R1 findings predicted a maker fill was "the single change most likely to
+flip 1h". **That prediction was wrong**, and the reason is instructive.
+
+Model: rest a passive limit at the geometry's entry anchor for up to 5 bars,
+pay the maker rate (0.02%) with no slippage, and count an unfilled order as no
+trade. Exits are now costed per leg by order type — a stop is stop-market and
+slips, a target is a resting limit that earns maker — because charging taker on
+both overstates the cost of every winning trade.
+
+| | n | WR | E[R] |
+|---|---:|---:|---:|
+| 1h BTC · market | 2317 | 33.9% | −0.193 |
+| 1h BTC · limit | 1473 | 31.8% | **−0.205** |
+| 4h pooled · market | 1483 | 38.6% | +0.055 |
+| 4h pooled · limit | 909 | 35.6% | **+0.108** |
+
+On 1h the fee saving is cancelled by **adverse selection**: a passive buy only
+fills when the pullback deepens, and a pullback that deepens is exactly the one
+that fails. Win rate drops 2.1 points and 36% of signals never fill at all.
+
+On 4h the same mechanism costs less than the fee saving is worth, and the effect
+concentrates almost entirely in LONG:
+
+| 4h pooled | n | E[R] | ±SE |
+|---|---:|---:|---:|
+| LONG · market | 751 | +0.218 | 0.091 |
+| LONG · limit | 447 | **+0.398** | 0.166 |
+| SHORT · market | 732 | −0.117 | 0.063 |
+| SHORT · limit | 462 | −0.173 | 0.082 |
+
+**A risk floor came back with it.** The first limit run printed E = −2.35R, which
+is impossible when a stop is −1R by construction. A fill at the anchor can rest
+basis points from the pullback stop, at which point the round trip costs more
+than the entire risk. v0.8's simulator carried a 0.30-ATR floor with a comment
+explaining exactly this; the rewrite dropped it and rediscovered it within a
+day. It is now in the geometry, where it belongs — an entry that close to its
+own invalidation is not a tight stop, it is no room.
+
+---
+
+## 2 · The dead detectors — one defect, one design problem
+
+### `fvg.priceInFVG` could never be true
+
+Mitigation scanned `closes.slice(i+1)`, which **includes the current bar**, so a
+gap price was sitting inside got marked mitigated by that very fact — and
+`priceInFVG` only tests unmitigated gaps. *[measured]* 2,719 sampled bars across
+1h, 4h and 1d: zero firings, on every timeframe, as the logic requires.
+
+Fixed; details and blast radius in [ENGINE-FIXES-v09.md](./ENGINE-FIXES-v09.md).
+
+**This was never only an S1 problem.** The golden diff shows the live v0.8 panel
+had a `Price in bull FVG zone +10pts` score modifier and a pre-signal maturity
+contributor that were dead for the same reason, and nothing ever reported it.
+
+### `detectAbsorption` is a conjunction too tight for higher timeframes
+
+Not a logic defect. It needs a volume spike ≥ 2.5× the 20-bar mean AND a body
+< 0.35 ATR AND a prior 10-bar move > 0.5 ATR AND proximity to structure.
+
+| TF | n | vol spike | small body | both | fires |
+|---|---:|---:|---:|---:|---:|
+| 1h | 1424 | 89 | 773 | 14 | 4 |
+| 4h | 1129 | 46 | 617 | 7 | **0** |
+| 1d | 166 | 3 | 86 | 0 | **0** |
+
+Left alone deliberately: retuning 2.5× to make a bucket fire is fitting a
+detector to a desired outcome. It needs a decision — a timeframe-aware threshold
+derived from the volume distribution, or dropping the bucket above 1h.
+
+---
+
+## 3 · Does the score rank trades? — the composite, no; three buckets, yes
+
+`tools/analyze-ranking.js` runs offline on a results file, so every alternative
+scoring is compared on an **identical** trade population — only the ordering
+changes. Spearman rank correlation against realized R, because a gate does not
+care about linearity, only about ordering.
+
+### 4h pooled, n=1520 (noise threshold |ρ| < 0.051)
+
+| scoring | ρ | |
+|---|---:|---|
+| **composite score** | **−0.019** | noise — it does not rank at all |
+| t1Norm | +0.040 | noise |
+| **t2Norm** | **−0.084** | **ranks INVERSELY** |
+| t3Norm | +0.072 | ranks positively |
+| `cvdAlign` | +0.085 | |
+| `wyckoffPhase` | +0.083 | |
+| `macdResumption` | +0.081 | |
+| `volumeSignature` | −0.080 | |
+| `rsiBand` | −0.079 | |
+| `pullbackDepth` | −0.064 | |
+| `entryProximity` | −0.062 | |
+
+**T2 — the tier the spec calls "the discriminating tier" — ranks inversely, and
+every one of its buckets except `macdResumption` is negative.** The design
+thesis is that a healthy, shallow, well-timed pullback near the mean makes a
+better trade. On 4,700 trades across two timeframes, the data says the opposite.
+T3, the "reward layer" the design treats as least important, is the tier that
+works.
+
+### The upper bound, and it survives out of sample
+
+A greedy equal-weight search over the bucket set — an upper bound on how much
+ranking power these inputs contain at all, not a proposed scoring:
+
+| subset | fitted on | ρ in-sample | ρ **out of sample** |
+|---|---|---:|---:|
+| `cvdAlign + wyckoffPhase + macdResumption` | 4h | 0.097 | **0.092** (on 1h) |
+| `macdResumption + e200` | 1h | 0.135 | 0.068 (on 4h) |
+
+And per symbol on 4h, against the composite on the same trades:
+
+| symbol | n | ρ 3-bucket | ρ composite |
+|---|---:|---:|---:|
+| BTC | 531 | +0.112 | −0.020 |
+| ETH | 501 | +0.096 | −0.056 |
+| SOL | 451 | +0.105 | −0.007 |
+
+Three equally-weighted buckets rank consistently at ρ ≈ 0.10 where the
+19-bucket weighted composite ranks at zero, and the result transfers to a
+different timeframe and holds across every symbol. It is a small effect — ρ 0.10
+is a weak ordering, not a printing press — but it is a real one, and it is more
+than the current score achieves.
+
+### A caution on reading bucket deltas
+
+`macdResumption` has a **negative** mean-R delta (−0.072) and a **positive** rank
+correlation (+0.081). Both are correct: it fires on trades that are typically
+better but occasionally much worse. R distributions have a long right tail and a
+fat left one, so the mean answers a different question than the ordering does.
+The earlier findings note called it a "harmful bucket" on the mean alone; that
+was too strong.
+
+---
+
+## Verdict
+
+The scoring model, not the strategy, is what has failed so far. Specifically:
+
+1. **1h is not salvageable by fee mechanics.** Gross expectancy is ~0 and the
+   maker route is closed by adverse selection.
+2. **4h LONG is the live candidate** — +0.398R ± 0.166 with limit entry — and
+   4h SHORT is consistently negative on a sample that is structurally bullish.
+3. **The composite score does not rank, and T2 ranks backwards.** No reweighting
+   *of the current tier design* can fix that, because the tier that is supposed
+   to discriminate is anti-correlated with outcome.
+4. **A small, stable ranking does exist** in `cvdAlign + wyckoffPhase +
+   macdResumption` — and note that one of those three was dead code until
+   yesterday.
+
+Nothing here has been written into config. `S1.gates` is still `null`.
