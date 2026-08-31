@@ -173,19 +173,78 @@ Two readings, and both matter:
   +0.218R is a real number over 751 trades, but it is not an edge you could
   count on in any given year.
 
+## 5 · R4 — pooled across nine symbols
+
+BTC · ETH · SOL · BNB · XRP · ADA · LINK · AVAX · DOGE, 2020–2026, gate open.
+Intervals are bootstrap 95% CIs, not ±SE: one trade carries 22–60% of the total
+R in these runs, and the SE of a mean badly understates that.
+
+| run | subset | n | E[R] | 95% CI | LONG positive in |
+|---|---|---:|---:|---|---|
+| 4h limit | ALL | 2676 | +0.038 | [−0.052, 0.138] | — |
+| 4h limit | **LONG** | 1192 | **+0.232** | **[0.060, 0.438]** | **7 / 9 symbols** |
+| 4h limit | SHORT | 1484 | −0.118 | [−0.204, −0.028] | — |
+| 4h market | ALL | 4260 | −0.011 | [−0.067, 0.046] | — |
+| 4h market | LONG | 1971 | +0.061 | [−0.033, 0.160] | 5 / 9 |
+| 4h market | SHORT | 2289 | −0.072 | [−0.140, −0.004] | — |
+| 1d limit | ALL | 455 | −0.027 | [−0.216, 0.181] | 3 / 9 |
+
+Three things fall out.
+
+**The three-major sample was flattering.** 4h market LONG was +0.218 on
+BTC/ETH/SOL and is +0.061 across nine. Adding six symbols I had not looked at
+cut the effect by two thirds — which is exactly what R4 is for, and the reason
+spec §9.2 insisted on pooling.
+
+**One combination survives: 4h · LONG · limit entry.** +0.232R over 1,192
+trades, CI excluding zero, positive in seven of nine symbols independently.
+Its best single trade is 22% of the total, so it is not one lucky outlier.
+
+**SHORT is negative with a CI excluding zero in both entry models.** Not weak —
+negative. Combined with §4 (SHORT failed even in 2022, the one bear year), the
+evidence says S1-as-declared does not have a short side.
+
+**1d is not calibratable**, as spec §9.2 predicted: 455 trades across nine
+symbols, everything spanning zero.
+
+---
+
 ## Verdict
 
-The scoring model, not the strategy, is what has failed so far. Specifically:
+**The decision rule was: if a threshold gives expectancy whose interval excludes
+zero, commit the gate and move on; if not, redesign the scoring model before
+writing a second scenario.**
 
-1. **1h is not salvageable by fee mechanics.** Gross expectancy is ~0 and the
-   maker route is closed by adverse selection.
-2. **4h LONG is the live candidate** — +0.398R ± 0.166 with limit entry — and
-   4h SHORT is consistently negative on a sample that is structurally bullish.
-3. **The composite score does not rank, and T2 ranks backwards.** No reweighting
-   *of the current tier design* can fix that, because the tier that is supposed
-   to discriminate is anti-correlated with outcome.
-4. **A small, stable ranking does exist** in `cvdAlign + wyckoffPhase +
-   macdResumption` — and note that one of those three was dead code until
-   yesterday.
+No threshold does. `run-s1` reports "no threshold gives sustained positive
+expectancy" on every 4h run, and §3 explains why: the composite score's rank
+correlation with outcome is −0.019. **A gate cannot be fitted to a score that
+carries no information, at any threshold.**
 
-Nothing here has been written into config. `S1.gates` is still `null`.
+But the run also found something the rule did not anticipate:
+
+> S1's **vetoes and geometry** produce a measurable edge. S1's **score** does not.
+> 4h · LONG · limit entry is +0.232R [0.060, 0.438] across nine symbols with the
+> gate fully open — that is, taking *every* eligible signal.
+
+The edge lives in eligibility, not in ranking. That matters beyond S1, because
+the architecture assumes score-then-gate for all seven scenarios, and on the
+best-evidenced one the scoring layer contributes nothing while the veto layer
+does the work.
+
+### What follows, in order
+
+1. **Do not commit a gate.** There is nothing to commit; `S1.gates` stays `null`.
+   A gate of 30 on a non-ranking score would be a number that looks like
+   calibration and is not.
+2. **Rebuild S1's score from what ranks, or drop it.** Two candidates, and they
+   are a designed experiment rather than a tuning pass: (a) a three-bucket score
+   from `cvdAlign + wyckoffPhase + macdResumption`, which held ρ ≈ 0.09 out of
+   sample; (b) no score at all — S1 as a pure veto filter, which is what the R4
+   result actually measures. (b) is the honest baseline that (a) must beat.
+3. **Fix the tier design or admit T2 is inverted.** T2 is the tier the spec calls
+   discriminating and it ranks backwards, on every sample tested. Reweighting
+   inside the current tier structure cannot repair that.
+4. **Decide on SHORT.** On this evidence S1 is LONG-only. That is a scenario
+   design decision, not a `shortDelta`.
+5. **Only then S2.** The template it would copy is the one that just failed its
+   scoring half.
