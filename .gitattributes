@@ -5,3 +5,4 @@
 # any line-ending normalisation would silently change its sha256 and
 # invalidate every refactor check made against it.
 test/golden/baseline.json -text -diff
+test/golden/baseline-v09.json -text -diff

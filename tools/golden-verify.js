@@ -25,12 +25,34 @@ import { TFC } from '../src/config/tfc.js';
 
 const engine = { analyze, computeRegime, resolveParams, scoreSignal, TFC };
 
-const BASELINE = path.resolve('test/golden/baseline.json');
+// ── Which baseline is authoritative ───────────────────────────────
+// baseline.json was captured from the LEGACY v8.2.0 engine and proved the
+// ESM extraction behaviour-neutral. Once v0.9 makes a DELIBERATE fix to
+// engine behaviour, that baseline can no longer be the target — it
+// encodes the defect. So a fix is landed in two steps:
+//
+//   1. run verify against the legacy baseline and read the diff. Every
+//      divergent field must be one the fix was supposed to touch. That
+//      report is the evidence the change is contained.
+//   2. re-run with --rebaseline to freeze the new behaviour into
+//      baseline-v09.json, which every later refactor is checked against.
+//
+// The legacy baseline stays in the repo as the audit trail. --legacy
+// forces a comparison against it.
+const LEGACY_BASELINE = path.resolve('test/golden/baseline.json');
+const V09_BASELINE    = path.resolve('test/golden/baseline-v09.json');
+const REBASELINE = process.argv.includes('--rebaseline');
+const FORCE_LEGACY = process.argv.includes('--legacy');
+
+const useV09 = !FORCE_LEGACY && fs.existsSync(V09_BASELINE);
+const BASELINE = useV09 ? V09_BASELINE : LEGACY_BASELINE;
+
 if (!fs.existsSync(BASELINE)) {
   console.error('[VERIFY] No baseline. Run: node tools/golden-capture.js');
   process.exit(1);
 }
 const baseline = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+console.log(`[VERIFY] comparing against ${useV09 ? 'baseline-v09.json (v0.9 core)' : 'baseline.json (legacy v8.1)'}`);
 
 // ── Deep diff, reporting paths ────────────────────────────────────
 const EPS_REL = 1e-9;
@@ -105,6 +127,23 @@ for (const fx of FIXTURES) {
       ...runSample(engine, { klines, barIdx, tf: fx.tf, opts, inputs, htfKlines }),
     });
   }
+}
+
+// ── Rebaseline ────────────────────────────────────────────────────
+if (REBASELINE) {
+  fs.writeFileSync(V09_BASELINE, JSON.stringify({
+    meta: {
+      engineVersion: '0.9.0',
+      capturedFrom: 'src/core (v0.9 ESM core)',
+      capturedAt: new Date().toISOString(),
+      note: 'Freezes v0.9 behaviour INCLUDING deliberate divergences from v8.1. '
+          + 'See docs/ENGINE-FIXES-v09.md for every intentional change and why. '
+          + 'baseline.json remains the legacy record; verify --legacy compares to it.',
+    },
+    records: actual,
+  }));
+  console.log(`[VERIFY] → wrote ${actual.length} records to test/golden/baseline-v09.json`);
+  process.exit(0);
 }
 
 // ── Compare ───────────────────────────────────────────────────────

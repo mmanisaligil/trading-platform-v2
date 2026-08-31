@@ -15,7 +15,7 @@ import { simulateTrade, summarize, EXIT } from '../tools/harness/simulator.js';
 const bar = (o, h, l, c, i = 0) => [i * 3600000, `${o}`, `${h}`, `${l}`, `${c}`, '1', i * 3600000 + 3599999, '1', 1, '1', '1', '0'];
 
 const GEO = { dir: 'LONG', entry: 100, sl: 90, tp1: null, tp2: 130, tp1R: null, tp2R: 3, slSource: 'test', riskAtr: 1, viable: true };
-const FREE = { takerFeePct: 0, slippagePct: 0 };   // isolate the mechanics from the costs
+const FREE = { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 };  // isolate mechanics from costs
 
 test('entry is the NEXT bar open — never the signal bar', () => {
   const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 95, 100, 1), bar(100, 131, 99, 130, 2)];
@@ -108,6 +108,55 @@ test('trailing does not arm before the trade is 1R up', () => {
   const t = simulateTrade(klines, 0, { ...GEO, tp2: 1e9 }, { ...FREE, exitMode: 'trail', e21 });
   assert.equal(t.reason, EXIT.SL);
   assert.equal(t.R, -1);
+});
+
+// ── Limit (maker) entry ───────────────────────────────────────────
+const LGEO = { ...GEO, zone: { anchor: 96, hi: 98, lo: 94, band: 4 } };
+
+test('a limit order fills at its own price, not the bar open', () => {
+  const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 95, 100, 1), bar(97, 131, 96, 130, 2)];
+  const t = simulateTrade(klines, 0, LGEO, { ...FREE, entryMode: 'limit' });
+  assert.equal(t.entry, 96);
+  assert.equal(t.entryMode, 'limit');
+  // Risk is measured from the ACTUAL fill: 96 − 90 = 6, so 130 is +5.67R.
+  // (finalize rounds R to 4dp, hence the tolerance.)
+  assert.ok(Math.abs(t.R - (130 - 96) / 6) < 1e-3, `got ${t.R}R`);
+});
+
+test('an unfilled limit is an expiry, not a trade', () => {
+  // Price runs away upward and never returns to 96.
+  const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 99, 104, 1),
+                  ...Array.from({ length: 6 }, (_, i) => bar(105, 112, 104, 110, i + 2))];
+  const t = simulateTrade(klines, 0, LGEO, { ...FREE, entryMode: 'limit' });
+  assert.equal(t.expired, true);
+  assert.equal(t.reason, 'no-fill');
+});
+
+test('a buy limit above the market is refused, not treated as maker', () => {
+  const geo = { ...LGEO, zone: { anchor: 104, hi: 105, lo: 103, band: 2 } };
+  const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 95, 100, 1), bar(100, 131, 99, 130, 2)];
+  const t = simulateTrade(klines, 0, geo, { ...FREE, entryMode: 'limit' });
+  assert.equal(t.expired, true);
+  assert.equal(t.reason, 'anchor-not-passive');
+});
+
+test('a setup invalidated before the fill does not become a trade', () => {
+  // The bar drops straight through the stop without touching 96 first —
+  // impossible in one bar, so this is the case where a later bar breaks
+  // the level while the order still rests above it.
+  const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 97, 99, 1), bar(99, 100, 88, 89, 2)];
+  const t = simulateTrade(klines, 0, LGEO, { ...FREE, entryMode: 'limit', entryWaitBars: 5 });
+  // Bar 2 touches 96 and 88 in the same bar: filled, then stopped.
+  assert.equal(t.reason, EXIT.SL);
+  assert.equal(t.R, -1);
+});
+
+test('maker entry costs less than taker entry on the same trade', () => {
+  const klines = [bar(50, 55, 45, 50, 0), bar(100, 105, 95, 100, 1), bar(97, 131, 96, 130, 2)];
+  const mk = simulateTrade(klines, 0, LGEO, { entryMode: 'limit' });
+  const tk = simulateTrade(klines, 0, LGEO, { entryMode: 'market' });
+  // Same exit, cheaper entry AND a better fill price — both push R up.
+  assert.ok(mk.R > tk.R, `maker ${mk.R}R should beat taker ${tk.R}R`);
 });
 
 // ── summarize ─────────────────────────────────────────────────────

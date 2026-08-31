@@ -8,9 +8,12 @@
 //
 // So the R1 model is the simplest one that cannot flatter itself:
 //
-//   ENTRY     next bar's OPEN, market, after the signal bar closes.
-//             No zone, no limit, no wait. A signal on bar i is actable
-//             only from bar i+1 — the score used bar i's close.
+//   ENTRY     'market': next bar's OPEN, after the signal bar closes. A
+//             signal on bar i is actable only from bar i+1, because the
+//             score used bar i's close.
+//             'limit': a passive order rested at the geometry's entry
+//             anchor for entryWaitBars. Earns the maker rate and does not
+//             slip, but only fills when price comes back to it.
 //   EXITS     structural TP1 / TP2 from s1Geometry, stop from the
 //             pullback extreme, hard timeout.
 //   PARTIAL   50% off at TP1, stop to break-even for the remainder.
@@ -18,8 +21,11 @@
 //             STOP is assumed hit first. Always. Bar data cannot order
 //             the two, and the optimistic assumption is how backtests
 //             manufacture edge that does not exist.
-//   COSTS     taker fee both sides + slippage both sides, charged in
-//             price terms so they show up in R.
+//   COSTS     charged per leg by ORDER TYPE, not by one blended rate: a
+//             stop is a stop-market order that crosses the spread and
+//             slips, while a target is a resting limit that earns the
+//             maker rate and does not slip. Modelling both as taker
+//             overstates the cost of every winning trade.
 //
 // Everything the model assumes is a named constant below, because an
 // assumption that is not visible in the output cannot be argued with.
@@ -29,10 +35,23 @@ const O = 1, H = 2, L = 3, C = 4, T_OPEN = 0;
 
 export const COST_DEFAULTS = Object.freeze({
   takerFeePct:  0.0004,   // Binance USDT-M taker, 0.04%
-  slippagePct:  0.0002,   // 0.02% each side
+  makerFeePct:  0.0002,   // Binance USDT-M maker, 0.02%
+  slippagePct:  0.0002,   // 0.02%, charged only on market fills
   partialAtTp1: 0.5,      // fraction closed at TP1
   timeoutBars:  120,      // abandon a trade that has gone nowhere
   breakEvenAfterTp1: true,
+  // 'market' — cross the spread on the bar after the signal. Simple,
+  //            always fills, pays taker + slippage.
+  // 'limit'  — rest a passive order at the geometry's entry anchor.
+  //            Pays maker and no slippage, but only fills if price comes
+  //            to it, and the ones that fill are selected for the
+  //            pullback having deepened. Both effects are reported.
+  entryMode: 'market',
+  entryWaitBars: 5,       // limit mode: bars to rest before cancelling
+  // Refuse a fill that leaves less than this much room to the stop. See
+  // MIN_RISK_ATR in s1-geometry.js -- below it, the round trip can cost
+  // more than the entire risk and a normal stop-out prints past -2R.
+  minRiskAtr: 0.30,
   // 'fixed' — spec §7 option (a): structural TP2 with a break-even stop
   //           after the TP1 partial.
   // 'trail' — spec §7 option (b): ride the trend and exit when it breaks,
@@ -61,26 +80,61 @@ export function simulateTrade(klines, signalIndex, geo, opts = {}) {
   if (entryIdx >= klines.length) return null;
 
   const isLong = geo.dir === 'LONG';
-  const rawEntry = parseFloat(klines[entryIdx][O]);
-
-  // Slippage always works against us on entry.
-  const entry = isLong
-    ? rawEntry * (1 + cfg.slippagePct)
-    : rawEntry * (1 - cfg.slippagePct);
-
-  // The stop and targets were computed against the SIGNAL bar's close.
-  // The open gaps; re-anchoring them here would silently re-plan the
-  // trade with information the plan did not have. They stay as planned,
-  // and a gap through the stop is a real loss, which is the point.
   const sl0 = geo.sl;
+  const openAt = parseFloat(klines[entryIdx][O]);
+
+  // ── ENTRY ───────────────────────────────────────────────────────
+  // The stop and targets were computed against the SIGNAL bar's close.
+  // They are never re-anchored to the fill: re-planning the trade with
+  // information the plan did not have is how a backtest quietly becomes
+  // optimistic. A gap through the stop is a real loss, which is the point.
+  let entry, firstBar, entryFeeRate;
+
+  if (cfg.entryMode === 'limit') {
+    const limit = geo.zone?.anchor;
+    if (!Number.isFinite(limit)) return { expired: true, reason: 'no-anchor' };
+
+    // A passive buy has to rest BELOW the market (a sell, above it).
+    // Otherwise it is a market order wearing a limit's clothes, and it
+    // would collect the maker rebate it never earned.
+    const passive = isLong ? limit < openAt : limit > openAt;
+    if (!passive) return { expired: true, reason: 'anchor-not-passive' };
+    if (isLong ? limit <= sl0 : limit >= sl0) return { expired: true, reason: 'anchor-beyond-stop' };
+
+    const lastWait = Math.min(klines.length - 1, entryIdx + cfg.entryWaitBars);
+    let filledAt = -1;
+    for (let i = entryIdx; i <= lastWait; i++) {
+      const low = parseFloat(klines[i][L]), high = parseFloat(klines[i][H]);
+      if (isLong ? low <= limit : high >= limit) { filledAt = i; break; }
+      // Price left without us and broke the stop level on the way: the
+      // setup is gone, and an order still resting there is cancelled.
+      if (isLong ? low <= sl0 : high >= sl0) return { expired: true, reason: 'invalidated-before-fill' };
+    }
+    if (filledAt < 0) return { expired: true, reason: 'no-fill' };
+
+    entry = limit;                 // a resting order fills at its own price
+    firstBar = filledAt;           // …and the same bar may also take the stop
+    entryFeeRate = cfg.makerFeePct;
+  } else {
+    entry = isLong ? openAt * (1 + cfg.slippagePct) : openAt * (1 - cfg.slippagePct);
+    firstBar = entryIdx;
+    entryFeeRate = cfg.takerFeePct;
+  }
+
   const risk = Math.abs(entry - sl0);
   if (!(risk > 0)) return null;
 
-  // A gap straight through the stop: the trade is over before it began.
-  const gappedThroughStop = isLong ? rawEntry <= sl0 : rawEntry >= sl0;
-  if (gappedThroughStop) {
+  // Degenerate geometry: the fill is so near its own invalidation that
+  // costs dominate R. Refused in BOTH entry modes -- a market fill can
+  // gap into the same state.
+  if (geo.atr > 0 && risk < cfg.minRiskAtr * geo.atr) {
+    return { expired: true, reason: 'risk-below-floor' };
+  }
+
+  if (cfg.entryMode === 'market' && (isLong ? openAt <= sl0 : openAt >= sl0)) {
     return finalize({
-      entryIdx, exitIdx: entryIdx, entry, exit: entry, reason: EXIT.SL,
+      entryIdx: firstBar, exitIdx: firstBar, entry, exit: entry, reason: EXIT.SL,
+      exitType: 'taker', entryFeeRate,
       isLong, risk, geo, cfg, remaining: 1, realizedR: 0, klines, bars: 0,
     });
   }
@@ -91,9 +145,9 @@ export function simulateTrade(klines, signalIndex, geo, opts = {}) {
   let beActive = false;
   let trailActive = false;
 
-  const last = Math.min(klines.length - 1, entryIdx + cfg.timeoutBars);
+  const last = Math.min(klines.length - 1, firstBar + cfg.timeoutBars);
 
-  for (let i = entryIdx; i <= last; i++) {
+  for (let i = firstBar; i <= last; i++) {
     const high = parseFloat(klines[i][H]);
     const low  = parseFloat(klines[i][L]);
 
@@ -105,29 +159,32 @@ export function simulateTrade(klines, signalIndex, geo, opts = {}) {
     // Stop first, unconditionally — see the header.
     if (stopHit) {
       return finalize({
-        entryIdx, exitIdx: i, entry, exit: stop,
+        entryIdx: firstBar, exitIdx: i, entry, exit: stop,
         reason: trailActive ? EXIT.TRAIL : beActive ? EXIT.SL_BE : EXIT.SL,
-        isLong, risk, geo, cfg, remaining, realizedR, klines, bars: i - entryIdx,
+        exitType: 'taker', entryFeeRate,
+        isLong, risk, geo, cfg, remaining, realizedR, klines, bars: i - firstBar,
       });
     }
 
     if (tp1Hit) {
       const part = cfg.partialAtTp1;
-      realizedR += rOf(isLong, entry, geo.tp1, risk, cfg) * part;
+      realizedR += legR({ isLong, entry, exit: geo.tp1, risk, cfg, entryFeeRate, exitType: 'maker' }) * part;
       remaining -= part;
       if (cfg.breakEvenAfterTp1) { stop = entry; beActive = true; }
       if (remaining <= 0) {
         return finalize({
-          entryIdx, exitIdx: i, entry, exit: geo.tp1, reason: 'TP1',
-          isLong, risk, geo, cfg, remaining: 0, realizedR, klines, bars: i - entryIdx,
+          entryIdx: firstBar, exitIdx: i, entry, exit: geo.tp1, reason: 'TP1',
+          exitType: 'maker', entryFeeRate,
+          isLong, risk, geo, cfg, remaining: 0, realizedR, klines, bars: i - firstBar,
         });
       }
     }
 
     if (cfg.exitMode === 'fixed' && tp2Hit) {
       return finalize({
-        entryIdx, exitIdx: i, entry, exit: geo.tp2, reason: EXIT.TP2,
-        isLong, risk, geo, cfg, remaining, realizedR, klines, bars: i - entryIdx,
+        entryIdx: firstBar, exitIdx: i, entry, exit: geo.tp2, reason: EXIT.TP2,
+        exitType: 'maker', entryFeeRate,
+        isLong, risk, geo, cfg, remaining, realizedR, klines, bars: i - firstBar,
       });
     }
 
@@ -137,7 +194,7 @@ export function simulateTrade(klines, signalIndex, geo, opts = {}) {
     // e21 is read from the bar that has CLOSED — trailing off the
     // current bar's own close would use a price the stop could not have
     // been sitting at while that bar traded.
-    if (cfg.exitMode === 'trail' && cfg.e21 && i > entryIdx) {
+    if (cfg.exitMode === 'trail' && cfg.e21 && i > firstBar) {
       const close = parseFloat(klines[i][C]);
       const openR = isLong ? (close - entry) / risk : (entry - close) / risk;
       if (openR >= cfg.trailAfterR) {
@@ -156,23 +213,36 @@ export function simulateTrade(klines, signalIndex, geo, opts = {}) {
   // Ran out of patience or of data.
   const exitIdx = last;
   return finalize({
-    entryIdx, exitIdx, entry, exit: parseFloat(klines[exitIdx][C]),
+    entryIdx: firstBar, exitIdx, entry, exit: parseFloat(klines[exitIdx][C]),
     reason: exitIdx === klines.length - 1 ? EXIT.EOD : EXIT.TIMEOUT,
-    isLong, risk, geo, cfg, remaining, realizedR, klines, bars: exitIdx - entryIdx,
+    exitType: 'taker', entryFeeRate,
+    isLong, risk, geo, cfg, remaining, realizedR, klines, bars: exitIdx - firstBar,
   });
 }
 
-/** R of one exit leg, net of exit slippage and both fees. */
-function rOf(isLong, entry, exit, risk, cfg) {
-  const slipped = isLong ? exit * (1 - cfg.slippagePct) : exit * (1 + cfg.slippagePct);
-  const gross = isLong ? slipped - entry : entry - slipped;
-  const fees = (entry + slipped) * cfg.takerFeePct;
+/**
+ * R of one exit leg, net of its own costs.
+ *
+ * The two sides are not symmetric and modelling them as one rate is the
+ * difference between a strategy that clears its costs and one that does
+ * not. A stop is a stop-market order: it crosses the spread and slips.
+ * A target is a resting limit: it earns the maker rate and does not slip
+ * — you are the liquidity.
+ */
+function legR({ isLong, entry, exit, risk, cfg, entryFeeRate, exitType }) {
+  const slip = exitType === 'maker' ? 0 : cfg.slippagePct;
+  const filled = isLong ? exit * (1 - slip) : exit * (1 + slip);
+  const exitFeeRate = exitType === 'maker' ? cfg.makerFeePct : cfg.takerFeePct;
+  const gross = isLong ? filled - entry : entry - filled;
+  const fees = entry * entryFeeRate + filled * exitFeeRate;
   return (gross - fees) / risk;
 }
 
 function finalize({ entryIdx, exitIdx, entry, exit, reason, isLong, risk, geo, cfg,
-                    remaining, realizedR, klines, bars }) {
-  const finalLegR = remaining > 0 ? rOf(isLong, entry, exit, risk, cfg) * remaining : 0;
+                    remaining, realizedR, klines, bars, exitType = 'taker', entryFeeRate }) {
+  const finalLegR = remaining > 0
+    ? legR({ isLong, entry, exit, risk, cfg, entryFeeRate: entryFeeRate ?? cfg.takerFeePct, exitType }) * remaining
+    : 0;
   const R = realizedR + finalLegR;
   return {
     dir: geo.dir,
@@ -181,6 +251,7 @@ function finalize({ entryIdx, exitIdx, entry, exit, reason, isLong, risk, geo, c
     exitTime:  klines[exitIdx][T_OPEN],
     entry, exit, sl: geo.sl, tp1: geo.tp1, tp2: geo.tp2,
     slSource: geo.slSource,
+    entryMode: cfg.entryMode,
     riskAtr: geo.riskAtr,
     anchorBars: geo.anchorBars,
     tp1R: geo.tp1R, tp2R: geo.tp2R,

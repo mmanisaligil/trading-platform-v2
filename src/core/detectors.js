@@ -312,6 +312,18 @@ export function detectCHoCH(swingStruct, closes) {
 
 // ⚠️ EQUITY PORT: will flag every overnight session gap as an FVG.
 // Needs an explicit gap-vs-FVG distinction before us_equity is enabled.
+// ⚠️ [v0.9 FIX-01] `priceInFVG` was unsatisfiable in v0.8.
+//
+// Mitigation scanned `closes.slice(i+1)`, which INCLUDES the current bar,
+// so a gap that price is sitting inside was marked mitigated by that very
+// fact — and `priceInFVG` only tests unmitigated gaps. The flag could
+// therefore never be true. [measured] 2,719 sampled BTCUSDT bars across
+// 1h, 4h and 1d: zero firings, on every timeframe, as the logic requires.
+//
+// The scan now stops before the current bar: a gap filled EARLIER stays
+// mitigated, but price being in the gap right now is the event, not the
+// disqualification. This is the first deliberate behaviour change from
+// the v8.1 engine — see docs/ENGINE-FIXES-v09.md.
 export function detectFVG(highs, lows, closes, lb=50) {
   const n = highs.length;
   const price = closes[n-1];
@@ -322,14 +334,14 @@ export function detectFVG(highs, lows, closes, lb=50) {
       const top    = lows[i];
       const bottom = highs[i-2];
       const mid    = (top+bottom)/2;
-      const mitigated = closes.slice(i+1).some(c => c <= top && c >= bottom);
+      const mitigated = closes.slice(i+1, n-1).some(c => c <= top && c >= bottom);
       fvgs.push({ dir:'bull', top, bottom, midpoint:mid, age:n-1-i, mitigated });
     }
     if (highs[i] < lows[i-2]) {
       const top    = lows[i-2];
       const bottom = highs[i];
       const mid    = (top+bottom)/2;
-      const mitigated = closes.slice(i+1).some(c => c >= bottom && c <= top);
+      const mitigated = closes.slice(i+1, n-1).some(c => c >= bottom && c <= top);
       fvgs.push({ dir:'bear', top, bottom, midpoint:mid, age:n-1-i, mitigated });
     }
   }

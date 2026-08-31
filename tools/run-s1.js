@@ -41,6 +41,12 @@ const exitMode = arg('exit', 'fixed');     // 'fixed' (spec 7a) | 'trail' (spec 
 // tradable result -- a diagnostic that separates "no edge" from "an edge
 // smaller than the cost of trading it".
 const grossOnly = arg('costs', 'real') === 'none';
+const entryMode = arg('entry', 'market');  // 'market' | 'limit' (maker, rests at the anchor)
+
+if (!['market', 'limit'].includes(entryMode)) {
+  console.error(`--entry must be "market" or "limit" (got "${entryMode}")`);
+  process.exit(1);
+}
 
 if (!['fixed', 'trail'].includes(exitMode)) {
   console.error(`--exit must be "fixed" or "trail" (got "${exitMode}")`);
@@ -51,6 +57,7 @@ const AVAILABLE = new Set(['klines', 'htfKlines']);
 const QV = 7;
 
 console.log(`\n⬡ S1 ${label} · ${symbols.join(' · ')} ${tf} · ${from} → ${to ?? 'now'} · GATE OPEN`);
+console.log(`entry model: ${entryMode === 'limit' ? 'LIMIT rested at the entry anchor (maker)' : 'MARKET at next bar open (taker)'}`);
 console.log(`exit model: ${exitMode === 'trail' ? 'TRAILING e21 after 1R (spec 7b)' : 'fixed structural TP2 + break-even (spec 7a)'}`);
 if (grossOnly) console.log('⚠ COSTS ZEROED — diagnostic only, not a tradable result');
 console.log(`costs: taker ${(COST_DEFAULTS.takerFeePct * 100).toFixed(3)}%/side · slippage ${(COST_DEFAULTS.slippagePct * 100).toFixed(3)}%/side · ` +
@@ -117,6 +124,7 @@ for (const symbol of symbols) {
   const trades = [];
   let freeFrom = -1;
   let skippedBusy = 0, noGeometry = 0, rejectedReward = 0;
+  const expiries = {};
 
   // e21 over the full series, for the trailing exit. Computed once here
   // rather than per bar: the EMA seed effect is long gone thousands of
@@ -126,9 +134,9 @@ for (const symbol of symbols) {
     ? emaArr(run.klines.map(k => parseFloat(k[4])), 21)
     : null;
   const simOpts = {
-    exitMode,
+    exitMode, entryMode,
     ...(e21Series ? { e21: e21Series } : {}),
-    ...(grossOnly ? { takerFeePct: 0, slippagePct: 0 } : {}),
+    ...(grossOnly ? { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 } : {}),
   };
 
   for (const s of signals) {
@@ -136,6 +144,10 @@ for (const symbol of symbols) {
     if (s.index <= freeFrom) { skippedBusy++; continue; }
     const t = simulateTrade(run.klines, s.index, s.geo, simOpts);
     if (!t) { noGeometry++; continue; }
+    // A limit order that never filled is not a trade and must not be
+    // counted as one — but the RATE matters, because a fill model that
+    // only fills 20% of signals is selecting a different population.
+    if (t.expired) { expiries[t.reason] = (expiries[t.reason] ?? 0) + 1; continue; }
     t.score = s.score;
     t.symbol = symbol;
     t.buckets = s.buckets;
@@ -151,7 +163,7 @@ for (const symbol of symbols) {
     bars: run.records.length,
     signals: signals.length,
     taken: trades.length,
-    skippedBusy, noGeometry, rejectedReward,
+    skippedBusy, noGeometry, rejectedReward, expiries,
     elapsedS: +(run.meta.elapsedMs / 1000).toFixed(1),
     stats: summarize(trades),
   };

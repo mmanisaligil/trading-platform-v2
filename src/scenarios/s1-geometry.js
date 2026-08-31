@@ -37,6 +37,20 @@ export const SL_BUFFER_ATR = 0.15;
 export const MIN_REWARD_R = 1.5;
 export const MIN_TP1_R    = 0.8;
 
+// ── Risk floor ────────────────────────────────────────────────────
+// v0.8's simulator carried this and the note explaining it: "if the zone
+// fill pushes entry close to SL, the per-R loss amplifies
+// catastrophically." Rewriting the simulator dropped it, and the limit
+// -entry run rediscovered it immediately -- a fill at the anchor can sit
+// a few basis points from the pullback stop, at which point the round
+// trip costs MORE THAN 1R and a routine stop-out prints -2.35R.
+//
+// The floor belongs here rather than in the simulator because it is a
+// property of the setup, knowable at signal time: an entry this close to
+// its own invalidation is not a trade with a tight stop, it is a trade
+// with no room.
+export const MIN_RISK_ATR = 0.30;
+
 /**
  * s1Geometry(ctx, cfg) → { dir, entry, sl, slSource, risk, riskAtr,
  *                          tp1, tp2, tp1R, tp2R, zone } | null
@@ -111,6 +125,7 @@ export function s1Geometry(ctx, cfg) {
 
   return {
     dir, entry, sl, slSource,
+    atr,
     risk, riskAtr: risk / atr,
     tp1: useTp1 ? tp1 : null,
     tp2,
