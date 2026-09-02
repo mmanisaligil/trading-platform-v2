@@ -26,11 +26,18 @@
 
 /** Eligibility outcomes. Anything other than ELIGIBLE means no trade. */
 export const INELIGIBLE = {
-  TIMEFRAME:    'timeframe-not-supported',
-  ASSET_CLASS:  'asset-class-not-supported',
-  MISSING_DATA: 'required-data-absent',
-  NO_DIRECTION: 'no-direction-resolved',
-  VETOED:       'vetoed',
+  TIMEFRAME:      'timeframe-not-supported',
+  ASSET_CLASS:    'asset-class-not-supported',
+  MISSING_DATA:   'required-data-absent',
+  NO_DIRECTION:   'no-direction-resolved',
+  DIRECTION_OFF:  'direction-not-traded',
+  VETOED:         'vetoed',
+};
+
+/** How a scenario turns eligibility + score into a signal state. */
+export const SIGNAL_MODEL = {
+  SCORE_GATED: 'score-gated',   // score must clear a calibrated gate to trigger
+  VETO_ONLY:   'veto-only',     // eligibility IS the signal; score is telemetry
 };
 
 /**
@@ -106,11 +113,42 @@ export function buildScenario(def) {
     }
   }
 
+  // ── Signal model ────────────────────────────────────────────────
+  // Default is score-gated, the architecture's original assumption. A
+  // scenario may instead declare itself veto-only when a decide-*-score
+  // experiment has shown its gate does not beat taking every eligible
+  // signal (S1 is the first — see docs/S1-SCORING-DECISION.md). A
+  // veto-only scenario must NOT also declare gates: that would be two
+  // contradictory signal definitions, and the failure mode this project
+  // keeps rediscovering is exactly a stray gate number that still bites.
+  const signalModel = def.signalModel ?? SIGNAL_MODEL.SCORE_GATED;
+  if (!Object.values(SIGNAL_MODEL).includes(signalModel)) {
+    err(`signalModel must be one of ${Object.values(SIGNAL_MODEL).join(' | ')} (got "${signalModel}")`);
+  }
+  if (signalModel === SIGNAL_MODEL.VETO_ONLY && gates) {
+    err('a veto-only scenario must not declare gates — the score does not gate it');
+  }
+
+  // ── Traded directions ───────────────────────────────────────────
+  // Optional allowlist. Absent = both directions trade (the prior
+  // behaviour). Declaring ['LONG'] makes a resolved SHORT ineligible at
+  // the eligibility layer — a scenario-design decision, distinct from a
+  // shortDelta, which only shifts a gate.
+  const directions = def.directions ?? null;
+  if (directions) {
+    if (!Array.isArray(directions) || !directions.length) err('directions, if declared, must be a non-empty array');
+    for (const dr of directions) {
+      if (!['LONG', 'SHORT'].includes(dr)) err(`directions entries must be "LONG" or "SHORT" (got "${dr}")`);
+    }
+  }
+
   return Object.freeze({
     ...def,
     denominators,
     tierConfig,
     gates,
+    signalModel,
+    directions,
     shortDelta: def.shortDelta ?? null,
     optional: def.optional ?? [],
   });
@@ -142,6 +180,14 @@ export function checkEligibility(scenario, base) {
 
   const dir = scenario.resolveDirection(base);
   if (!dir) return { eligible: false, reason: INELIGIBLE.NO_DIRECTION, vetoed: [] };
+
+  // A direction the scenario does not trade fails here — before any
+  // veto or scoring work. The direction was resolved (there IS a trend),
+  // the scenario simply declines that side. That is a distinct outcome
+  // from "no direction", so it reports its own reason.
+  if (scenario.directions && !scenario.directions.includes(dir)) {
+    return { eligible: false, reason: INELIGIBLE.DIRECTION_OFF, dir, vetoed: [] };
+  }
 
   const ctx = scenario.prepare(base, dir);
 
@@ -222,7 +268,14 @@ export function scoreScenario(scenario, ctx) {
   // patching a universal scorer's weak-direction problem. Vetoes now do
   // that job explicitly, so a second implicit ceiling would double-gate.
   let state, gated = false, gateValue = null;
-  if (!scenario.gates) {
+  if (scenario.signalModel === SIGNAL_MODEL.VETO_ONLY) {
+    // Eligibility already passed (scoreScenario only runs on an eligible
+    // ctx), so a veto-only scenario is triggered by definition. The score
+    // above is retained as telemetry — it describes the trade, it does not
+    // decide it. See docs/S1-SCORING-DECISION.md.
+    state = 'TRIGGERED';
+    gated = true;
+  } else if (!scenario.gates) {
     state = 'UNCALIBRATED';
   } else {
     gateValue = scenario.gates[ctx.tf];

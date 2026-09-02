@@ -1,5 +1,12 @@
 # S1 · the three validation items
 
+> **Update 2026-09-02 — items 2, 3 and 4 of the closing list are now RESOLVED**
+> in [S1-SCORING-DECISION.md](./S1-SCORING-DECISION.md): S1 is **veto-only**
+> (no score gates it — the gate never beats taking every eligible signal) and
+> **LONG-only** (SHORT is negative with an interval excluding zero). Item 3 (T2
+> inverted) is superseded for S1's live path and kicked up to an architecture
+> question. This document stands as the evidence that led there.
+
 **Date:** 2026-08-31
 Follows [S1-R1-FINDINGS.md](./S1-R1-FINDINGS.md), which ended with "no gate is
 fittable yet" and three pieces of work to explain why. This is what they found.

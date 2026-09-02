@@ -22,12 +22,19 @@
 // Because V1–V4 already guarantee trend quality, T1's score is largely
 // redundant by the time scoring runs — hence the T2-dominant weights.
 //
-// ── Gates ─────────────────────────────────────────────────────────
-// `gates: null`, deliberately. Scoring runs and reports a number; the
-// state stays UNCALIBRATED until runs R1–R4 produce the five values.
-// The v0.8 TFC numbers are NOT transferable — different bucket set,
-// different denominator, no vetoes — and carrying them over would import
-// the exact calibration debt this rebuild exists to clear.
+// ── Signal model — DECIDED (2026-09-02) ───────────────────────────
+// `signalModel: 'veto-only'`, `directions: ['LONG']`. Runs R1–R4 plus
+// tools/decide-s1-score.js established that S1's edge lives entirely in
+// its vetoes and geometry: the composite score's rank correlation with
+// realized R is ~0, and no percentile gate on any candidate scoring beats
+// simply taking every eligible signal (paired-bootstrap lift CI includes
+// zero at every threshold). SHORT is negative with an interval excluding
+// zero even in bear years. So S1 triggers on eligibility alone, LONG-only.
+//
+// The score is still computed — as telemetry, so the buckets remain
+// available to research — but it does NOT gate. `gates` stays null;
+// with signalModel veto-only, declaring a gate now throws by contract.
+// See docs/S1-SCORING-DECISION.md for the experiment and the numbers.
 // ══════════════════════════════════════════════════════════════════
 
 import { buildScenario } from './contract.js';
@@ -73,8 +80,11 @@ export const S1 = buildScenario({
     negPenalty: { t2: 1.3, t3: 1.8 },
   },
 
-  gates: null,        // R1–R4 fill these. Never hand-set. See spec §8.
-  shortDelta: null,
+  gates: null,        // veto-only: nothing to fit. See header + S1-SCORING-DECISION.md.
+  shortDelta: null,   // moot — S1 is LONG-only, so there is no SHORT gate to shift.
+
+  signalModel: 'veto-only',
+  directions:  ['LONG'],
 
   resolveDirection: (base) => dirOf(base.d),
 
