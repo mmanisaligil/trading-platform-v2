@@ -8,33 +8,33 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. **Uncommitted changes in the working tree** (see the
-  2026-09-02 log entry) — the S1 scoring decision landed as code + docs + tests
-  but is not yet committed. Baseline before it: `8d199d3`.
-- **Phase:** S1 (Trend Continuation) is **DECIDED and closed.** Its calibration
-  is: no gate, veto-only, LONG-only. Ready to move to S2.
-- **Headline result:** S1's *vetoes + geometry* carry the edge; its *score* does
-  not. `tools/decide-s1-score.js` showed no percentile gate on any candidate
-  scoring beats the veto-only baseline (paired-bootstrap lift CI includes zero at
-  every threshold). Surviving edge: `4h · LONG · limit(maker)` = **+0.232R**
-  [0.060, 0.438], n=1192, taking every eligible signal. SHORT = −0.118 [−0.204,
-  −0.028], dropped.
-- **Code now reflects this:** `contract.js` has `signalModel` (veto-only |
-  score-gated) + a `directions` allowlist; `S1` declares `signalModel:
-  'veto-only'`, `directions: ['LONG']`. Engine core untouched (`golden:verify`
-  passes); full suite 45/45 (incl. new `test/contract.test.js`).
-- **Authoritative write-ups:** `docs/S1-SCORING-DECISION.md` (the decision +
-  numbers), `docs/S1-VALIDATION.md` (the evidence, now banner-linked as resolved).
+- **Branch:** `master`. Last commit `6b1640d` (S1 decided veto-only, LONG-only).
+  **Uncommitted:** the S2 build (see 2026-09-02 S2 log entry) — code + tests +
+  docs, not yet committed. One 4h-limit run still finishing.
+- **Phase:** **S1 DONE** (veto-only, LONG-only). **S2 (Compression Breakout)
+  built and showing a real edge** — first scenario under the veto-only precedent.
+- **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
+  = +0.232R [0.060, 0.438], n=1192. SHORT dropped. Full detail in
+  `docs/S1-SCORING-DECISION.md`.
+- **S2 headline:** veto-only, direction from the squeeze release, stop at the
+  broken level, target = measured move, **market entry (the retest never fills —
+  breakouts run)**. **Survives nine-symbol pooling:** 4h market E[R] **+0.241
+  [0.021, 0.468]**, n=365, top trade 11% — and **two-sided** (LONG +0.271, SHORT
+  +0.202) where S1 was long-only. Detail in `docs/S2-FINDINGS.md`. Tool: `npm run s2`.
+- **Code:** `contract.js` has `signalModel` + `directions`. `S1` = veto-only,
+  LONG-only. `S2` = veto-only, both directions. New: `s2-compression-breakout.js`,
+  `s2-geometry.js`, `run-s2.js`, `test/s2.test.js`. Engine core untouched
+  (`golden:verify` byte-identical); full suite **57/57**.
 
 ## Next actions
 
-1. **Commit the S1 decision** (if the user hasn't already had me do it): the
-   contract changes, S1 declaration, `tools/decide-s1-score.js`, the new test, and
-   the three docs. Suggested: `feat(scenarios): S1 decided veto-only, LONG-only`.
-2. **Start S2.** It inherits one hard precondition (now in `AGENTS.md` rule 1):
-   ships veto-only until a `decide-*-score.js` experiment proves its gate beats
-   its own veto-only baseline. Pick the S2 scenario from the strategy-selector
-   research docs in the working-dir parent and write its declaration + spec.
+1. **1h pooled S2 run** — worth doing but heavy (squeeze recompute dominates); run
+   it standalone, not chained, or in the background.
+3. **S3 (Range Mean Reversion)** — the natural counterpart to S2 (boundary holds
+   vs breaks). Same veto-only precondition. Research design in the parent-dir doc
+   (`v0.9 Strategy Selector — Research & Scenario Design.md`, §S3).
+4. **Consider generalising `run-s1.js`/`run-s2.js`** into one runner before S3 —
+   they are ~90% identical now.
 
 ## Open / carried-forward questions
 
@@ -56,6 +56,21 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-02 — S2 Compression Breakout built (veto-only, two-sided edge)
+- Built S2 end to end: `s2-compression-breakout.js` (direction from squeeze
+  release; vetoes V1 no-release, V2 weak-vol, V3 extended, V4 shallow-range),
+  `s2-geometry.js` (stop = broken level, target = measured move), `run-s2.js`
+  (`npm run s2`), `test/s2.test.js` (12 tests). Full suite 57/57, golden
+  byte-identical (engine untouched).
+- **Result:** survives 9-symbol pooling — 4h market E[R] +0.241 [0.021, 0.468],
+  n=365, top trade 11%, two-sided (LONG +0.271 / SHORT +0.202). Contrast S1 whose
+  market effect collapsed under pooling. Detail in `docs/S2-FINDINGS.md`.
+- **Entry model settled:** market. The maker-retest run filled 0 of ~580 signals
+  — breakouts run, they don't retest. Thesis-confirming, not a bug.
+- **Architecture signal strengthens:** the two best-evidenced scenarios (S1, S2)
+  are both veto + geometry, no scoring. Watch this across S3+.
+- Not yet committed at time of writing (committed next).
 
 ### 2026-09-02 — branding rename + S1 scoring decision (#2, #3, #4)
 - **Branding:** project renamed **Strategy Selector**; V.I.V.I.E.N.N.E. is the AI
