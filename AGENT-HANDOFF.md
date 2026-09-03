@@ -8,9 +8,8 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `f434e71` (walk-forward harness + OOS findings);
-  rolling walk-forward + cost modeling done this session, not yet committed.
-  Working tree has new tools + docs. Read order: `CLAUDE.md` → this file → memory.
+- **Branch:** `master`. Last commit `2e6c553` (rolling walk-forward + honest cost
+  modeling: two inversions). Working tree CLEAN. Read order: `CLAUDE.md` → this file → memory.
 - **ROLLING WALK-FORWARD + HONEST COSTS DONE — two inversions** (`docs/WALK-FORWARD-FINDINGS.md`
   rolling section, `docs/COST-MODELING-FINDINGS.md`, `docs/PAPER-TEST-PROTOCOL.md`).
   New offline tools (none touch the golden engine): `tools/walk-forward.js --rolling`
