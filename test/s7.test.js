@@ -44,11 +44,11 @@ const base = (d) => ({
 });
 
 // ── wiring ────────────────────────────────────────────────────────
-test('S7 is veto-only, both directions, tradeable', () => {
+test('S7 is veto-only, both directions, RETIRED (proven anti-edge)', () => {
   assert.equal(S7.signalModel, SIGNAL_MODEL.VETO_ONLY);
   assert.equal(S7.directions, null);
   assert.equal(S7.gates, null);
-  assert.equal(S7.tradeable, true);
+  assert.equal(S7.tradeable, false);   // fading extended crypto moves is an anti-edge
 });
 
 // ── direction fades the extension; EXTENDED is a precondition ─────
@@ -101,10 +101,10 @@ test('geometry refuses when no mean sits on the reversion side', () => {
 });
 
 // ── scoring is telemetry only ─────────────────────────────────────
-test('an eligible S7 signal triggers (veto-only) with the divergence stack scored', () => {
+test('an eligible S7 signal is RETIRED (proven anti-edge) with divergence stack scored', () => {
   const r = evaluate(S7, base(makeD()), { score: true });
   assert.equal(r.eligible, true);
-  assert.equal(r.state, 'TRIGGERED');
+  assert.equal(r.state, 'RETIRED');
   assert.ok(r.buckets.divergenceStack > 0, 'the divergence stack scores');
   assert.ok(r.buckets.premDiscExtreme > 0, 'premium location scores');
 });

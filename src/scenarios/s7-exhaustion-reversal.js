@@ -68,6 +68,16 @@ export const S7 = buildScenario({
   gates: null,
   shortDelta: null,
   signalModel: 'veto-only',
+  // ── RETIRED — a proven negative edge (like S3) ────────────────────
+  // Fading extended moves on crypto majors is a significant anti-edge on the
+  // tested data: 4h nine-major −0.256 [−0.428, −0.061], 1h −0.232 [−0.339,
+  // −0.109], WR ~16% (every symbol negative, SHORT worst — extended pumps
+  // squeeze the fade). The trend persists more than it exhausts. WR this low
+  // with a CI excluding zero leaves nothing for a gate to lift, so no
+  // decide-s7-score and tradeable:false. The EXTENDED-inversion architecture
+  // point still stands (S7 expresses a trade S1's blend cannot) — the trade
+  // just does not pay here. See docs/S7-FINDINGS.md.
+  tradeable: false,
 
   // Direction fades the extension. Not-extended ⇒ no exhaustion setup ⇒ no
   // signal (the EXTENDED precondition, resolved here so it is NO_DIRECTION,
