@@ -136,12 +136,17 @@ test('geometry falls back to the BB mid when the POC is off-side', () => {
   assert.equal(geo.tp2, 105);
 });
 
-// ── scoring is telemetry only ─────────────────────────────────────
-test('an eligible S3 signal triggers (veto-only) and carries a telemetry score', () => {
+// ── retired: eligible + scored, but never a tradeable state ───────
+test('S3 is declared not tradeable (proven a negative edge)', () => {
+  assert.equal(S3.tradeable, false);
+});
+
+test('an eligible S3 signal is RETIRED, not TRIGGERED, but still carries telemetry', () => {
   const r = evaluate(S3, base(makeD()), { score: true });
   assert.equal(r.eligible, true);
-  assert.equal(r.state, 'TRIGGERED');
-  assert.equal(typeof r.score, 'number');
+  assert.equal(r.state, 'RETIRED');           // proven loser — never trades
+  assert.equal(r.gated, false);
+  assert.equal(typeof r.score, 'number');     // score still computed as telemetry
   // the depth + oscillator + candle buckets should all have fired here
   assert.ok(r.buckets.stochTurn > 0);
   assert.ok(r.buckets.boundaryDepth > 0);

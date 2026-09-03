@@ -8,14 +8,14 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `ae4972e` (veto-runner refactor). Working tree
-  clean except the S3-FINDINGS addendum + this handoff (committed next).
-- **Phase:** **S1 DONE**, **S2 DONE** (both veto-only, real edge). **S3 (Range
-  Mean Reversion) built — FAILS its veto-only baseline, and the illiquid-alt
-  precondition that might have rescued it is REFUTED** (tested this session across a
-  genuinely illiquid nine-symbol basket at 1h + 15m). Next: `decide-s3-score` (the
-  first such experiment with a *negative* baseline) — expected to retire S3, but the
-  rigorous way to close it.
+- **Branch:** `master`. Last commit `0c35da1` (S3 precondition docs). Working tree
+  has the S3 retirement (contract `tradeable` flag + decision doc + tests) uncommitted
+  (committed next).
+- **Phase:** **S1 DONE**, **S2 DONE** (both veto-only, real edge). **S3 (Range Mean
+  Reversion) CLOSED — RETIRED to telemetry.** Built, then found a negative edge in
+  every cell; the illiquid-alt precondition is refuted; and `decide-s3-score` proved
+  no gate rescues it (the score *ranks* on the 15m sample but can't lift the fade
+  across zero). S3 ships `tradeable: false`. **Next: S4 (Liquidity Sweep Reversal).**
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
   = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
@@ -37,26 +37,35 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Next actions
 
-1. **`decide-s3-score`** — the warranted next experiment, and the first to reach a
-   *negative* veto-only baseline. Hypothesis: does a gate on `reversalCandle`
-   (± `vwapStretch`, the consistent positive discriminators across every cell) beat
-   the veto-only baseline with a paired-bootstrap lift CI excluding zero? The bar is
-   high (baselines run −0.12 to −0.29), so the honest expectation is it retires S3 —
-   but it closes the scenario rigorously and answers the architecture question head
-   on. Model it on `tools/decide-s1-score.js`. See `docs/S3-FINDINGS.md` addendum.
-2. **If S3 retires, start S4 (Liquidity Sweep Reversal)** — the next scenario in the
-   research doc (§S4), and the one that finally puts `absorption` to work. Same
-   veto-only precondition.
+1. **S4 · Liquidity Sweep Reversal** (research doc §S4) — the next scenario, and the
+   one that finally puts `absorption` to work (it is the single highest-weighted
+   bucket in the old universal blend, drowned there). Thesis: resting stops at equal
+   highs/lows get swept; if price immediately RECLAIMS the level, the sweep was
+   liquidity collection, not a real break. Load-bearing: equal-level clusters,
+   sweep-and-reclaim wick, `choch` after the sweep, `absorption` at the swept level,
+   `cvd` divergence, `fvg` from the reclaim. Vetoes: no reclaim within N bars (a
+   sweep that HOLDS is a genuine break — S6's job), no volume spike on the sweep.
+   TF 5m·15m·1h, best-in-set stop geometry (stop just beyond the sweep wick). Same
+   veto-only precondition (AGENTS.md rule 1). NOTE: needs a bar-indexed BoS/level
+   history — check the P7 limitation (detectBoS returns bare booleans) before relying
+   on "within N bars"; may need the same declared-gap treatment S3's V3 used.
+2. **Walk-forward / out-of-sample harness** — the real money-question gap. S1/S2 are
+   positive net of fees but their lower CI bounds run thin (S2 +0.021R), funding is
+   uncosted, and nothing has faced held-out data. Before trusting any scenario with
+   capital, split train/test by time and confirm the edge survives. Higher priority
+   than more scenarios if the goal is tradeability, not coverage.
 3. **1h pooled S2 run** — still worth doing but heavy; run standalone.
 
 ### Done this session (2026-09-03)
-- **DONE — veto-runner generalisation** (was next-action 3): extracted
-  `tools/harness/run-veto-scenario.js`; run-s2/run-s3 are thin wrappers. Verified
-  byte-identical S2 output old-vs-new. Commit `ae4972e`.
-- **DONE — illiquid-alt precondition** (was next-action 2): fetched a
-  quoteVolume-ranked illiquid nine-symbol basket (RLC ZRX YFI KNC QTUM KSM BAND BAT
-  XTZ) at 15m/1h/4h and ran the 2×2. Refuted — see the S3-FINDINGS addendum. The
-  intraday alt cache (15m/1h/4h for those 9) now exists in `data/perp/`.
+- **DONE — S3 built, then CLOSED/retired.** Fails its veto-only baseline in every
+  cell; illiquid-alt precondition refuted (2×2 over a quoteVolume-ranked illiquid
+  basket at 1h+15m); `decide-s3-score.js` proved no gate rescues it. S3 ships
+  `tradeable: false` (new contract flag → `RETIRED` state, still measurable).
+  `docs/S3-FINDINGS.md` + `docs/S3-SCORING-DECISION.md`.
+- **DONE — veto-runner generalisation:** `tools/harness/run-veto-scenario.js`;
+  run-s2/run-s3 thin wrappers. Byte-identical S2 output verified. Commit `ae4972e`.
+- **Data added:** intraday illiquid-alt cache (15m/1h/4h for RLC ZRX YFI KNC QTUM
+  KSM BAND BAT XTZ) + 15m majors, now in `data/perp/` (git-ignored, regenerable).
 
 ## Open / carried-forward questions
 
@@ -78,6 +87,26 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-03 — S3 CLOSED: decide-s3-score → retired to telemetry
+- Built `tools/decide-s3-score.js` (mirrors decide-s1-score, adds the two-flag
+  test S3's negative baseline demands: BEATS baseline via paired-bootstrap lift CI,
+  AND TRADEABLE via the gated set's own level CI clearing zero).
+- **Verdict across all three real populations: no rescue.** illiquid·1h best gate
+  −0.011 (break-even, CI spans 0); 4h pooled-9 no gate beats; illiquid·15m
+  (n=10,086) the score genuinely RANKS (ρ≈+0.09, lift CIs exclude zero, best gate
+  lifts +0.139) but the best gated E[R] is still −0.151 [−0.259, −0.034] — negative.
+  The score is real; the fade is too deep for it to lift across zero.
+- **Retirement made structural:** added a `tradeable` flag to `contract.js`
+  (default true; validated boolean). A not-tradeable scenario still computes
+  eligibility + geometry (stays measurable in backtests) but `scoreScenario` reports
+  **RETIRED**, never TRIGGERED. S3 sets `tradeable: false`. Same discipline as
+  `gates: null` — the proven loser can't emit a live signal. Tests +5 (75/75),
+  golden byte-identical, S3 backtest unchanged (run keys on geometry, not state).
+- **Architecture:** three scenarios, and the tradeable edge is in vetoes+geometry
+  every time — S3 is the strongest form (score demonstrably ranks and still can't
+  rescue an edgeless fade). Working conclusion hardening: scoring is telemetry, not
+  a gate. `docs/S3-SCORING-DECISION.md`.
 
 ### 2026-09-03 — S3 illiquid-alt precondition tested (refuted) + veto-runner refactor
 - **Precondition test.** The doc's core S3 claim is *fade illiquid alts, not liquid

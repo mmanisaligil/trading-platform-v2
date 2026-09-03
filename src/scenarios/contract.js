@@ -142,6 +142,17 @@ export function buildScenario(def) {
     }
   }
 
+  // ── Tradeable ───────────────────────────────────────────────────
+  // Default true. A scenario set FALSE has been built, measured, and shown
+  // to be a negative edge (S3 is the first — docs/S3-SCORING-DECISION.md).
+  // Its eligibility and geometry still compute, so it stays measurable in a
+  // backtest, but scoring never lets it claim a tradeable TRIGGERED state:
+  // it reports RETIRED instead. This makes "do not trade this proven loser"
+  // a property of the code, not a note in a doc that a live consumer could
+  // miss — the same discipline as gates staying null.
+  const tradeable = def.tradeable ?? true;
+  if (typeof tradeable !== 'boolean') err('tradeable, if declared, must be a boolean');
+
   return Object.freeze({
     ...def,
     denominators,
@@ -149,6 +160,7 @@ export function buildScenario(def) {
     gates,
     signalModel,
     directions,
+    tradeable,
     shortDelta: def.shortDelta ?? null,
     optional: def.optional ?? [],
   });
@@ -285,6 +297,11 @@ export function scoreScenario(scenario, ctx) {
     gated = score >= gateValue;
     state = gated ? 'TRIGGERED' : 'ARMED';
   }
+
+  // A retired scenario (proven a negative edge) never claims a tradeable
+  // TRIGGERED state — it reports RETIRED. Everything above still ran, so the
+  // score and tiers remain available as telemetry for re-measurement.
+  if (!scenario.tradeable && state === 'TRIGGERED') { state = 'RETIRED'; gated = false; }
 
   return {
     score,

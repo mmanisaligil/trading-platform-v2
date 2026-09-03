@@ -115,6 +115,30 @@ test('a bad directions declaration is rejected at build time', () => {
   assert.throws(() => make({ directions: [] }), /non-empty array/);
 });
 
+// ── tradeable flag (retirement) ───────────────────────────────────
+test('tradeable defaults to true', () => {
+  assert.equal(make().tradeable, true);
+});
+
+test('a not-tradeable veto-only scenario reports RETIRED, not TRIGGERED', () => {
+  const scn = make({ signalModel: 'veto-only', tradeable: false });
+  const r = evaluate(scn, baseFor('LONG'), { score: true });
+  assert.equal(r.eligible, true);            // eligibility + geometry still compute
+  assert.equal(r.state, 'RETIRED');          // …but it never claims a tradeable state
+  assert.equal(r.gated, false);
+  assert.ok(typeof r.score === 'number');    // score still there as telemetry
+});
+
+test('a non-boolean tradeable is rejected at build time', () => {
+  assert.throws(() => make({ tradeable: 'no' }), /tradeable, if declared, must be a boolean/);
+});
+
+test('S3 is declared retired (not tradeable)', async () => {
+  const { S3 } = await import('../src/scenarios/s3-range-mean-reversion.js');
+  assert.equal(S3.tradeable, false);
+  assert.equal(S3.signalModel, SIGNAL_MODEL.VETO_ONLY);
+});
+
 // ── S1 itself is wired the way the decision says ──────────────────
 test('S1 is declared veto-only and LONG-only', async () => {
   const { S1 } = await import('../src/scenarios/s1-trend-continuation.js');

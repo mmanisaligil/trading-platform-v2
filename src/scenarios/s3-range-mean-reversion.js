@@ -86,9 +86,17 @@ export const S3 = buildScenario({
   gates: null,
   shortDelta: null,
   signalModel: 'veto-only',
-  // Both sides trade: a range reverts off either boundary and there is no
-  // a-priori directional-drift argument here. If a run shows one side dead
-  // (as S1's SHORT was), THAT is when a directions allowlist gets declared.
+  // ── RETIRED — proven a negative edge ──────────────────────────────
+  // S3 was built, then measured across a 2×2 of liquidity × timeframe and,
+  // finally, put through decide-s3-score.js. Every veto-only baseline is a
+  // significant ANTI-edge (best cell illiquid·1h = −0.116), and no gate lifts
+  // any population across zero: the reversalCandle score genuinely RANKS
+  // (lift CIs exclude zero on the 15m sample) but the fade is too deep in the
+  // hole for ranking to rescue it. So S3 ships NOT tradeable — measurable in
+  // a backtest, never a live signal. See docs/S3-SCORING-DECISION.md.
+  tradeable: false,
+  // Both sides fail symmetrically, so no directions allowlist is declared —
+  // there is no good side to keep.
 
   // Direction from the boundary being pressed, via bollingerPctB.
   resolveDirection: (base) => {
