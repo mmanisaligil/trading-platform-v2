@@ -8,16 +8,28 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `abf3b08` (S4 gate resolved → parked). Working
-  tree clean except this handoff + memory (committed next).
-- **Phase:** **S1 DONE**, **S2 DONE** (veto-only, real edge). **S3 CLOSED — retired**
-  (`tradeable:false`, proven anti-edge). **S4 CLOSED — PARKED** (`tradeable:false`):
-  the strongest score-gate candidate in the project (order-flow ρ≈+0.20, gate beats
-  baseline) but RESOLVED on 9 liquid majors — no gate clears the tradeable bar (best
-  gated −0.121; the +0.17 on 3 majors was small-sample). Parked, NOT retired-as-loser
-  — revisit via geometry/out-of-sample, not more scoring. **Architecture verdict now
-  firm: scoring never yields a tradeable gate; edge is vetoes+geometry.**
-  **Next: S5, or the out-of-sample harness.**
+- **Branch:** `master`. Last commit `b679759` (S6 resolved → parked). Working tree
+  clean except this handoff + memory (committed next).
+- **Phase: SCENARIO STACK COMPLETE — all seven built.** Two tradeable, five closed:
+
+  | scenario | model | status | headline |
+  |---|---|---|---|
+  | S1 Trend Continuation | veto-only, LONG | **TRADEABLE** | 4h·LONG·limit +0.232 [0.060, 0.438] |
+  | S2 Compression Breakout | veto-only, 2-sided | **TRADEABLE** | 4h market +0.241 [0.021, 0.468] |
+  | S3 Range Mean Reversion | veto-only | RETIRED | anti-edge; precondition refuted; no gate |
+  | S4 Liquidity Sweep | veto-only | PARKED | strongest score-ranker (ρ+0.20), gate never tradeable |
+  | S5 Positioning Unwind | veto-only | PARKED | untestable in full; funding subset no edge |
+  | S6 Break & Retest | veto-only | PARKED | 4h +0.074 [−0.001,0.152] (AT threshold), 1h negative |
+  | S7 Exhaustion Reversal | veto-only | RETIRED | anti-edge, WR ~16%, both TFs |
+
+  **RETIRED** = proven loser (S3, S7). **PARKED** (`tradeable:false`) = real lead, not
+  confirmed (S4 gate n-limited; S5 untestable; S6 marginal on 4h only). All ship
+  `tradeable:false` except S1/S2 → `scoreScenario` reports RETIRED, still measurable.
+  **Architecture verdict, now across all 7: scoring NEVER yields a tradeable gate
+  (S4 was the strongest possible case and failed); every tradeable edge is
+  veto+geometry. The scoring layer is telemetry.**
+  **Next: the out-of-sample / walk-forward harness** — the money question for S1/S2
+  (and the test that would settle S4/S6's leads).
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
   = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
@@ -31,11 +43,18 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
   limit +0.132 but CI crosses zero and one trade = 30% of R (mirage). **WR ~29%,
   not the doc's predicted 60–70% — the fade is run over 70% of the time.** Detail
   in `docs/S3-FINDINGS.md`. Tool: `npm run s3`.
-- **Code:** `contract.js` has `signalModel` + `directions`. S1/S2/S3 all
-  veto-only. New: `s3-range-mean-reversion.js`, `s3-geometry.js`, `run-s3.js`,
-  `test/s3.test.js`. Also fixed `run-s3.js`'s CI verdict to report a NEGATIVE
-  exclusion (a two-way `lo>0` test buried the anti-edge). Engine core untouched
-  (`golden:verify` byte-identical); full suite **70/70**.
+- **Code:** `contract.js` has `signalModel` + `directions` + `tradeable` (default
+  true; false → RETIRED state, still measurable). Scenarios S1–S7 each own a
+  `sN-*.js` + `sN-geometry.js` + `test/sN.test.js` + `run-sN.js`. Shared veto-only
+  runner `tools/harness/run-veto-scenario.js` (S2–S7 are thin wrappers; extended with
+  a `providers` hook for S5's funding). Decide tools: `decide-s1/s3/s4-score.js`.
+  S4–S7 structural detectors live in the SCENARIO layer (detectSweepReclaim,
+  detectBreakRetest) — the engine was never changed, so `golden:verify` is
+  byte-identical throughout. **Full suite 112/112.**
+- **Data added this session:** intraday cache for 9 illiquid alts + 9 majors (15m/1h
+  where relevant, 1h for the 6 non-BTC/ETH/SOL majors) and **funding history** for 9
+  majors (`data/perp/<sym>_funding.json`, via `npm run fetch-funding`). All
+  git-ignored, regenerable.
 
 ## Next actions
 
@@ -44,14 +63,15 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
    bound (S2 +0.021R), funding uncosted, nothing faced held-out data. Split train/test
    by time; confirm S1/S2 survive. This is what stands between "backtest edge" and
    "tradeable" — more scenarios don't change that.
-2. **S5 · Positioning Unwind** (doc §S5) — the next NEW scenario, the doc's most
-   differentiated edge (funding/OI positioning). Likely needs funding + OI data not
-   yet cached (the replay accepts funding/oi/ls providers — check what's available).
-3. **S4 revisit (optional, research lead)** — S4 is parked, not dead. Its limit is the
-   negative baseline, not the score. Untried levers: `--entry limit` (reclaim retest,
-   better fills) and a partial-at-mid target. If geometry lifts the baseline, the
-   already-strong gate might then clear zero. Only worth it if S4's setup is wanted;
-   otherwise the score-gate question is settled.
+   The harness already exists (`tools/harness/replay.js` + `simulator.js`); what's
+   missing is a train/test SPLIT (fit/observe on 2020–2023, hold out 2024–2026) and a
+   report. Start with S1 (its 4h·LONG·limit combination) and S2.
+2. **Settle the two PARKED leads via out-of-sample** — S4 (does the order-flow gate
+   hold on held-out majors?) and S6 (does the 4h +0.074 hold, and is 4h its home?).
+   Both are real leads limited by the in-sample threshold, not dead theses.
+3. **S3/S7 are RETIRED** (proven losers) — no further work unless a new data axis
+   (liquidity/regime filter) is added. **S5 is live-only** (funding subset failed;
+   real form needs OI/LS/liquidation feeds the backtest cannot supply).
 4. **1h pooled S2 run** — still worth doing but heavy; run standalone.
 
 ### Done earlier this session (2026-09-03)
@@ -82,6 +102,26 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-03 — scenario stack COMPLETED (S5, S6, S7 built) — all 7 done
+- **S5 Positioning Unwind** — funding-driven fade. Only funding has multi-year
+  history (OI/LS ≤30 days, liquidations WS-only) so only the funding subset is
+  testable, and it fails: 1h nine-major −0.146 [−0.269, −0.011], WR ~21%. The 4h LONG
+  +0.32 was n=41 noise (→ −0.241 on 1h). PARKED — untestable in full. Built the
+  funding fetcher + `positioning.js` provider + a `providers` hook on the runner.
+- **S7 Exhaustion Reversal** — fade extended moves on stacked divergence. Significant
+  anti-edge both TFs (4h −0.256, 1h −0.232, WR ~16%, SHORT worst — pumps squeeze the
+  fade). RETIRED (proven loser). The EXTENDED-inversion architecture point stands; the
+  trade doesn't pay.
+- **S6 Structure Break & Retest** — the doc called it unbuildable without a
+  bar-indexed BoS engine change; built instead with a SCENARIO-LAYER primitive
+  (`detectBreakRetest`), engine untouched, golden byte-identical. **Closest any new
+  scenario came to an edge:** 4h nine-major +0.074 [−0.001, 0.152] (positive,
+  two-sided, top trade 7%) — but the CI's lower bound is AT zero and 1h reverses to
+  −0.097 [−0.132, −0.059]. PARKED — a real lead for an out-of-sample 4h test.
+- **Net for the stack:** 2 tradeable (S1, S2), 2 retired (S3, S7), 3 parked (S4, S5,
+  S6). Every tradeable edge is veto+geometry; scoring never gated. Suite 112/112,
+  golden byte-identical throughout (no scenario touched the engine).
 
 ### 2026-09-03 — S4 Liquidity Sweep Reversal built — strongest gate candidate yet
 - Built S4 end to end: `s4-liquidity-sweep.js` (`detectSweepReclaim` against sr
