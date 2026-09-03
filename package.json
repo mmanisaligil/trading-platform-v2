@@ -24,6 +24,7 @@
     "s5": "node tools/run-s5.js",
     "s6": "node tools/run-s6.js",
     "s7": "node tools/run-s7.js",
+    "s9": "node tools/run-s9.js",
     "s10": "node tools/run-s10.js",
     "fetch-funding": "node tools/fetch-funding.js"
   },
