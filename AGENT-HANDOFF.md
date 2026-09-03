@@ -8,8 +8,28 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `2e6c553` (rolling walk-forward + honest cost
-  modeling: two inversions). Working tree CLEAN. Read order: `CLAUDE.md` → this file → memory.
+- **Branch:** `master`. Last commit = the Tier-A regime/portfolio build (after `5fe8459`
+  handoff-pointer, `2e6c553` rolling+cost). Working tree CLEAN. Read order: `CLAUDE.md` →
+  this file → memory.
+- **TIER-A IMPROVEMENT (regime layer + allocator) DONE** (`docs/PORTFOLIO-FINDINGS.md`,
+  `tools/harness/regime-layer.js`, `tools/portfolio.js`). See [[regime-portfolio-verdict]].
+  User picked Tier-A items 1+2 from the "how to improve the system" menu.
+  - **Regime layer:** tags every trade with volatility (engine `computeRegime`, verbatim)
+    + trend (harness 50/200 EMA stack). Engine regime is volatility-only — trend lives in
+    the harness to keep golden intact.
+  - **Diagnostic payoff (overturned an assumption):** S1's CHOP trades (E 0.127) BEAT its
+    BULL trades (0.063), fires 0 BEAR; S2's edge concentrates in BEAR (0.33)/CHOP (0.28),
+    weak in BULL (0.07).
+  - **Allocator verdict:** equal-risk S1+S2 combination does NOT beat S2 alone OOS (combined
+    test ~0.12 spans 0 vs S2 test 0.39 ✓). My regime-GATE slightly hurt (dropped S1's better
+    CHOP trades); naive union is as good/better and smoother (16/20 rolling windows +).
+    Diversification buys consistency, not peak return.
+  - **Next (a-priori, forward-test not fit):** S2-core + S1-satellite, RISK-weighted
+    (inverse-vol / regime-sizing / fixed 2:1), never equal risk. Let the forward paper test
+    set the ratio.
+  - **Remaining improvement menu (unbuilt):** Tier-A item 3 (stats hardening: deflated
+    Sharpe / multiple-testing / purged-embargoed CV), Tier B (new data/signal families),
+    Tier C (live/paper plumbing).
 - **ROLLING WALK-FORWARD + HONEST COSTS DONE — two inversions** (`docs/WALK-FORWARD-FINDINGS.md`
   rolling section, `docs/COST-MODELING-FINDINGS.md`, `docs/PAPER-TEST-PROTOCOL.md`).
   New offline tools (none touch the golden engine): `tools/walk-forward.js --rolling`
