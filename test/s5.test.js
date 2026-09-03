@@ -42,11 +42,13 @@ const base = (d, funding = 0.0006) => ({
 });
 
 // ── wiring ────────────────────────────────────────────────────────
-test('S5 is veto-only, both directions, tradeable, perps-only', () => {
+test('S5 is veto-only, both directions, PARKED (untestable in full), perps-only', () => {
   assert.equal(S5.signalModel, SIGNAL_MODEL.VETO_ONLY);
   assert.equal(S5.directions, null);
   assert.equal(S5.gates, null);
-  assert.equal(S5.tradeable, true);
+  // Parked: only the funding subset is backtestable and it shows no edge
+  // (docs/S5-FINDINGS.md). Real evaluation is live/forward.
+  assert.equal(S5.tradeable, false);
   assert.deepEqual(S5.assetClasses, ['crypto_perp']);
 });
 
@@ -102,9 +104,9 @@ test('geometry refuses when no mean sits on the reversion side', () => {
 });
 
 // ── scoring is telemetry only ─────────────────────────────────────
-test('an eligible S5 signal triggers (veto-only) with funding as a scored driver', () => {
+test('an eligible S5 signal is RETIRED (parked) with funding as a scored driver', () => {
   const r = evaluate(S5, base(makeD(), 0.0012), { score: true });
   assert.equal(r.eligible, true);
-  assert.equal(r.state, 'TRIGGERED');
+  assert.equal(r.state, 'RETIRED');           // parked — measurable, not live
   assert.ok(r.buckets.fundingMagnitude > 0, 'funding scores as a primary bucket');
 });

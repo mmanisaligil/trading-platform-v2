@@ -70,6 +70,17 @@ export const S5 = buildScenario({
   gates: null,
   shortDelta: null,
   signalModel: 'veto-only',
+  // ── PARKED — untestable in its real form, and the testable subset fails ──
+  // S5's real signal is the funding+OI+LS+liquidation confluence, but OI/LS
+  // retain ≤~30 days and liquidations are WS-only, so only the FUNDING subset
+  // is backtestable — and it shows no edge (1h nine-major −0.146 [−0.269,
+  // −0.011], a significant anti-edge; WR ~21% vs a predicted 50–60%; the 4h
+  // LONG +0.32 was n=41 noise that inverted to −0.241 on 1h). Shipping live
+  // off funding alone would trade a demonstrated negative, so tradeable:false.
+  // Distinct from S3 (proven loser) and S4 (strong lead, n-limited): S5 is
+  // UNTESTABLE in full — its real evaluation is a live/forward test with the
+  // PE's positioning feeds. See docs/S5-FINDINGS.md.
+  tradeable: false,
 
   // Direction = the crowd, inverted. Funding null ⇒ no positioning data ⇒ no
   // signal (the doc's note #2 — null disables, it does not degrade).
