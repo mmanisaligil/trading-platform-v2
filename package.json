@@ -22,6 +22,7 @@
     "s3": "node tools/run-s3.js",
     "s4": "node tools/run-s4.js",
     "s5": "node tools/run-s5.js",
+    "s7": "node tools/run-s7.js",
     "fetch-funding": "node tools/fetch-funding.js"
   },
   "devDependencies": {
