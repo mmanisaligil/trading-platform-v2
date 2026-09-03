@@ -111,29 +111,62 @@ majors' genuine order-flow edge. So S4's gate is a **liquid-majors phenomenon** 
 exactly what the doc claims absorption is. Pooling with alts is the wrong way to
 grow n; the right way is **more liquid majors**.
 
+### Resolved on NINE liquid majors — the gate does not clear the bar
+
+Fetched the other six top-decile majors (BNB, XRP, ADA, LINK, AVAX, DOGE) at 1h and
+re-ran on the full nine. This is the honest test, and it settles S4:
+
+| | 3 majors (1h) | **9 majors (1h)** |
+|---|---|---|
+| baseline E[R] | −0.224 | −0.213 [−0.252, −0.171] |
+| order-flow ρ | +0.21 | **+0.20** (holds — the ordering is real) |
+| gate beats baseline? | yes | **yes** (lift CIs exclude zero to keep-25%) |
+| best gated E[R] | +0.17 [−0.16, 0.55] @5% | **−0.121** [−0.20, −0.04] @25% |
+| tradeable (level CI > 0)? | no (n=110) | **no** |
+
+**The +0.17 on three majors was small-sample flatter.** On nine, the very bands that
+were positive on BTC/ETH/SOL (40–50 = +0.234) come back **negative** (40–50 = −0.089)
+— the other six majors do not share it. The score's *ordering* is robust (ρ holds at
++0.20, the strongest in the project, and the gate reliably beats the baseline), but
+the *level* it orders never crosses zero: tightening the gate walks E[R] up
+monotonically (−0.18 → −0.12 → +0.086 at keep-3%) yet the tradeable CI never
+excludes zero, and at the tightest keeps the lift loses significance too (n=170).
+**No gate on nine liquid majors is both significant and tradeable.**
+
+## Verdict
+
+S4 is the **strongest score-then-gate candidate the project has produced — and it
+still does not clear the tradeable bar.** This is the decisive architecture result:
+the score-gate *mechanism* works here (it ranks, it beats the baseline) in a way it
+never did for S1 or S3, and it is **still not enough** to lift a negative
+veto+geometry baseline into positive territory. Across all four scenarios, scoring
+has never produced a tradeable gate. The working conclusion is now a firm one:
+**the tradeable edge is in the vetoes and geometry; the score is telemetry.**
+
+S4 is therefore **not tradeable as it stands** — neither veto-only (−0.21) nor under
+any confirmed gate. It is *parked*, not retired-as-loser like S3: its score is a
+genuine, strong ranker and the tightest gate trends positive, so a materially
+different **geometry** (the reclaim entry/target, not the score) or an **out-of-sample**
+pass could still change the picture. But on current evidence it does not ship live.
+
 ---
 
 ## What follows
 
-1. **Grow the LIQUID sample, not the pooled one.** The other six original majors
-   (BNB, XRP, ADA, LINK, AVAX, DOGE — all top-decile by quoteVolume) are only cached
-   at 4h/1d. Fetch them at 1h/15m and re-run `decide-s4-score` on the nine-major
-   pool. Nine liquid majors should roughly triple the top-5% gated population where
-   the signal is real — the honest test of whether the level CI clears zero.
-2. **If it clears, S4 is the project's first score-gated scenario** — the
-   architecture question flips from "is scoring ever justified?" to "yes — here, on
-   order flow, on liquid names." Then calibrate a gate candidate (gate fully open,
-   read the threshold) and promote it into `S4.gates` as a *separate, deliberate
-   human act* (the no-gate-promotion rule); S4 would declare `signalModel:
-   'score-gated'`.
-3. **If it does not clear even on nine majors**, S4 joins S1/S2 as veto-relevant but
-   its score, though the strongest ranker yet, is not enough to gate — and the
-   architecture verdict ("scoring is telemetry") holds across all four.
-4. **Out-of-sample** — whatever the gate, it must survive held-out data before it is
-   real money. Same caveat as S1/S2.
+1. **Two things could still change S4's picture, and neither is the score:**
+   - **Geometry.** The score is not the limiting factor — the negative *baseline* is.
+     A different entry (the reclaim retest via `--entry limit`, which selects better
+     fills) or a different target (partial at the mid-range before the far pool) could
+     lift the whole population, gate or no gate. This is the untried lever.
+   - **Out-of-sample.** Whatever the shape, it must survive held-out data. Same
+     caveat as S1/S2.
+2. **The score-gate question is answered for S4:** the mechanism works but does not
+   produce a tradeable gate. Do not promote a gate; `gates` stays `null`.
 
 ## Status
 
-S4 ships **veto-only** and **tradeable** (unlike S3): it is *not* a proven negative
-edge — it is a scenario whose gate is one liquidity-controlled sample away from a
-verdict. `gates` stays `null` until that test resolves.
+S4 ships `tradeable: false` — **parked, not retired.** Distinct from S3 (a proven
+negative edge): S4's score is the strongest ranker in the project and its tightest
+gate trends positive, so it is a live *research* lead, not a dead one. But taken
+flat it is −0.21 and no confirmed gate lifts it positive, so it must not emit live
+signals as it stands. Revisit via geometry or out-of-sample, not via more scoring.

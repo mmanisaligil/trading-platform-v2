@@ -66,11 +66,13 @@ const base = (d) => ({
 });
 
 // ── wiring ────────────────────────────────────────────────────────
-test('S4 is veto-only, both directions, and tradeable', () => {
+test('S4 is veto-only, both directions, and PARKED (not tradeable)', () => {
   assert.equal(S4.signalModel, SIGNAL_MODEL.VETO_ONLY);
   assert.equal(S4.directions, null);
   assert.equal(S4.gates, null);
-  assert.equal(S4.tradeable, true);
+  // Parked: no gate clears the tradeable bar (docs/S4-FINDINGS.md). Distinct
+  // from S3's retirement in intent, identical in effect — no live signals.
+  assert.equal(S4.tradeable, false);
 });
 
 // ── direction from which pool was swept ───────────────────────────
@@ -134,11 +136,12 @@ test('geometry refuses when there is no opposite-pool target on side', () => {
   assert.equal(s4Geometry(ctx, { atrMult: 1.0 }), null);
 });
 
-// ── scoring is telemetry only ─────────────────────────────────────
-test('an eligible S4 signal triggers (veto-only, tradeable) with telemetry', () => {
+// ── parked: eligible + scored, but RETIRED state (no live signal) ─
+test('an eligible S4 signal is RETIRED (parked), with score telemetry intact', () => {
   const r = evaluate(S4, base(makeD()), { score: true });
   assert.equal(r.eligible, true);
-  assert.equal(r.state, 'TRIGGERED');
+  assert.equal(r.state, 'RETIRED');           // parked — measurable, not live
+  assert.equal(r.gated, false);
   assert.equal(typeof r.score, 'number');
   assert.ok(r.buckets.absorptionAtLevel > 0, 'the absorption bucket fired');
   assert.ok(r.buckets.chochConfirm > 0);

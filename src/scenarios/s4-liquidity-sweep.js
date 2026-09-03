@@ -113,6 +113,19 @@ export const S4 = buildScenario({
   gates: null,
   shortDelta: null,
   signalModel: 'veto-only',
+  // ── PARKED — not tradeable, but not retired-as-loser either ────────
+  // Taken flat, S4 is a negative edge (1h nine-major −0.213). Its SCORE is
+  // the strongest ranker in the project (order-flow ρ≈+0.20) and a gate
+  // reliably BEATS the veto-only baseline — the score-then-gate mechanism
+  // working for the first time — but decide-s4-score.js shows no gate clears
+  // the tradeable bar on nine liquid majors (best gated −0.121; the +0.17 on
+  // three majors was small-sample flatter). So it must not emit live signals
+  // as it stands (tradeable:false → RETIRED state). This is DISTINCT from S3:
+  // S3 is a proven loser; S4 is a strong research lead whose limit is the
+  // negative baseline, not the score — revisit via GEOMETRY (reclaim
+  // entry/target) or out-of-sample, not via more scoring. See
+  // docs/S4-FINDINGS.md.
+  tradeable: false,
   // Both sides trade: a sweep runs either pool. If a run shows one side dead,
   // THAT is when a directions allowlist gets declared — from evidence.
 
