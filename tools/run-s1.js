@@ -150,6 +150,7 @@ for (const symbol of symbols) {
     if (t.expired) { expiries[t.reason] = (expiries[t.reason] ?? 0) + 1; continue; }
     t.score = s.score;
     t.symbol = symbol;
+    t.openTime = s.openTime;     // for walk-forward date partitioning
     t.buckets = s.buckets;
     t.t1Norm = s.tiers?.t1Norm ?? null;
     t.t2Norm = s.tiers?.t2Norm ?? null;
