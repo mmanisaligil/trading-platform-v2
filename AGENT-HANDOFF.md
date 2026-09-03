@@ -8,8 +8,9 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `b679759` (S6 resolved → parked). Working tree
-  clean except this handoff + memory (committed next).
+- **Branch:** `master`. Last commit `10fc004` (momentum family S8–S10 done). Working
+  tree CLEAN — everything committed; a fresh session resumes cleanly from here.
+  Read order: `CLAUDE.md` → this file → memory. Next: the walk-forward harness.
 - **Phase: TEN SCENARIOS BUILT (S1–S10).** Signal panel S1–S7 + momentum family
   S8–S10. **The one real edge is S9 funding carry** (structural, delta-neutral) — and
   even it decays out-of-sample. Everything directional is tradeable-thin (S1/S2) or
