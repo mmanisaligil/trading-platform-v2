@@ -46,11 +46,11 @@ const base = (d) => ({
 });
 
 // ── wiring ────────────────────────────────────────────────────────
-test('S6 is veto-only, both directions, tradeable', () => {
+test('S6 is veto-only, both directions, PARKED (positive-leaning on 4h, not confirmed)', () => {
   assert.equal(S6.signalModel, SIGNAL_MODEL.VETO_ONLY);
   assert.equal(S6.directions, null);
   assert.equal(S6.gates, null);
-  assert.equal(S6.tradeable, true);
+  assert.equal(S6.tradeable, false);   // 4h +0.074 (CI touches zero), 1h negative
 });
 
 // ── the scenario-layer break-retest primitive ────────────────────
@@ -105,9 +105,9 @@ test('geometry stops just beyond the flipped level toward a measured move', () =
 });
 
 // ── scoring is telemetry only ─────────────────────────────────────
-test('an eligible S6 signal triggers (veto-only) with break quality scored', () => {
+test('an eligible S6 signal is RETIRED (parked) with break quality scored', () => {
   const r = evaluate(S6, base(makeD()), { score: true });
   assert.equal(r.eligible, true);
-  assert.equal(r.state, 'TRIGGERED');
+  assert.equal(r.state, 'RETIRED');   // parked — measurable, not live
   assert.ok(r.buckets.breakConviction > 0, 'break conviction scores');
 });

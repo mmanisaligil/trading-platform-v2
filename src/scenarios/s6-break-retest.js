@@ -129,6 +129,15 @@ export const S6 = buildScenario({
   gates: null,
   shortDelta: null,
   signalModel: 'veto-only',
+  // ── PARKED — a real lead, not a confirmed edge ────────────────────
+  // The closest any new scenario has come: 4h nine-major +0.074 [−0.001,
+  // 0.152] — positive, two-sided, outlier-free — but the CI's lower bound is
+  // AT zero (it does not exclude zero, the bar S1/S2 clear), and 1h reverses
+  // to a significant anti-edge (−0.097 [−0.132, −0.059]). A veto-only S6 across
+  // its declared timeframes would be net negative, so tradeable:false. Distinct
+  // from S3/S7 (proven losers): S6-4h is positive-leaning and robust — an
+  // out-of-sample test on 4h would settle it. See docs/S6-FINDINGS.md.
+  tradeable: false,
 
   resolveDirection: (base) => detectBreakRetest(base.d, S6_PARAMS)?.dir ?? null,
 
