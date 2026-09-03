@@ -27,9 +27,20 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
   - **Next (a-priori, forward-test not fit):** S2-core + S1-satellite, RISK-weighted
     (inverse-vol / regime-sizing / fixed 2:1), never equal risk. Let the forward paper test
     set the ratio.
-  - **Remaining improvement menu (unbuilt):** Tier-A item 3 (stats hardening: deflated
-    Sharpe / multiple-testing / purged-embargoed CV), Tier B (new data/signal families),
-    Tier C (live/paper plumbing).
+- **TIER-A item 3 (STAT HARDENING) DONE — S2 does NOT survive the search**
+  (`docs/STAT-HARDENING-FINDINGS.md`, `tools/stat-harden.js`). See [[stat-hardening-verdict]].
+  Deflated Sharpe: S2 per-trade Sharpe 0.107 < null-max SR0 0.117 even @N=8; DSR 0.42→0.03
+  (N=8→100). Multiple-testing: raw p 0.0246 but Bonferroni×8=0.197, not BH-FDR-sig. S6 tied
+  with S2; S3/S7/S4 correctly p≈1.0. **"S2 confirmed edge" was OVERSTATED — treat as an
+  unconfirmed HYPOTHESIS, forward-test, don't deploy.** Capstone of the central finding.
+- **RISK-WEIGHTED ALLOCATOR DONE** (`docs/RISK-ALLOCATOR-FINDINGS.md`, `tools/risk-allocator.js`).
+  Monthly streams, weights fit on train→test. Test Sharpe: S2 1.33, inverse-vol(S2 77/S1 23)
+  1.19, equal 0.71, S1 0.18. Risk-weighting BEATS equal-weight OOS but NOT S2 alone — S1's
+  correct satellite weight ≈0. 32 test months → CIs huge, ranking suggestive not decisive.
+  Keep inverse-vol as the method; book is S2-dominant; S1 is a regime overlay at most.
+  - **Remaining improvement menu (unbuilt):** Tier B (new data/signal families), Tier C
+    (live/paper plumbing), and stricter stats follow-ups (equity-curve DSR, block bootstrap,
+    purged-embargoed CV / PBO).
 - **ROLLING WALK-FORWARD + HONEST COSTS DONE — two inversions** (`docs/WALK-FORWARD-FINDINGS.md`
   rolling section, `docs/COST-MODELING-FINDINGS.md`, `docs/PAPER-TEST-PROTOCOL.md`).
   New offline tools (none touch the golden engine): `tools/walk-forward.js --rolling`
