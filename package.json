@@ -18,7 +18,8 @@
     "fetch": "node tools/fetch-klines.js",
     "divergence": "node tools/measure-divergence.js",
     "s1": "node tools/run-s1.js",
-    "s2": "node tools/run-s2.js"
+    "s2": "node tools/run-s2.js",
+    "s3": "node tools/run-s3.js"
   },
   "devDependencies": {
     "vite": "^5.4.0"

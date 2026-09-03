@@ -8,33 +8,48 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `6b1640d` (S1 decided veto-only, LONG-only).
-  **Uncommitted:** the S2 build (see 2026-09-02 S2 log entry) — code + tests +
-  docs, not yet committed. One 4h-limit run still finishing.
-- **Phase:** **S1 DONE** (veto-only, LONG-only). **S2 (Compression Breakout)
-  built and showing a real edge** — first scenario under the veto-only precedent.
+- **Branch:** `master`. Last commit `dc8226a` (S2 built) — the S3 build is
+  **staged uncommitted** at time of writing (code + tests + docs; committed next).
+- **Phase:** **S1 DONE**, **S2 DONE** (both veto-only, real edge). **S3 (Range
+  Mean Reversion) built — and it FAILS its veto-only baseline** (first scenario to
+  do so). Next: `decide-s3-score`, the first such experiment with a *negative*
+  baseline.
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
-  = +0.232R [0.060, 0.438], n=1192. SHORT dropped. Full detail in
-  `docs/S1-SCORING-DECISION.md`.
+  = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
-  broken level, target = measured move, **market entry (the retest never fills —
-  breakouts run)**. **Survives nine-symbol pooling:** 4h market E[R] **+0.241
-  [0.021, 0.468]**, n=365, top trade 11% — and **two-sided** (LONG +0.271, SHORT
-  +0.202) where S1 was long-only. Detail in `docs/S2-FINDINGS.md`. Tool: `npm run s2`.
-- **Code:** `contract.js` has `signalModel` + `directions`. `S1` = veto-only,
-  LONG-only. `S2` = veto-only, both directions. New: `s2-compression-breakout.js`,
-  `s2-geometry.js`, `run-s2.js`, `test/s2.test.js`. Engine core untouched
-  (`golden:verify` byte-identical); full suite **57/57**.
+  broken level, target = measured move, **market entry**. Survives nine-symbol
+  pooling: 4h market E[R] **+0.241 [0.021, 0.468]**, n=365, two-sided.
+  `docs/S2-FINDINGS.md`. Tool: `npm run s2`.
+- **S3 headline:** veto-only, direction from the BB boundary being pressed
+  (`bollingerPctB`), stop **beyond** the boundary, target = value (POC/mid). **No
+  edge as specified — a significant ANTI-edge under market entry.** 4h market
+  pooled-9 = **−0.126 [−0.229, −0.02]**; 1h majors −0.295 [−0.386, −0.203]; 4h
+  limit +0.132 but CI crosses zero and one trade = 30% of R (mirage). **WR ~29%,
+  not the doc's predicted 60–70% — the fade is run over 70% of the time.** Detail
+  in `docs/S3-FINDINGS.md`. Tool: `npm run s3`.
+- **Code:** `contract.js` has `signalModel` + `directions`. S1/S2/S3 all
+  veto-only. New: `s3-range-mean-reversion.js`, `s3-geometry.js`, `run-s3.js`,
+  `test/s3.test.js`. Also fixed `run-s3.js`'s CI verdict to report a NEGATIVE
+  exclusion (a two-way `lo>0` test buried the anti-edge). Engine core untouched
+  (`golden:verify` byte-identical); full suite **70/70**.
 
 ## Next actions
 
-1. **1h pooled S2 run** — worth doing but heavy (squeeze recompute dominates); run
-   it standalone, not chained, or in the background.
-3. **S3 (Range Mean Reversion)** — the natural counterpart to S2 (boundary holds
-   vs breaks). Same veto-only precondition. Research design in the parent-dir doc
-   (`v0.9 Strategy Selector — Research & Scenario Design.md`, §S3).
-4. **Consider generalising `run-s1.js`/`run-s2.js`** into one runner before S3 —
-   they are ~90% identical now.
+1. **`decide-s3-score`** — the warranted next experiment, and the first to reach a
+   *negative* veto-only baseline. Hypothesis: does a gate on `reversalCandle`
+   (± `vwapStretch`) beat the veto-only baseline with a paired-bootstrap lift CI
+   excluding zero? If not, S3 retires to telemetry. Model it on
+   `tools/decide-s1-score.js`. See `docs/S3-FINDINGS.md` §"What follows".
+2. **Fetch intraday alt klines** (`npm run fetch`, 5m/15m for the alts) to test
+   S3's untested core claim — fade illiquid alts, not liquid majors. The current
+   cache holds only 1h majors + 4h/1d all-9, so the doc's evidence-backed veto is
+   unverified. This is a network fetch — ask before running it large.
+3. **Generalise the veto-only runners** — `run-s2.js` and `run-s3.js` are now ~95%
+   identical (run-s1 differs: it carries the score-gated calibration path). Extract
+   one `tools/harness/run-veto-scenario.js` and make both thin wrappers. Deferred
+   this session to avoid regressing two working, committed tools; verify by
+   diffing a small before/after run.
+4. **1h pooled S2 run** — still worth doing but heavy; run standalone.
 
 ## Open / carried-forward questions
 
@@ -56,6 +71,30 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-03 — S3 Range Mean Reversion built — fails its veto-only baseline
+- Built S3 end to end: `s3-range-mean-reversion.js` (direction from the BB
+  boundary via `bollingerPctB`; vetoes V1 trending/adx, V2 squeeze-release, V3
+  BoS-against-fade, V4 volatile-regime, V5 range-too-shallow), `s3-geometry.js`
+  (stop beyond the boundary, target = value POC/mid, reward floor lowered to 1.0R
+  because reversion is a high-WR/low-R shape — declared, not fitted), `run-s3.js`
+  (`npm run s3`), `test/s3.test.js` (13 tests). Full suite **70/70**, golden
+  byte-identical (engine untouched).
+- **Result: S3 has no edge as specified — a significant ANTI-edge under market
+  entry.** 4h market pooled-9 = −0.126 [−0.229, −0.02]; 1h majors −0.295 [−0.386,
+  −0.203]; 4h limit-retest +0.132 but CI crosses zero, n=248, one trade = 30% of
+  total R (the S1-style mirage). WR ~29% everywhere vs the doc's predicted 60–70%
+  — the fade is run over ~70% of the time. Detail in `docs/S3-FINDINGS.md`.
+- **Runner fix:** `run-s3.js`'s veto-only-baseline verdict was a two-way `lo>0`
+  test that reports a CI excluding zero on the NEGATIVE side as "includes zero" —
+  it buried exactly S3's result. Now three-way (positive edge / negative anti-edge
+  / includes zero). (run-s2.js still carries the two-way form; harmless there
+  because S2 is positive, but worth folding into the runner generalisation.)
+- **Architecture signal turns:** S1 and S2 were veto-only with a *positive*
+  geometry edge; S3 is the first with **no geometry edge at all** as a filter. This
+  is the first evidence a scenario might need its score to be tradable — or not be
+  tradable. `decide-s3-score` (next action 1) is where that fork resolves.
+- Not yet committed at time of writing (committed next).
 
 ### 2026-09-02 — S2 Compression Breakout built (veto-only, two-sided edge)
 - Built S2 end to end: `s2-compression-breakout.js` (direction from squeeze
