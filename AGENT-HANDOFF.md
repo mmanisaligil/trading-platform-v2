@@ -8,19 +8,31 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `f434e71` (walk-forward harness + OOS findings).
-  Working tree CLEAN. Read order: `CLAUDE.md` → this file → memory.
-- **WALK-FORWARD DONE — it REORDERED the tradeable set** (`docs/WALK-FORWARD-FINDINGS.md`,
-  `tools/walk-forward.js`). Out-of-sample (train <2024 vs test ≥2024):
-  - **S2 compression breakout: SURVIVES — test +0.39 [0.07, 0.74], stronger than
-    train.** The robust directional edge. This is the anchor, not S1.
-  - **S1 trend continuation: NOT confirmed from 2021** (+0.073 spans zero; the +0.232
-    headline was a 2020 COVID-trend story). Regime-dependent — a trend-overlay, not a
-    constant. Its "tradeable" status needs re-reading (do NOT size as always-on).
-  - **S9 carry: positive OOS but decaying** (+0.75%/yr). Structural but compressing.
-  - Honest tradeable set now: **S2 (confirmed), S9 (compressing), S1 (regime-only).**
-  - Discipline going forward: no scenario is "tradeable" on an in-sample number — the
-    train/test split is the gate.
+- **Branch:** `master`. Last commit `f434e71` (walk-forward harness + OOS findings);
+  rolling walk-forward + cost modeling done this session, not yet committed.
+  Working tree has new tools + docs. Read order: `CLAUDE.md` → this file → memory.
+- **ROLLING WALK-FORWARD + HONEST COSTS DONE — two inversions** (`docs/WALK-FORWARD-FINDINGS.md`
+  rolling section, `docs/COST-MODELING-FINDINGS.md`, `docs/PAPER-TEST-PROTOCOL.md`).
+  New offline tools (none touch the golden engine): `tools/walk-forward.js --rolling`
+  (overlapping CALENDAR windows), `tools/rolling-carry.js` (S9 settlement series),
+  `tools/funding-cost.js` (funding charged over each hold), `tools/paper-monitor.js`
+  (pre-committed GO/WATCH/KILL). See [[rolling-cost-verdict]].
+  - **S9 carry FLIPPED negative.** The +0.75%/yr "still positive OOS" was a split-point
+    artifact: the 4 most recent 1y calendar windows are NEGATIVE even at base 0.25%
+    cost; a realistic 0.5% hedge round-trip → −1.06%/yr Sharpe −2.5. **NOT tradeable on
+    current data** (was a real 2021–23 edge, arbitraged away).
+  - **S1 vs S2 ranking INVERTS by regime.** Rolling: S2 is a hump (18/20 windows +, only
+    2 CI-clear, trailing year soft +0.05); S1's sign flips 10↑/10↓. Paper-monitor on the
+    **trailing 6mo: S2 = KILL (−0.303), S1 LONG = GO (+0.222)** — reverse of the 5y pool.
+    S1 is in a hot trend regime NOW.
+  - **Funding-holding cost real but small** (short holds): S2 −0.006R, S1 LONG −0.022R
+    (0.073→0.051, still spans zero). Doesn't flip either.
+  - **Standing verdict:** no scenario is a clean always-on cost-proof edge on CURRENT
+    data. S2 sturdiest-but-quiet, S1 regime-only (hot now), S9 dead. **Next evidence must
+    be FORWARD** — paper-test S1 & S2 per `PAPER-TEST-PROTOCOL.md`, allocate by regime.
+    Backtesting is exhausted.
+- **Earlier walk-forward (split-based, superseded reading above):** train <2024 vs test
+  ≥2024 gave S2 +0.39, S1 spans zero, S9 +0.75%. The rolling view refined all three.
 - **Phase: TEN SCENARIOS BUILT (S1–S10).** Signal panel S1–S7 + momentum family
   S8–S10. **The one real edge is S9 funding carry** (structural, delta-neutral) — and
   even it decays out-of-sample. Everything directional is tradeable-thin (S1/S2) or

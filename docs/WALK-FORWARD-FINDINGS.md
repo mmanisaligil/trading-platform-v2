@@ -63,16 +63,65 @@ has largely arbitraged away (+0.75%/yr out-of-sample). Still positive OOS — th
 
 ---
 
+---
+
+## Update — true ROLLING calendar walk-forward (2026-09-03)
+
+The train/test split above uses one cut point; the "rolling windows" it printed were
+*equal trade-count* slices, which compress quiet years and stretch busy ones. The
+honest rolling view walks the **calendar**: a fixed 365-day window stepped 90 days,
+overlapping, so each edge is re-measured year-by-year on the same time axis as the
+market. `tools/walk-forward.js --rolling` (directional) and `tools/rolling-carry.js`
+(S9). It **refines all three verdicts — and one of them flips.**
+
+| scenario | rolling calendar picture (20 windows, 1y/90d) | refined verdict |
+|---|---|---|
+| **S2** | 18/20 windows E[R]>0, but only **2 clear zero**; a hump — peak +0.62 in the 2023→24 windows, fading to **+0.05** on the trailing year | real but **INTERMITTENT**; needs the multi-year pool to show, and is soft right now |
+| **S1** LONG | sign **flips 10↑/10↓**; −0.23/−0.28 through the 2022–23 bear, **+0.40 (CI-clear)** on 2025-06→2026-06 | textbook **REGIME BET** — and currently in a *hot* regime |
+| **S9** carry | peak **+34%/yr** (2021) decaying monotonically; the **four most recent windows are NEGATIVE** (−0.98/−0.77/−0.56/−0.57%, Sharpe < 0) | **DECAYED THROUGH ZERO** — a net loser after cost on fresh data |
+
+### The flip: S9 is no longer positive out-of-sample
+The 2024 train/test split reported S9 at **+0.75%/yr** — but that averaged a still-alive
+early-2024 tail with a dead 2025–26. The calendar view separates them: the carry
+crossed zero in late 2024 and the trailing four rolling years all lose money after the
+0.25% round-trip cost. Funding now sits near baseline; the strategy barely trades, and
+when it does the cost exceeds the funding collected. **The only *structural* edge in
+the project has arbitraged away on current data.** It was real (Sharpe ~20 in 2021),
+and it is gone.
+
+### What the calendar view adds over one split point
+- **S2's "+0.39 test" was itself carried by 2023–24.** The split hid that the edge is
+  a hump, not a level — strong mid-sample, soft on the trailing year. S2 stays the
+  most robust *directional* edge (rarely negative, 18/20 positive point estimate) but
+  it is **not strong enough to distinguish from zero in any single recent year** — it
+  is a small edge that needs pooling and patience, not a live-hot signal today.
+- **S1's regime-dependence is now explicit and *timed*.** The sign flips with the
+  market; right now (2025–26) it is in a positive regime. This is an argument for
+  *conditioning* S1 on a trend-strength gate, not sizing it flat — precisely what the
+  train/test read implied but could not show window-by-window.
+- **Right-now ranking is almost the reverse of the pooled ranking.** On the freshest
+  windows S1 is hot (+0.40), S2 is soft (+0.05), S9 is dead (−0.57%). The multi-year
+  pool says the opposite. That gap *is* the case for regime-aware allocation over a
+  static book — and the warning against trusting any single in-sample or even
+  single-split number.
+
 ## Method notes & what's next
 
-- `tools/walk-forward.js <results.json> [--split DATE] [--windows N] [--dir]` — reads
-  any veto-scenario results file (trades now carry `openTime`) and reports train/test
-  + rolling windows using the same `summarize`/`bootstrapCI` as the runs.
-- **Not yet done:** a true *rolling* walk-forward (re-fit-free here, but the windows
-  are fixed slices); and S9's carry deserves the same rolling view on its per-period
-  series (its runner already does a --from split). Both are small extensions.
-- **The honest money caveat still stands** for all three: costs are modelled but
-  funding-holding costs (directional 4h trades cross funding windows) and S9's hedge
-  slippage/basis/tail are not. The out-of-sample survival of S2 is the strongest
-  positive result in the project; it is a green light to *forward-test on paper*, not
-  a claim of live profitability.
+- `tools/walk-forward.js <results.json> [--split DATE] [--windows N] [--dir] [--rolling
+  --win 365 --step 90 --minslice 12]` — reads any veto-scenario results file (trades
+  carry `openTime`); `--rolling` adds the overlapping-calendar view. Reuses the same
+  `summarize`/`bootstrapCI` as the runs.
+- `tools/rolling-carry.js --symbols … --from … [--win 365 --step 90]` — the S9 analogue:
+  equal-weight portfolio carry series, annualized + Sharpe'd in each calendar window,
+  with a decay verdict (first-year vs last-year annualized).
+- **Now done:** the rolling calendar walk-forward and its S9 carry counterpart. The
+  remaining honest-money gap is **costs**: directional 4h trades cross funding windows
+  (a holding cost not yet charged), and S9's delta-neutral Sharpe still ignores hedge
+  slippage/basis/tail. That is the next block of work — it is what separates "survives
+  a split" from "profitable live," and the S9 decay above shows how much a cost the
+  model omits can matter.
+- **Bottom line after rolling:** the only edge currently CI-positive on the freshest
+  calendar year is **S1 in its present trend regime**; S2 is a genuine-but-small pooled
+  edge that is quiet now; S9 has decayed to a net loss. Forward paper-testing S2 is
+  still warranted (its multi-year robustness is real), but with eyes open that the
+  trailing year is soft, and S1 should be forward-tested *as a regime-gated overlay*.

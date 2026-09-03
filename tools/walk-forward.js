@@ -32,6 +32,10 @@ const split   = arg('split', '2024-01-01');
 const nWindows = parseInt(arg('windows', '4'), 10);
 const dir     = arg('dir', null);
 const splitMs = Date.parse(`${split}T00:00:00Z`);
+const rolling  = process.argv.includes('--rolling');
+const winDays  = parseInt(arg('win', '365'), 10);   // calendar window length
+const stepDays = parseInt(arg('step', '90'), 10);   // step between window starts
+const minSlice = parseInt(arg('minslice', '12'), 10); // too few to bootstrap → skip
 
 const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 let trades = (j.trades ?? []).filter(t => Number.isFinite(t.openTime));
@@ -83,3 +87,43 @@ for (let w = 0; w < nWindows; w++) {
 }
 console.log(`\n(Stable edge = the sign/CI holds across windows. Front-loaded = strong early,`);
 console.log(` fading late — the S9 carry pattern, and the sign a backtest flatters the past.)\n`);
+
+// ── TRUE ROLLING WALK-FORWARD (overlapping CALENDAR windows) ───────
+// The equal-count windows above compress quiet years and stretch busy
+// ones — a decade of chop and a month of mania can occupy the same slot.
+// This walks the CALENDAR instead: a fixed-length window (default 1y)
+// stepped by a fixed increment (default 90d), overlapping so the edge is
+// re-measured on data it was partly measured on before. That is the shape
+// that shows decay honestly: a front-loaded edge lights up early windows
+// and goes dark on the late ones, on the same time axis as the market.
+if (rolling) {
+  const DAY = 86400000;
+  const win = winDays * DAY, step = stepDays * DAY;
+  const t0 = trades[0].openTime, tN = trades[trades.length - 1].openTime;
+  console.log(`── ROLLING CALENDAR WALK-FORWARD (${winDays}d window · ${stepDays}d step) ──`);
+  let nPos = 0, nNeg = 0, nSpan = 0, nTot = 0, nThin = 0, nMeanPos = 0;
+  for (let s = t0; s + win <= tN + step; s += step) {
+    const slice = trades.filter(t => t.openTime >= s && t.openTime < s + win);
+    if (slice.length < minSlice) { nThin++; continue; }
+    const st = row(`${iso(s)}→${iso(s + win)}`, slice);
+    nTot++;
+    if (st.ci95?.lo > 0) nPos++;
+    else if (st.ci95?.hi < 0) nNeg++;
+    else nSpan++;
+    if (st.expectancyR > 0) nMeanPos++;
+  }
+  if (nTot) {
+    console.log(`\n→ ${nTot} windows: ${nPos} CI-positive · ${nNeg} CI-negative · ${nSpan} span-zero` +
+      (nThin ? ` (${nThin} thin windows skipped, <${minSlice} trades)` : ''));
+    console.log(`  point-estimate sign: ${nMeanPos}/${nTot} windows E[R]>0` +
+      (nMeanPos === nTot ? ' — sign never flips (stable)'
+       : nMeanPos === 0 ? ' — always negative'
+       : ' — sign flips across the calendar (regime-dependent)'));
+    const verdict = nPos / nTot >= 0.5 ? `Edge is ROBUST — CI clears zero in a majority of calendar windows.`
+      : nNeg > nPos ? `Edge is FRAGILE — more windows are CI-negative than positive.`
+      : `Edge is INTERMITTENT — positive point estimate but few windows clear zero (small-n or regime-gated).`;
+    console.log(`  ${verdict}\n`);
+  } else {
+    console.log(`\n→ no calendar window held ≥${minSlice} trades (window too short for this scenario's cadence).\n`);
+  }
+}
