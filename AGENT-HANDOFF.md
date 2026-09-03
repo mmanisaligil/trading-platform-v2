@@ -8,12 +8,14 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `dc8226a` (S2 built) — the S3 build is
-  **staged uncommitted** at time of writing (code + tests + docs; committed next).
+- **Branch:** `master`. Last commit `ae4972e` (veto-runner refactor). Working tree
+  clean except the S3-FINDINGS addendum + this handoff (committed next).
 - **Phase:** **S1 DONE**, **S2 DONE** (both veto-only, real edge). **S3 (Range
-  Mean Reversion) built — and it FAILS its veto-only baseline** (first scenario to
-  do so). Next: `decide-s3-score`, the first such experiment with a *negative*
-  baseline.
+  Mean Reversion) built — FAILS its veto-only baseline, and the illiquid-alt
+  precondition that might have rescued it is REFUTED** (tested this session across a
+  genuinely illiquid nine-symbol basket at 1h + 15m). Next: `decide-s3-score` (the
+  first such experiment with a *negative* baseline) — expected to retire S3, but the
+  rigorous way to close it.
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
   = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
@@ -37,19 +39,24 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 1. **`decide-s3-score`** — the warranted next experiment, and the first to reach a
    *negative* veto-only baseline. Hypothesis: does a gate on `reversalCandle`
-   (± `vwapStretch`) beat the veto-only baseline with a paired-bootstrap lift CI
-   excluding zero? If not, S3 retires to telemetry. Model it on
-   `tools/decide-s1-score.js`. See `docs/S3-FINDINGS.md` §"What follows".
-2. **Fetch intraday alt klines** (`npm run fetch`, 5m/15m for the alts) to test
-   S3's untested core claim — fade illiquid alts, not liquid majors. The current
-   cache holds only 1h majors + 4h/1d all-9, so the doc's evidence-backed veto is
-   unverified. This is a network fetch — ask before running it large.
-3. **Generalise the veto-only runners** — `run-s2.js` and `run-s3.js` are now ~95%
-   identical (run-s1 differs: it carries the score-gated calibration path). Extract
-   one `tools/harness/run-veto-scenario.js` and make both thin wrappers. Deferred
-   this session to avoid regressing two working, committed tools; verify by
-   diffing a small before/after run.
-4. **1h pooled S2 run** — still worth doing but heavy; run standalone.
+   (± `vwapStretch`, the consistent positive discriminators across every cell) beat
+   the veto-only baseline with a paired-bootstrap lift CI excluding zero? The bar is
+   high (baselines run −0.12 to −0.29), so the honest expectation is it retires S3 —
+   but it closes the scenario rigorously and answers the architecture question head
+   on. Model it on `tools/decide-s1-score.js`. See `docs/S3-FINDINGS.md` addendum.
+2. **If S3 retires, start S4 (Liquidity Sweep Reversal)** — the next scenario in the
+   research doc (§S4), and the one that finally puts `absorption` to work. Same
+   veto-only precondition.
+3. **1h pooled S2 run** — still worth doing but heavy; run standalone.
+
+### Done this session (2026-09-03)
+- **DONE — veto-runner generalisation** (was next-action 3): extracted
+  `tools/harness/run-veto-scenario.js`; run-s2/run-s3 are thin wrappers. Verified
+  byte-identical S2 output old-vs-new. Commit `ae4972e`.
+- **DONE — illiquid-alt precondition** (was next-action 2): fetched a
+  quoteVolume-ranked illiquid nine-symbol basket (RLC ZRX YFI KNC QTUM KSM BAND BAT
+  XTZ) at 15m/1h/4h and ran the 2×2. Refuted — see the S3-FINDINGS addendum. The
+  intraday alt cache (15m/1h/4h for those 9) now exists in `data/perp/`.
 
 ## Open / carried-forward questions
 
@@ -71,6 +78,26 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-03 — S3 illiquid-alt precondition tested (refuted) + veto-runner refactor
+- **Precondition test.** The doc's core S3 claim is *fade illiquid alts, not liquid
+  majors* (liquid majors show intraday momentum). Made "illiquid" objective by
+  ranking all 526 USDT-M perps by quoteVolume (the metric the veto names): the 9
+  majors sit in the top 7.6%; picked a 9-symbol illiquid basket ~10,000× smaller
+  (RLC ZRX YFI KNC QTUM KSM BAND BAT XTZ, all listed 2020), fetched 15m/1h/4h.
+- **Result — refuted for a tradeable S3.** 2×2 veto-only baseline (market entry):
+  majors 1h −0.295 / 15m −0.483; illiquid 1h −0.116 / 15m −0.290 (every cell's CI
+  excludes zero, negative; no outlier dependence). The doc got the **cross-section
+  right and the timeframe backwards**: illiquid is consistently ~0.18R better than
+  majors (both TFs — directionally confirms the veto), but 15m is ~0.18R worse than
+  1h for both (refutes "lower TF is better"), and the two cancel. No cell is
+  positive; best is illiquid·1h at −0.116. WR ~30% everywhere. Detail in
+  `docs/S3-FINDINGS.md` addendum.
+- **Refactor.** Collapsed run-s2/run-s3 into `tools/harness/run-veto-scenario.js`
+  (both now thin wrappers). Verified byte-identical S2 output old-vs-new. Suite
+  70/70. Commit `ae4972e`.
+- **Net:** S3 is not tradeable veto-only on crypto-perp in any cell tested. Only
+  `decide-s3-score` remains before retiring it.
 
 ### 2026-09-03 — S3 Range Mean Reversion built — fails its veto-only baseline
 - Built S3 end to end: `s3-range-mean-reversion.js` (direction from the BB

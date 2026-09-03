@@ -104,11 +104,12 @@ to beat it with.*
    *negative* baseline. The hypothesis to test: does a gate on `reversalCandle`
    (± `vwapStretch`) clear a paired-bootstrap lift over the veto-only baseline with
    a CI excluding zero? If it cannot, S3 is retired to telemetry.
-3. **The illiquid-alt precondition is untested.** The doc's core S3 claim — fade
-   alts, not majors — needs a universe wide enough and a timeframe (5m/15m) that
-   the current cache does not hold. A proper test needs `npm run fetch` for the
-   intraday alt series. Until then, S3's verdict is "no edge on the *liquid* names
-   at 1h/4h," which is consistent with — not a refutation of — the doc.
+3. **The illiquid-alt precondition — now tested (see the addendum below).** The
+   doc's core S3 claim (fade alts, not majors) was tested by fetching a genuinely
+   illiquid nine-symbol basket at 1h and 15m. The liquidity gradient is real and
+   consistent (illiquid ~0.18R better at both TFs) but never clears zero, and the
+   doc's "lower TF is better" claim is backwards (15m worse than 1h for both). The
+   precondition is **refuted** as it bears on a tradeable S3.
 
 ---
 
@@ -121,3 +122,75 @@ justified, or is the whole selector veto + geometry?"): it is the first evidence
 that a scenario might *need* its score to be tradable — or might not be tradable at
 all. `decide-s3-score` is where that fork gets resolved. See
 [[veto-only-architecture-pattern]] in memory and `docs/S1-SCORING-DECISION.md`.
+
+---
+
+# Addendum (2026-09-03) — the illiquid-alt precondition, tested
+
+The first write-up left S3's central open question unanswered: its verdict was "no
+edge on the **liquid** names," because the doc's evidence-backed claim — *fade
+illiquid alts, not liquid majors; liquid majors show intraday momentum* — was
+untestable with the cached data (majors only). This addendum tests it directly.
+
+## How "illiquid" was made objective
+
+Ranked all **526** USDT-M perpetuals by 24h `quoteVolume` — the exact metric the
+doc's veto names ("your universe scanner already ranks every pair by
+quoteVolume"). The 9 majors all sit in the **top 7.6%** (BTC/ETH/SOL in the top
+0.4%). Selected a 9-symbol illiquid basket, all listed in 2020 (for full history),
+each **~0.5–1.5M** quoteVolume against BTC's **11,438M** — roughly a
+**10,000× liquidity gap**: RLC, ZRX, YFI, KNC, QTUM, KSM, BAND, BAT, XTZ. Fetched
+15m/1h/4h perp klines for all nine (`npm run fetch`, 0 gaps).
+
+## The 2×2 — veto-only baseline E[R], market entry, 95% CI
+
+| | liquid majors | illiquid alts | illiquid − major |
+|---|---|---|---|
+| **1h** | −0.295 [−0.386, −0.203] | −0.116 [−0.182, −0.05] | **+0.179** |
+| **15m** | −0.483 [−0.536, −0.427] | −0.290 [−0.324, −0.257] | **+0.193** |
+
+*(illiquid: 1h n=2589, 15m n=10,086; majors 15m n≈14k. Every cell's CI excludes
+zero on the negative side; the best single trade is ~0–1% of total R — no outlier
+dependence anywhere.)*
+
+## What it says — the doc got the cross-section right and the timeframe backwards
+
+**1 · The liquidity gradient is real and CONSISTENT.** Fading illiquid alts costs
+~0.18–0.19R *less* than fading majors — at **both** timeframes, not just one (the
+last column). At 1h the illiquid **SHORT** side is even break-even (−0.002 [−0.112,
+0.103]). That is exactly the mechanism the doc describes: majors carry intraday
+momentum that punishes the fade; alts carry less of it. The doc's cross-sectional
+claim is **directionally confirmed.**
+
+**2 · But the doc's timeframe claim is refuted, and it dominates.** The thesis says
+reversion is *strongest* at the lowest timeframes. The data says the opposite:
+dropping 1h → 15m makes the fade **~0.18R worse** for *both* universes (majors
+−0.295 → −0.483; illiquid −0.116 → −0.290). More granularity bought more whipsaw,
+not more reversion — and that timeframe penalty is the same size as the liquidity
+benefit, so it cancels it exactly: illiquid-at-15m (−0.290) lands right where
+majors-at-1h (−0.295) already were.
+
+**3 · So the precondition, as it bears on a *tradeable* S3, is refuted.** The two
+real effects are a liquidity level-shift (~+0.18R, never reaching zero) and a
+timeframe penalty (~−0.18R) that eat each other. **No cell is a positive edge**; the
+best (illiquid·1h, −0.116) is still significantly negative. WR stays ~30% and
+stop-outs ~70% everywhere — never the doc's predicted 60–70% WR.
+
+## Verdict
+
+**S3 has no tradeable veto-only home on crypto-perp** — not liquid or illiquid, not
+1h or 15m. As a pure boundary fade it is dominated everywhere by the boundary
+breaking. The doc's liquidity veto is a real effect (visible at 1h) but too small
+and too timeframe-fragile to rescue the scenario.
+
+The one thing still standing is `decide-s3-score`: across every cell, `reversalCandle`
+is the most consistent *positive* discriminator (4h +0.489, 15m-illiquid +0.175) —
+a fade taken only on a confirming reversal candle at the boundary does markedly
+better than one taken on the touch. Whether that gate can clear a paired-bootstrap
+lift over a baseline as negative as −0.29 is a very high bar, and the honest
+expectation is that it retires S3. But it is the rigorous way to close it, and it is
+the experiment the architecture question ("is score-then-gate ever justified?") most
+needs — the first scenario where the score is the *only* remaining candidate for an
+edge. (Entry-model note: this grid is market entry; the 15m illiquid limit-retest
+was not separately run, but the market baseline's n=10k tightness makes a
+sign-flip from a smaller retest subset implausible.)
