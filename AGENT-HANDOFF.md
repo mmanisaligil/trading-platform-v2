@@ -103,6 +103,21 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Log
 
+### 2026-09-03 — momentum family started: S10 Trend Breakout built (parked)
+- Approved plan: S1–S7 finding = "momentum pays, fading loses" → build S8 (cross-
+  sectional momentum), S9 (funding carry), S10 (trend breakout). Three-layer
+  architecture green-lit (S8/S9 live BESIDE the veto-only contract, own runners).
+  Design in `docs/S8-S10-DESIGN.md`. Build order S10→S9→S8.
+- **S10 Trend Breakout** (Donchian/TSMOM) built — contract-native, engine untouched.
+  Marginal: 4h fixed +0.055 [−0.058, 0.166] (LONG-lean), 1h −0.164 (anti-edge).
+  PARKED (like S6). Two findings: (1) a PLAIN breakout isn't the edge — S2's
+  compression PRECONDITION is; the edge is the eligibility filter, not "breakout".
+  (2) the a-priori TRAIL exit lost to a fixed measured-move target (fixed is now the
+  default). Lever: add an S2-style precondition, validate OOS — not tuning.
+  `docs/S10-FINDINGS.md`. Runner gained a `defaultExit` hook. Suite 120/120.
+- **Next in family: S9 funding carry** (delta-neutral; backtestable from the funding
+  series since price legs cancel; needs a small carry sim, not the trade sim).
+
 ### 2026-09-03 — scenario stack COMPLETED (S5, S6, S7 built) — all 7 done
 - **S5 Positioning Unwind** — funding-driven fade. Only funding has multi-year
   history (OI/LS ≤30 days, liquidations WS-only) so only the funding subset is
