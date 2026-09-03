@@ -58,6 +58,7 @@ export async function runVetoScenario(spec) {
   const {
     code, scenario, geometry, minRewardR = 1.5,
     entryLimitDesc, exitFixedDesc, perSymbolSplit = false, providers = null,
+    defaultExit = 'fixed',   // S10 (trend-follow) defaults to 'trail'; --exit overrides
   } = spec;
 
   const symbols  = arg('symbols', 'BTCUSDT').split(',').map(s => s.trim().toUpperCase());
@@ -66,7 +67,7 @@ export async function runVetoScenario(spec) {
   const to       = arg('to', null);
   const label    = arg('label', `${code}R1`);
   const bandSize = parseInt(arg('band', '10'), 10);
-  const exitMode = arg('exit', 'fixed');
+  const exitMode = arg('exit', defaultExit);
   const grossOnly = arg('costs', 'real') === 'none';
   const entryMode = arg('entry', 'market');
   const rewardLabel = `sub-${minRewardR.toFixed(1)}R`;
