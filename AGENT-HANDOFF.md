@@ -10,7 +10,18 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 - **Branch:** `master`. Last commit `b679759` (S6 resolved → parked). Working tree
   clean except this handoff + memory (committed next).
-- **Phase: SCENARIO STACK COMPLETE — all seven built.** Two tradeable, five closed:
+- **Phase: TEN SCENARIOS BUILT (S1–S10).** Signal panel S1–S7 + momentum family
+  S8–S10. **The one real edge is S9 funding carry** (structural, delta-neutral) — and
+  even it decays out-of-sample. Everything directional is tradeable-thin (S1/S2) or
+  worse. Full per-scenario table below; the momentum family:
+  - **S8 Cross-Sectional Momentum** (factor layer, `xsection.js`) — weak: +15.9%/yr
+    but Sharpe 0.25 (OOS 0.19), spec-fragile, shorts illiquid alts. Out of scope for
+    an 18-name universe (needs 100+). `docs/S8-FINDINGS.md`.
+  - **S9 Funding Carry** (carry layer, `carry.js`) — **the one real NEW edge:** full
+    +8.1%/yr Sharpe 3.25, but OOS 2024–26 +0.75%/1.40 (decayed). `docs/S9-FINDINGS.md`.
+  - **S10 Trend Breakout** — marginal (4h +0.055), parked. `docs/S10-FINDINGS.md`.
+
+  **The signal panel (S1–S7):** two tradeable, five closed —
 
   | scenario | model | status | headline |
   |---|---|---|---|
