@@ -8,9 +8,19 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `10fc004` (momentum family S8–S10 done). Working
-  tree CLEAN — everything committed; a fresh session resumes cleanly from here.
-  Read order: `CLAUDE.md` → this file → memory. Next: the walk-forward harness.
+- **Branch:** `master`. Last commit `f434e71` (walk-forward harness + OOS findings).
+  Working tree CLEAN. Read order: `CLAUDE.md` → this file → memory.
+- **WALK-FORWARD DONE — it REORDERED the tradeable set** (`docs/WALK-FORWARD-FINDINGS.md`,
+  `tools/walk-forward.js`). Out-of-sample (train <2024 vs test ≥2024):
+  - **S2 compression breakout: SURVIVES — test +0.39 [0.07, 0.74], stronger than
+    train.** The robust directional edge. This is the anchor, not S1.
+  - **S1 trend continuation: NOT confirmed from 2021** (+0.073 spans zero; the +0.232
+    headline was a 2020 COVID-trend story). Regime-dependent — a trend-overlay, not a
+    constant. Its "tradeable" status needs re-reading (do NOT size as always-on).
+  - **S9 carry: positive OOS but decaying** (+0.75%/yr). Structural but compressing.
+  - Honest tradeable set now: **S2 (confirmed), S9 (compressing), S1 (regime-only).**
+  - Discipline going forward: no scenario is "tradeable" on an in-sample number — the
+    train/test split is the gate.
 - **Phase: TEN SCENARIOS BUILT (S1–S10).** Signal panel S1–S7 + momentum family
   S8–S10. **The one real edge is S9 funding carry** (structural, delta-neutral) — and
   even it decays out-of-sample. Everything directional is tradeable-thin (S1/S2) or
