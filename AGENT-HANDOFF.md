@@ -8,14 +8,15 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `0c35da1` (S3 precondition docs). Working tree
-  has the S3 retirement (contract `tradeable` flag + decision doc + tests) uncommitted
-  (committed next).
-- **Phase:** **S1 DONE**, **S2 DONE** (both veto-only, real edge). **S3 (Range Mean
-  Reversion) CLOSED — RETIRED to telemetry.** Built, then found a negative edge in
-  every cell; the illiquid-alt precondition is refuted; and `decide-s3-score` proved
-  no gate rescues it (the score *ranks* on the 15m sample but can't lift the fade
-  across zero). S3 ships `tradeable: false`. **Next: S4 (Liquidity Sweep Reversal).**
+- **Branch:** `master`. Last commit `1d59ecc` (S4 findings + decide-s4-score).
+  Working tree clean except this handoff + memory (committed next).
+- **Phase:** **S1 DONE**, **S2 DONE** (veto-only, real edge). **S3 CLOSED — retired**
+  (`tradeable:false`, proven anti-edge). **S4 (Liquidity Sweep Reversal) BUILT and is
+  the strongest gate candidate in the project** — its order-flow score ranks at
+  ρ≈+0.20 (S3 peaked +0.09) and gates reliably BEAT the veto-only baseline, but it
+  has NOT yet cleared the tradeable bar (gated level CI still spans zero, n-limited on
+  3 majors). Ships veto-only + `tradeable:true`; `gates` null. **Next: resolve S4's
+  gate by growing the LIQUID-majors sample (fetch 6 more majors at 1h/15m).**
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
   = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
@@ -37,35 +38,31 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Next actions
 
-1. **S4 · Liquidity Sweep Reversal** (research doc §S4) — the next scenario, and the
-   one that finally puts `absorption` to work (it is the single highest-weighted
-   bucket in the old universal blend, drowned there). Thesis: resting stops at equal
-   highs/lows get swept; if price immediately RECLAIMS the level, the sweep was
-   liquidity collection, not a real break. Load-bearing: equal-level clusters,
-   sweep-and-reclaim wick, `choch` after the sweep, `absorption` at the swept level,
-   `cvd` divergence, `fvg` from the reclaim. Vetoes: no reclaim within N bars (a
-   sweep that HOLDS is a genuine break — S6's job), no volume spike on the sweep.
-   TF 5m·15m·1h, best-in-set stop geometry (stop just beyond the sweep wick). Same
-   veto-only precondition (AGENTS.md rule 1). NOTE: needs a bar-indexed BoS/level
-   history — check the P7 limitation (detectBoS returns bare booleans) before relying
-   on "within N bars"; may need the same declared-gap treatment S3's V3 used.
+1. **Resolve S4's gate — grow the LIQUID-majors sample.** S4's order-flow gate works
+   on the 3 cached majors (ρ≈+0.20, beats baseline, gated E[R] +0.17 @keep-5% on 1h)
+   but the level CI spans zero because n=110 at the top 5%. Pooling with the illiquid
+   alts BREAKS it (absorption is a liquid-name footprint, noise on alts — see
+   `docs/S4-FINDINGS.md`). So: `npm run fetch --symbols BNBUSDT,XRPUSDT,ADAUSDT,LINKUSDT,AVAXUSDT,DOGEUSDT --tfs 15m,1h --from 2021-01-01`,
+   then re-run `npm run s4 --symbols <9 majors> --tf 1h` and `node tools/decide-s4-score.js <that result>`.
+   Nine liquid majors ≈ 3× the top-5% n. If the gated level CI clears zero → **S4 is
+   the project's first score-gated scenario**; calibrate a gate candidate (gate open,
+   read threshold) and promote into `S4.gates` deliberately (no-gate rule) with
+   `signalModel:'score-gated'`. If not → the score is the strongest ranker yet but
+   still can't gate, and "scoring is telemetry" holds across all four.
 2. **Walk-forward / out-of-sample harness** — the real money-question gap. S1/S2 are
-   positive net of fees but their lower CI bounds run thin (S2 +0.021R), funding is
-   uncosted, and nothing has faced held-out data. Before trusting any scenario with
-   capital, split train/test by time and confirm the edge survives. Higher priority
-   than more scenarios if the goal is tradeability, not coverage.
-3. **1h pooled S2 run** — still worth doing but heavy; run standalone.
+   positive net of fees but thin at the lower CI bound (S2 +0.021R), funding uncosted,
+   nothing faced held-out data. Higher priority than more scenarios if the goal is
+   tradeability, not coverage. (And any S4 gate must clear it too.)
+3. **S5 · Positioning Unwind** (doc §S5) — the next NEW scenario when S4 is resolved.
+4. **1h pooled S2 run** — still worth doing but heavy; run standalone.
 
-### Done this session (2026-09-03)
-- **DONE — S3 built, then CLOSED/retired.** Fails its veto-only baseline in every
-  cell; illiquid-alt precondition refuted (2×2 over a quoteVolume-ranked illiquid
-  basket at 1h+15m); `decide-s3-score.js` proved no gate rescues it. S3 ships
-  `tradeable: false` (new contract flag → `RETIRED` state, still measurable).
-  `docs/S3-FINDINGS.md` + `docs/S3-SCORING-DECISION.md`.
-- **DONE — veto-runner generalisation:** `tools/harness/run-veto-scenario.js`;
-  run-s2/run-s3 thin wrappers. Byte-identical S2 output verified. Commit `ae4972e`.
-- **Data added:** intraday illiquid-alt cache (15m/1h/4h for RLC ZRX YFI KNC QTUM
-  KSM BAND BAT XTZ) + 15m majors, now in `data/perp/` (git-ignored, regenerable).
+### Done earlier this session (2026-09-03)
+- **S3 built, then CLOSED/retired** (`tradeable:false`; precondition refuted;
+  decide-s3-score → no rescue). `docs/S3-FINDINGS.md` + `docs/S3-SCORING-DECISION.md`.
+- **veto-runner generalisation:** `tools/harness/run-veto-scenario.js`; run-s2/s3/s4
+  thin wrappers. Commit `ae4972e`.
+- **Data added:** intraday illiquid-alt cache (15m/1h/4h for the 9 alts) + 15m majors
+  in `data/perp/` (git-ignored, regenerable).
 
 ## Open / carried-forward questions
 
@@ -87,6 +84,29 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 ---
 
 ## Log
+
+### 2026-09-03 — S4 Liquidity Sweep Reversal built — strongest gate candidate yet
+- Built S4 end to end: `s4-liquidity-sweep.js` (`detectSweepReclaim` against sr
+  clusters; direction from which pool was swept-and-reclaimed; vetoes V1 no-volume,
+  V2 sweep-too-deep), `s4-geometry.js` (stop just beyond the sweep wick, target the
+  opposite pool — best-in-set R), `run-s4.js` (thin wrapper), `test/s4.test.js` (11
+  tests). Suite 86/86, golden byte-identical. Declared gap: live `forceOrder`
+  liquidation feed absent in backtest → volume veto is the proxy. Commit `b71b4ec`.
+- **S4 is the first scenario whose SCORE ranks hard.** 1h majors: baseline −0.224
+  but the score bands are monotonic and the top is positive (40–50 = +0.234R, WR
+  47%); order-flow scoring (absorption+choch+cvd) hits ρ≈+0.20 (S3 peaked +0.09).
+  `decide-s4-score.js` (two-flag test): gates reliably BEAT the baseline (15m: every
+  keep's lift CI excludes zero) but haven't cleared TRADEABLE — 1h best gated +0.17
+  [−0.16, 0.55] @5% (positive point est, level CI spans zero, n=110); 15m baseline
+  −0.403 too deep (best gate −0.129).
+- **Pooling 12 symbols to grow n BREAKS the gate** (ρ→+0.16, no lift CI excludes
+  zero): absorption is a liquid-name institutional footprint, noise on illiquid alts.
+  S4's gate is a liquid-majors phenomenon. → grow the sample with more LIQUID majors,
+  not alts (next action 1). `docs/S4-FINDINGS.md`. Commit `1d59ecc`.
+- **Architecture:** S4 is the first genuine score-then-gate candidate — the mechanism
+  works (score ranks, gate beats baseline). Whether it's TRADEABLE is one
+  liquidity-controlled sample away. If it clears, the "scoring is telemetry" verdict
+  flips for the first time.
 
 ### 2026-09-03 — S3 CLOSED: decide-s3-score → retired to telemetry
 - Built `tools/decide-s3-score.js` (mirrors decide-s1-score, adds the two-flag
