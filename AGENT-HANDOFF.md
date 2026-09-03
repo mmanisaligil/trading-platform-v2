@@ -115,8 +115,20 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
   (2) the a-priori TRAIL exit lost to a fixed measured-move target (fixed is now the
   default). Lever: add an S2-style precondition, validate OOS — not tuning.
   `docs/S10-FINDINGS.md`. Runner gained a `defaultExit` hook. Suite 120/120.
-- **Next in family: S9 funding carry** (delta-neutral; backtestable from the funding
-  series since price legs cancel; needs a small carry sim, not the trade sim).
+- **S9 Funding Carry** built (carry layer, beside the contract) — **the project's
+  first clean NEW edge, and the first thing measured out-of-sample.** Delta-neutral,
+  collect elevated funding. Full 2021–26 nine-major equal-weight @0.50% cost: +8.1%/yr
+  Sharpe 3.25 (every symbol positive). BUT **out-of-sample 2024–26: +0.75%/yr Sharpe
+  1.40** — the rich carry was 2021–23 leverage mania; it has largely arbitraged away
+  (still positive OOS, but compressed). Cost-sensitive (breaks ~1% round-trip).
+  Caveats: delta-neutral is first-order (hedge slippage/basis/cascade-tail unmodelled).
+  `tools/harness/carry.js`, `run-s9.js`. `docs/S9-FINDINGS.md`.
+- **Lesson:** the durable money on liquid crypto majors is STRUCTURAL (carry), not
+  directional kline patterns — and even it is compressing. Validates the three-layer
+  architecture (signals · carry · cross-section).
+- **Next / last of family: S8 cross-sectional momentum** — the other structural edge;
+  needs a new cross-sectional runner + book P&L; build with OOS discipline from the
+  start (likely richer early like carry).
 
 ### 2026-09-03 — scenario stack COMPLETED (S5, S6, S7 built) — all 7 done
 - **S5 Positioning Unwind** — funding-driven fade. Only funding has multi-year
