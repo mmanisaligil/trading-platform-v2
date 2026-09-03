@@ -8,15 +8,16 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `1d59ecc` (S4 findings + decide-s4-score).
-  Working tree clean except this handoff + memory (committed next).
+- **Branch:** `master`. Last commit `abf3b08` (S4 gate resolved → parked). Working
+  tree clean except this handoff + memory (committed next).
 - **Phase:** **S1 DONE**, **S2 DONE** (veto-only, real edge). **S3 CLOSED — retired**
-  (`tradeable:false`, proven anti-edge). **S4 (Liquidity Sweep Reversal) BUILT and is
-  the strongest gate candidate in the project** — its order-flow score ranks at
-  ρ≈+0.20 (S3 peaked +0.09) and gates reliably BEAT the veto-only baseline, but it
-  has NOT yet cleared the tradeable bar (gated level CI still spans zero, n-limited on
-  3 majors). Ships veto-only + `tradeable:true`; `gates` null. **Next: resolve S4's
-  gate by growing the LIQUID-majors sample (fetch 6 more majors at 1h/15m).**
+  (`tradeable:false`, proven anti-edge). **S4 CLOSED — PARKED** (`tradeable:false`):
+  the strongest score-gate candidate in the project (order-flow ρ≈+0.20, gate beats
+  baseline) but RESOLVED on 9 liquid majors — no gate clears the tradeable bar (best
+  gated −0.121; the +0.17 on 3 majors was small-sample). Parked, NOT retired-as-loser
+  — revisit via geometry/out-of-sample, not more scoring. **Architecture verdict now
+  firm: scoring never yields a tradeable gate; edge is vetoes+geometry.**
+  **Next: S5, or the out-of-sample harness.**
 - **S1 headline:** vetoes+geometry carry the edge, score does not. `4h·LONG·limit`
   = +0.232R [0.060, 0.438], n=1192. SHORT dropped. `docs/S1-SCORING-DECISION.md`.
 - **S2 headline:** veto-only, direction from the squeeze release, stop at the
@@ -38,22 +39,19 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
 
 ## Next actions
 
-1. **Resolve S4's gate — grow the LIQUID-majors sample.** S4's order-flow gate works
-   on the 3 cached majors (ρ≈+0.20, beats baseline, gated E[R] +0.17 @keep-5% on 1h)
-   but the level CI spans zero because n=110 at the top 5%. Pooling with the illiquid
-   alts BREAKS it (absorption is a liquid-name footprint, noise on alts — see
-   `docs/S4-FINDINGS.md`). So: `npm run fetch --symbols BNBUSDT,XRPUSDT,ADAUSDT,LINKUSDT,AVAXUSDT,DOGEUSDT --tfs 15m,1h --from 2021-01-01`,
-   then re-run `npm run s4 --symbols <9 majors> --tf 1h` and `node tools/decide-s4-score.js <that result>`.
-   Nine liquid majors ≈ 3× the top-5% n. If the gated level CI clears zero → **S4 is
-   the project's first score-gated scenario**; calibrate a gate candidate (gate open,
-   read threshold) and promote into `S4.gates` deliberately (no-gate rule) with
-   `signalModel:'score-gated'`. If not → the score is the strongest ranker yet but
-   still can't gate, and "scoring is telemetry" holds across all four.
-2. **Walk-forward / out-of-sample harness** — the real money-question gap. S1/S2 are
-   positive net of fees but thin at the lower CI bound (S2 +0.021R), funding uncosted,
-   nothing faced held-out data. Higher priority than more scenarios if the goal is
-   tradeability, not coverage. (And any S4 gate must clear it too.)
-3. **S5 · Positioning Unwind** (doc §S5) — the next NEW scenario when S4 is resolved.
+1. **Walk-forward / out-of-sample harness** — the real money-question gap, and now
+   the highest-value work. S1/S2 are positive net of fees but thin at the lower CI
+   bound (S2 +0.021R), funding uncosted, nothing faced held-out data. Split train/test
+   by time; confirm S1/S2 survive. This is what stands between "backtest edge" and
+   "tradeable" — more scenarios don't change that.
+2. **S5 · Positioning Unwind** (doc §S5) — the next NEW scenario, the doc's most
+   differentiated edge (funding/OI positioning). Likely needs funding + OI data not
+   yet cached (the replay accepts funding/oi/ls providers — check what's available).
+3. **S4 revisit (optional, research lead)** — S4 is parked, not dead. Its limit is the
+   negative baseline, not the score. Untried levers: `--entry limit` (reclaim retest,
+   better fills) and a partial-at-mid target. If geometry lifts the baseline, the
+   already-strong gate might then clear zero. Only worth it if S4's setup is wanted;
+   otherwise the score-gate question is settled.
 4. **1h pooled S2 run** — still worth doing but heavy; run standalone.
 
 ### Done earlier this session (2026-09-03)
@@ -99,14 +97,21 @@ update it at the end.** Newest log entry first. See `AGENTS.md` for the protocol
   keep's lift CI excludes zero) but haven't cleared TRADEABLE — 1h best gated +0.17
   [−0.16, 0.55] @5% (positive point est, level CI spans zero, n=110); 15m baseline
   −0.403 too deep (best gate −0.129).
-- **Pooling 12 symbols to grow n BREAKS the gate** (ρ→+0.16, no lift CI excludes
-  zero): absorption is a liquid-name institutional footprint, noise on illiquid alts.
-  S4's gate is a liquid-majors phenomenon. → grow the sample with more LIQUID majors,
-  not alts (next action 1). `docs/S4-FINDINGS.md`. Commit `1d59ecc`.
-- **Architecture:** S4 is the first genuine score-then-gate candidate — the mechanism
-  works (score ranks, gate beats baseline). Whether it's TRADEABLE is one
-  liquidity-controlled sample away. If it clears, the "scoring is telemetry" verdict
-  flips for the first time.
+- **Pooling 12 symbols to grow n BREAKS the gate** (absorption is a liquid-name
+  footprint, noise on illiquid alts). So grew the LIQUID sample instead: fetched
+  BNB/XRP/ADA/LINK/AVAX/DOGE at 1h, re-ran on **9 majors**. **Resolution: the gate
+  does NOT clear the tradeable bar** — best gated −0.121 [−0.20, −0.04]; the +0.234
+  top band on BTC/ETH/SOL is not shared by the other six; the +0.17 on 3 majors was
+  small-sample flatter. ρ holds at +0.20 and the gate beats baseline, but the level
+  never crosses zero. Commits `1d59ecc`, `abf3b08`. `docs/S4-FINDINGS.md`.
+- **S4 PARKED** (`tradeable:false`) — distinct from S3's retirement: strong ranker,
+  tightest gate trends positive, limited by the negative BASELINE not the score.
+  Revisit via geometry/out-of-sample, not more scoring.
+- **Architecture verdict now firm:** S4 was the first genuine score-then-gate
+  candidate — the mechanism WORKS (score ranks ρ+0.20, gate beats baseline) — and it
+  is STILL not enough to lift a negative veto+geometry baseline positive. Across S1
+  (score doesn't rank), S3 (ranks weakly), S4 (ranks strongly), **scoring never
+  yields a tradeable gate.** The edge is vetoes+geometry; the score is telemetry.
 
 ### 2026-09-03 — S3 CLOSED: decide-s3-score → retired to telemetry
 - Built `tools/decide-s3-score.js` (mirrors decide-s1-score, adds the two-flag
