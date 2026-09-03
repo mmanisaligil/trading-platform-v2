@@ -167,6 +167,7 @@ export async function runVetoScenario(spec) {
       if (t.expired) { expiries[t.reason] = (expiries[t.reason] ?? 0) + 1; continue; }
       t.score = s.score;
       t.symbol = symbol;
+      t.openTime = s.openTime;     // signal-bar timestamp — lets walk-forward partition by date
       t.buckets = s.buckets;
       t.t1Norm = s.tiers?.t1Norm ?? null;
       t.t2Norm = s.tiers?.t2Norm ?? null;
