@@ -20,7 +20,9 @@
     "s1": "node tools/run-s1.js",
     "s2": "node tools/run-s2.js",
     "s3": "node tools/run-s3.js",
-    "s4": "node tools/run-s4.js"
+    "s4": "node tools/run-s4.js",
+    "s5": "node tools/run-s5.js",
+    "fetch-funding": "node tools/fetch-funding.js"
   },
   "devDependencies": {
     "vite": "^5.4.0"

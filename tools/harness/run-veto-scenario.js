@@ -48,11 +48,16 @@ function arg(name, fallback = null) {
  *   exitFixedDesc  banner text for --exit fixed (the target/stop wording)
  *   perSymbolSplit print the per-symbol E[R] section (liquidity-conditioned
  *                  scenarios want it; default off, preserving S2's output)
+ *   providers      optional (symbol) => { funding?, oi?, ls? } of per-bar
+ *                  provider fns forwarded to replay. Returning null for a
+ *                  symbol skips it LOUDLY (a scenario that requires the data
+ *                  then reports it, rather than running on absent data). Used
+ *                  by S5, whose positioning inputs live outside analyze().
  */
 export async function runVetoScenario(spec) {
   const {
     code, scenario, geometry, minRewardR = 1.5,
-    entryLimitDesc, exitFixedDesc, perSymbolSplit = false,
+    entryLimitDesc, exitFixedDesc, perSymbolSplit = false, providers = null,
   } = spec;
 
   const symbols  = arg('symbols', 'BTCUSDT').split(',').map(s => s.trim().toUpperCase());
@@ -89,13 +94,24 @@ export async function runVetoScenario(spec) {
   for (const symbol of symbols) {
     const signals = [];
 
+    // Positioning providers (S5). null for a symbol = its required data is
+    // absent; skip it loudly rather than run the scenario on missing data.
+    let symProviders = {};
+    if (providers) {
+      symProviders = providers(symbol);
+      if (!symProviders) { console.error(`  ${symbol}: no positioning data cached — skipped`); continue; }
+    }
+
     let run;
     try {
       run = await replay({
         symbol, tf, from, to, quiet: true,
-        score: ({ d, cfg, htfData, regime, slice, funding }) => {
+        funding: symProviders.funding ?? null,
+        oi: symProviders.oi ?? null,
+        ls: symProviders.ls ?? null,
+        score: ({ d, cfg, htfData, regime, slice, funding, oi, ls }) => {
           const bse = {
-            d, cfg, tf, regime, htfData, funding,
+            d, cfg, tf, regime, htfData, funding, oi, ls,
             assetClass: 'crypto_perp',
             available: AVAILABLE,
             volumes: slice.map(k => parseFloat(k[QV])),
