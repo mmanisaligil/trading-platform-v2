@@ -9,9 +9,9 @@ export const MODULES = [
     tag: 'LIVE · READ-ONLY LEDGER',
   },
   {
-    id: 'traderecon', icon: '◈', name: 'TRADERECON', color: 'var(--cyan)', ready: false, phase: 3,
+    id: 'traderecon', icon: '◈', name: 'TRADERECON', color: 'var(--cyan)', ready: true, phase: 3,
     desc: 'Scenario scanner · eligibility pips S1–S10 across the USDT-M universe · veto reasons',
-    tag: 'PHASE 3',
+    tag: 'LIVE · READ-ONLY',
     plan: [
       'One analyze() per pair and timeframe; every scenario is evaluated from that cached state.',
       'Eligibility pips per scenario: lit when eligible, dimmed when vetoed (hover shows which veto), grey for parked or retired.',

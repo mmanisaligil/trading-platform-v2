@@ -1,0 +1,81 @@
+/* ══════════════════════════════════════════════════════════════════
+   TRADERECON — scanner table, pips, scenario board
+   Table chrome is the shared .data-table; v0.8's cell/act-btn classes kept.
+   ══════════════════════════════════════════════════════════════════ */
+
+.recon-legend {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 6px 16px;
+  border-bottom: 1px solid var(--border); background: var(--bg1);
+  font-family: var(--font-data); font-size: 10px; color: var(--text2); flex-shrink: 0;
+}
+.recon-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.recon-banner {
+  padding: 6px 16px; flex-shrink: 0; font-family: var(--font-data); font-size: 11px; letter-spacing: 0.06em;
+  color: var(--yellow); background: rgba(255,208,96,0.06); border-bottom: 1px solid rgba(255,208,96,0.3);
+}
+.recon-wrap { flex: 1; min-height: 0; padding: 0 4px 4px; }
+.recon-table td, .recon-table th { padding: 5px 8px; }
+
+.data-table th.sortable { cursor: pointer; user-select: none; }
+.data-table th.sortable:hover { color: var(--text1); }
+.tri { color: var(--cyan); }
+
+.cell-symbol { color: var(--text1); font-weight: 500; letter-spacing: 0.05em; }
+.recon-table tbody tr.has-rec { cursor: pointer; }
+.recon-table tbody tr.open { background: var(--bg3); }
+
+/* Scenario header cells carry the research status as an underline. */
+.pip-th { text-align: center !important; padding: 5px 4px !important; border-bottom: 2px solid var(--st-parked); }
+.pip-th.st-paper   { border-bottom-color: var(--st-paper); color: var(--text1); }
+.pip-th.st-retired { border-bottom-color: var(--st-retired); }
+.pip-td { text-align: center; padding: 4px 3px !important; }
+
+.pip {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 18px;
+  border-radius: 3px; font-family: var(--font-data); font-size: 11px; line-height: 1; border: 1px solid transparent;
+}
+.pip-signal   { color: var(--bg0); background: var(--cyan); box-shadow: 0 0 6px rgba(0,212,255,0.45); }
+.pip-research { color: var(--text2); border: 1px dashed var(--text3); }
+.pip-research.st-retired { color: var(--red); border-color: var(--red2); }
+.pip-subr     { color: var(--text2); border-color: var(--border2); }
+.pip-vetoed   { color: var(--text3); }
+.pip-nodir    { color: var(--text4); }
+.pip-na       { color: var(--text4); opacity: 0.5; }
+.pip-missing  { color: var(--yellow); }
+.pip-none     { width: 6px; height: 6px; border-radius: 50%; background: var(--bg4); }
+.pip.old      { opacity: 0.45; }
+
+.sig-td { white-space: nowrap; }
+.sig-chip { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-family: var(--font-data); font-size: 11px; color: var(--text1); }
+.tag {
+  font-family: var(--font-data); font-size: 9px; letter-spacing: 0.1em; padding: 1px 6px; border-radius: 2px;
+  border: 1px solid var(--border2); color: var(--text3); white-space: nowrap;
+}
+.tag-ok   { color: var(--green); border-color: rgba(0,245,160,0.45); }
+.tag-warn { color: var(--yellow); border-color: rgba(255,208,96,0.45); }
+.tag-book { margin-left: 6px; color: var(--yellow); border-color: rgba(255,208,96,0.35); }
+
+td.scanning { color: var(--yellow); animation: pulse 0.6s infinite; }
+td.stale    { color: var(--text3); }
+
+.act-btn {
+  font-family: var(--font-data); font-size: 11px; padding: 2px 7px; border-radius: var(--radius);
+  cursor: pointer; transition: all 0.15s; border: 1px solid; white-space: nowrap; background: none;
+}
+.act-scan { color: var(--cyan); background: rgba(0,212,255,0.08); border-color: var(--cyan2); }
+.act-scan:hover { background: rgba(0,212,255,0.18); }
+.act-scan:disabled { color: var(--text4); background: none; border-color: var(--border); cursor: not-allowed; }
+
+/* Scenario board (expanded row) */
+.recon-table tr.detail > td { background: var(--bg1); padding: 10px 12px !important; white-space: normal; cursor: default; }
+.board-head { font-family: var(--font-data); font-size: 10px; letter-spacing: 0.12em; color: var(--text3); margin-bottom: 8px; }
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.sc-card { background: var(--bg2); border: 1px solid var(--border); border-left: 2px solid var(--st-parked); border-radius: var(--radius); padding: 8px 10px; }
+.sc-card.st-paper   { border-left-color: var(--st-paper); }
+.sc-card.st-retired { border-left-color: var(--st-retired); }
+.sc-card.sc-signal  { border-color: var(--cyan2); }
+.sc-head { display: flex; align-items: center; gap: 8px; font-family: var(--font-data); font-size: 12px; color: var(--text1); }
+.sc-status { margin-left: auto; font-size: 9px; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; }
+.sc-sum { font-size: 13px; color: var(--text2); margin-top: 6px; }
+.sc-vetoes { list-style: none; margin-top: 4px; font-family: var(--font-data); font-size: 11px; color: var(--text3); }
+.sc-geo { margin-top: 6px; font-family: var(--font-data); font-size: 11px; color: var(--text2); }

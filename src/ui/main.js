@@ -10,15 +10,17 @@
 import './styles/tokens.css';
 import './styles/shell.css';
 import './styles/paper.css';
+import './styles/recon.css';
 
 import { moduleById } from './modules.js';
 import { mountNav } from './nav.js';
 import { startPolling } from './app-state.js';
 import { mountLanding } from './screens/landing.js';
 import { mountPaperBook } from './screens/paper-book.js';
+import { mountTradeRecon } from './screens/traderecon.js';
 import { mountPlaceholder } from './screens/placeholder.js';
 
-const SCREENS = { paper: mountPaperBook };
+const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon };
 
 const app = document.getElementById('app');
 const navEl = document.createElement('nav');
