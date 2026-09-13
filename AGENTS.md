@@ -31,7 +31,7 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 - **Determinism.** Runs must be reproducible from the committed code plus the
   regenerable `data/` cache. No hidden state, no ad-hoc parameter left in a tool.
 
-## The four hard rules (repeated from CLAUDE.md — do not violate)
+## The five hard rules (repeated from CLAUDE.md — do not violate)
 
 1. Never auto-commit a gate; calibration prints candidates only. **And a scenario
    may propose a gate only after a `decide-*-score.js`-style experiment shows the
@@ -41,9 +41,18 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 2. `src/core/` engine output is golden and byte-identical to v8.1.
 3. Diagnose distributions; do not fit a threshold to a desired outcome.
 4. Costs are real by default; a gross run is a diagnostic, not a result.
+5. The paper book is pre-registered: no hand edits to `paper/ledger.json`, no
+   `--accept-change` without a dated protocol amendment, no new gate or sleeve on a
+   running book (that is a new book). Commit the ledger when asked to commit.
+
+## Handoff hygiene
+
+- Keep `AGENT-HANDOFF.md` short: the current-state block, next actions, and the
+  log of the **current phase** only. When a phase ends, move its log verbatim to
+  `docs/archive/` and start a fresh one.
 
 ## Attribution
 
-- Commit trailer: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
+- Commit trailer: `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`
 - PR bodies end with: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
 - Commit/push only when the user asks.
