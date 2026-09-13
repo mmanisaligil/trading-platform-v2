@@ -11,17 +11,19 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 
 ## Current state (keep this block accurate)
 
-- **Branch:** `master`. Last commit `a5720aa` (2026-09-03, risk allocator). **This
-  session's work (2026-09-13) is UNCOMMITTED:**
-  - Paper plumbing: `tools/paper/`, `tools/paper-run.js`, `tools/lib/funding.js`,
-    `test/paper.test.js`, `paper/ledger.json`, `paper/REPORT.md`.
-  - Refactors: `funding-cost.js`, `fetch-funding.js`, `paper-monitor.js`.
-  - The docs reset: `CLAUDE.md`, `AGENTS.md`, this file, `docs/PAPER-TEST-PROTOCOL.md`
-    Amendment 1, `docs/archive/`.
-  - The **frontend**: `index.html`, `vite.config.js`, `src/ui/`, `src/live/`,
-    `src/adapters/`, `src/scenarios/registry.js`, `src/config/intervals.js` (with
-    `tools/lib/binance.js` re-exporting it), `test/live-parity.test.js`, `package.json`,
-    and `package-lock.json` (vite installed).
+- **Branch: `feat/paper-book-and-panel`** (off `master` at `a5720aa`; no remote). It's
+  ahead of master by three commits. Fast-forward master when the user says so.
+
+  | Commit | Content |
+  |---|---|
+  | `93b3402` | `feat(paper)`: the paper book |
+  | `f56b3ff` | `feat(ui)`: panel phases 1 and 2 |
+  | `ce31fc0` | `docs`: the reset |
+
+  **UNCOMMITTED:** TradeRecon (phase 3) — `src/ui/screens/traderecon.js`, `src/ui/recon/`,
+  `src/ui/styles/recon.css`, `src/adapters/queue.js`, the `src/adapters/binance.js`
+  additions, `test/recon.test.js`, the `main.js`/`modules.js` wiring. Also the doc updates
+  and the newer `paper/ledger.json` and `REPORT.md` runs.
 - **Phase: FORWARD PAPER TEST.** Backtesting is finished. **No real capital, and no
   live orders.** The plumbing doesn't even have an order path.
 - **Research verdict (settled):** after walk-forward, honest costs and multiple-testing
@@ -69,6 +71,22 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
     `--purple` for S1 on `--bg2`.
   - Checks: `vite build` is clean (34 KB JS), `npm test` passes 142/142, and there are no
     console errors.
+- **Frontend phase 3: TradeRecon is done** (the scenario scanner, `#/traderecon`).
+  - It loads the universe (528 USDT-M perpetuals) and a live price stream: the
+    miniTicker WebSocket, with reconnect and a 15-second stale watchdog.
+  - Scopes: the book (9 majors, auto-scanned on entry), top 50, top 100, or all. Scans
+    run through a paced queue (3 concurrent, 150 ms spacing, a weight ceiling when the
+    header is readable); buttons are +25, STOP, and AUTO (rescan when a bar closes).
+  - One `analyze()` per (pair, timeframe, bar). The result is cached by bar, so filters,
+    sort and rescans within a bar cost nothing.
+  - Each registry scenario gets a pip: paper signal / research / below reward floor /
+    vetoed / no direction / timeframe n/a. Hover shows the vetoes; clicking a row opens
+    the scenario board with each scenario's geometry.
+  - The PAPER SIGNAL column is honest about scope. It tags UNTESTED TF off 4h and OUTSIDE
+    BOOK off the majors. On the book it tags LOGGED · status or NOT YET LOGGED, by
+    matching the ledger id `${code}:${symbol}:${barOpen}`.
+  - There's no score column. Pip logic lives in `src/ui/recon/pips.js` and is tested in
+    `test/recon.test.js`.
 - **First forward reading (2026-09-13, day 9 of 180, as of the 12:00 UTC bar):**
   - S2: 1 closed (−1.13R).
   - S1: 9 closed at E −0.78 net (1 win, 8 losses, all BULL-tagged), plus 1 open (ETH).
@@ -86,18 +104,20 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 3. **First real decision point: 2027-03-03** (180 days after start), and only if a sleeve
    has 20 or more closed trades by then. Until then, review `paper/REPORT.md` monthly for
    drift, funding gaps and replay errors, not for verdicts.
-4. **Frontend phase 3: TradeRecon (scenario scanner).**
-   - Universe list from `/fapi/v1/ticker/24hr` plus premium index, and a miniTicker
-     WebSocket with reconnect (audit M-04).
-   - On demand, per pair: `fetchClosedKlines` (4h, 400 bars, plus 1d closed bars), then
-     `evaluateLatest` for every `SCENARIOS` entry.
-   - Cache the state per (pair, tf, bar close), so switching scenario or filter never
-     refetches.
-   - Show eligibility pips (lit, vetoed with a tooltip, or grey for parked/retired), and
-     direction plus reward-to-risk for S1/S2 from their geometry. No score column. Rate
-     limit the scan as v0.8 did (`rlimSchedule`).
-   - Then phase 4 (Watchdog), phase 5 (Predictive as the S2 compression watch), and
-     phase 6 (Macro, optional).
+4. **Frontend phase 4: Watchdog (scenario deep view).**
+   - Route `#/watchdog/<SYMBOL>`. A TradeRecon row gets a "→ WATCHDOG" action.
+   - Reuse `createScanner` and `analyzeBar` for the state, and the one analysis per bar.
+   - Panels:
+     - live ticker and candle strip, from Binance only
+     - a structural map from `d` (S/R levels, EMAs)
+     - the full veto board: every declared veto as pass or fail, from `scenario.vetoes`
+       minus the fired ones
+     - levels from `sN-geometry`
+     - a regime banner (volatility plus trend) and an HTF status line
+     - score tiers as collapsed telemetry
+     - a link to the ledger entry
+   - Then phase 5 (Predictive, as the S2 compression watch) and phase 6 (Macro,
+     optional).
 5. **Diagnostic to watch:** S1's forward signals are mostly EXPIRED, REJECTED or SKIPPED
    (limit entry plus one position per symbol). Before reading anything into its fill
    rate, compare it with the WF-S1 backtest's own rate.
@@ -119,6 +139,21 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 ---
 
 ## Log
+
+### 2026-09-13 (evening) — commits + frontend phase 3: TradeRecon
+- **Committed** the paper book, panel phases 1+2 and the docs reset as three scoped
+  commits on the new branch `feat/paper-book-and-panel` (the user asked). The harness
+  rule was to branch off the default branch.
+- **Built TradeRecon.**
+  - `src/adapters/binance.js` gained `fetchUniverse`, `openMiniTickerStream`
+    (reconnect plus stale watchdog) and `usedWeight`.
+  - New: `src/adapters/queue.js`, `src/ui/recon/pips.js` (pure) and
+    `src/ui/recon/scanner.js` (bar-keyed cache), plus the screen and its CSS.
+- **Verified:** 149/149 tests (7 new), a clean `vite build`, and live in the preview:
+  the universe loaded, the 9-major book scan took about 3 s, the scenario board
+  expands, and there were no console errors. The browser can't read Binance's weight
+  header (CORS), so the queue uses fixed pacing.
+- **Next:** phase 4, Watchdog.
 
 ### 2026-09-13 (later) — frontend phases 1+2: skeleton + Paper Book
 - **Surveyed the v0.8.2 panel.** It has the landing page, TradeRecon, Watchdog,

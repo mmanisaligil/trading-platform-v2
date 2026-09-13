@@ -106,5 +106,7 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
 - **No score headline.** Scenarios are veto + geometry. A score is telemetry. Parked and
   retired scenarios are displayed as research, never as signals.
 - **Read-only.** There is no order path, and paper data is only ever read from the
-  ledger. Built so far: shell and landing, Paper Book. TradeRecon, Watchdog, Predictive
-  and Macro are placeholders whose plans are in `src/ui/modules.js`.
+  ledger. Built so far: shell and landing, Paper Book, and TradeRecon (the scenario
+  scanner: `src/ui/recon/` for pips and the per-bar scan cache, `src/adapters/queue.js`
+  for request pacing). Watchdog, Predictive and Macro are placeholders whose plans are in
+  `src/ui/modules.js`.
