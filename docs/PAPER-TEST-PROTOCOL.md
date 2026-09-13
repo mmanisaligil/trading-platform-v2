@@ -93,3 +93,71 @@ why the retire rule requires persistence, not a single window.
 
 The discipline is the deliverable: the rules above were written before the forward window
 exists, so whatever the market does next, the verdict is already defined.
+
+---
+
+## Amendment 1 (2026-09-13): the plumbing, the start date, and the S1 gate
+
+Written when the paper-trading plumbing was built (`tools/paper-run.js`, `npm run paper`).
+The sections above are left **as originally written**. Where they conflict, this amendment
+supersedes them. **No forward bar was looked at before this amendment was written.** The
+first `npm run paper` ran after it.
+
+**A1.1 Forward start = 2026-09-04 00:00 UTC.** The scenario code (`src/`) was last changed on
+2026-09-03 and this protocol was committed the same day. The kline cache used by every
+analysis ended at the 2026-09-03 04:00 UTC 4h bar. So the first bar after both is clean
+holdout: no analysis in the project has seen it. The start is fixed in
+`tools/paper/book.js` (`PAPER_BOOK.start`).
+
+**A1.2 S1 is paper-traded ungated; regime is a tag, not a filter.** The table above says
+S1 is "gated on a strong-trend regime", but it never defined the gate. The later Tier-A
+work then measured the obvious gate (the 50/200 trend stack) and found it **hurt**: S1's
+CHOP trades beat its BULL trades, 0.127 vs 0.063 (`PORTFOLIO-FINDINGS.md`). Choosing any
+other gate now would mean fitting it to the backtest (hard rule 3). So:
+- S1 and S2 both take **every** eligible signal that clears geometry (rule 1 above,
+  unchanged).
+- Every paper trade is tagged at its signal bar with the volatility regime (engine
+  `computeRegime`) and the trend regime (harness 50/200 stack), using
+  `tools/harness/regime-layer.js`.
+- Any "S1 as a regime overlay" question is answered **at review time** from those tags, on
+  forward data. It is never applied as a live filter in this book. Adding a gate means a
+  new book (`paper-v2`) with its own ledger and its own start date.
+
+**A1.3 Sleeve configs are the WF runs verbatim.**
+- **S2**: 4h, market entry, fixed exit.
+- **S1**: 4h, **limit** entry (the WF-S1 run's entry model, which the table above did not
+  state), fixed exit, LONG only by scenario definition.
+- Universe for both: the nine majors (BTC ETH SOL BNB XRP ADA LINK AVAX DOGE).
+- Costs: `COST_DEFAULTS` plus the funding charge from `tools/lib/funding.js`. Every E[R]
+  the book reports is **net of funding**.
+
+**A1.4 How the rule is applied forward.** The same thresholds as `paper-monitor.js`
+(shared code: `tools/paper/ledger.js`), applied to **forward trades only**:
+- Windows are 180 days, counted from the start date.
+- The state is **COLLECTING** until at least 180 days have passed **and** at least 20
+  trades have closed. The trailing reading is shown during that time but decides nothing.
+- **RETIRE** means two consecutive completed-window KILLs, or a completed window whose CI
+  upper bound is below zero.
+- Trades are assigned to windows by their signal bar.
+
+**A1.5 Integrity.**
+- **The ledger (`paper/ledger.json`) is append-only.** Every run recomputes the whole book
+  from the start date, then merges into the ledger. Once a signal is logged it can never
+  disappear. Its plan (direction, stop, target) is frozen, and a final outcome can never
+  be overwritten.
+- **Violations are logged as DRIFT, not applied.** The logged record is kept, the run
+  exits non-zero, and the drift appears in `paper/REPORT.md`.
+- **Frozen sources are fingerprinted.** The ledger stores a hash of every source file that
+  can change a signal, a fill or an R. If any of them changes, the run refuses to write
+  unless it's given `--accept-change "<reason>"`. Every accepted change must also be
+  recorded as a further amendment here.
+- **Commit the ledger.** Its git history is the proof that forward results were recorded
+  under the pre-registered rules.
+
+**A1.6 How to run it.** Supersedes "How to run it forward" above.
+- Run `npm run paper` after any 4h close (00/04/08/12/16/20 UTC). It refreshes bars and
+  funding, recomputes the book, updates the ledger, and rewrites `paper/REPORT.md`.
+- Missing runs loses nothing, because the recompute is deterministic. The only thing a
+  late run changes is `firstSeenAt`, which records the lag.
+- `paper-monitor.js` stays as the tool for reading a backtest results file. The forward
+  verdict comes from `npm run paper`.

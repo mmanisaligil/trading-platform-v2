@@ -1,0 +1,4528 @@
+{
+ "book": {
+  "id": "paper-v1",
+  "start": "2026-09-04",
+  "protocol": "docs/PAPER-TEST-PROTOCOL.md",
+  "symbols": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT",
+   "BNBUSDT",
+   "XRPUSDT",
+   "ADAUSDT",
+   "LINKUSDT",
+   "AVAXUSDT",
+   "DOGEUSDT"
+  ],
+  "windowDays": 180,
+  "rule": {
+   "minTrades": 20,
+   "killBelowR": 0,
+   "watchBelowFrac": 0.5
+  },
+  "sleeves": [
+   {
+    "code": "S2",
+    "role": "core",
+    "scenario": "s2-compression-breakout",
+    "tf": "4h",
+    "entry": "market",
+    "exit": "fixed",
+    "reference": 0.23,
+    "referenceSource": "WF-S2 full-sample E[R] 2021→2026-08 (docs/PAPER-TEST-PROTOCOL.md)"
+   },
+   {
+    "code": "S1",
+    "role": "overlay",
+    "scenario": "s1-trend-continuation",
+    "tf": "4h",
+    "entry": "limit",
+    "exit": "fixed",
+    "reference": 0.05,
+    "referenceSource": "WF-S1 E[R] after funding, 0.073 → 0.051 (docs/COST-MODELING-FINDINGS.md)"
+   }
+  ],
+  "hash": "5332affbd42df04721f64afbdc5892ef0b847129ccc9f7b54ee696e5c8fd0f97",
+  "sources": {
+   "src/core/analyze.js": "cca1d2ff50ab0ee2396a97291cacc1333bdd7d1ea182a57a85a01341d57458ea",
+   "src/core/detectors.js": "a83bd253d13b0c835bf074caf2863e4bfdeb14c97d48af7a118b28ff35ed0c6b",
+   "src/core/htf.js": "c3979553ebab9e3271a71f0ce10c09d074c9c42e7df646be2f040b78be2940d1",
+   "src/core/math.js": "aed9ee6c416008d272f7cc917d787b527ee8795d3ac36ea18204db6fe29e566b",
+   "src/core/primitives.js": "e1a4a27209360310f7b3d83e2fb912e817e70c41c162fd9b4b28ed0dbbfa94fe",
+   "src/core/regime.js": "34e335bf256ba3c208d9cf2cbbd5ff7b0f621e63e29c26f590761ba9b348f9fd",
+   "src/config/opts.js": "c364a331cf18247c380018f30a33739dc40607fbbf914a8930a9dcad97b10ff3",
+   "src/config/tfc.js": "6fedfad103fc338fef84a92c6ef6b3f4e7ef035bac84c035d4ec857e98bf11ae",
+   "src/scenarios/contract.js": "77b257126f6a4885356a51ef69374c7ff1f0f0076ea9aedbe3c878baf42bfed6",
+   "src/scenarios/s1-trend-continuation.js": "3857eece7947a6ebdd537745ab8695a8c483b3f28a298ec95995a5caf305481a",
+   "src/scenarios/s1-geometry.js": "c2581762da952d63724a85f19cfba29b18eaff769553c892daddb5d11e943da5",
+   "src/scenarios/s2-compression-breakout.js": "b5216a7aa95fd5719c9f0306111ee548a5f8d5f1d3727b458fe46a998d3e8566",
+   "src/scenarios/s2-geometry.js": "5465e954eb3e2018895c3475201dfa22cf3ec75f96fa8fa4bf5341fa7ae8166e",
+   "tools/harness/replay.js": "7e87ef8410a56816cf39704dff3f517551154cde706a19b1703e81d5b42440c0",
+   "tools/harness/simulator.js": "005583ce8ddc816d1669233da5f7c71977509d098114196d7eceefeb53e1e9ba",
+   "tools/harness/htf-align.js": "0def980d5bdf7d875964409cc352749733805ed856735e5f963c9b21932053ac",
+   "tools/harness/regime-layer.js": "a007751650a4b7c504726d9b6523f4c0fbb9ff75b37c2857002de6167864d9b3",
+   "tools/lib/funding.js": "7c7711772c40545c807434344236e39259582f4ba68ca5091998c1c4ffb94535",
+   "tools/paper/book.js": "2061cf6c4d8ce4d0d84e39e72fdac45f551bf44dccb7decd98b7d0ff6b5163eb",
+   "tools/paper/engine.js": "3c7ba74777b1b30a76a4f5fa5805c952c0e172c86027c0dc6130660b56873a8f",
+   "tools/paper/ledger.js": "7d2c15d98f218dadc7b41e7e940e43d4b23a668f4ef9b77fdbf84d82d02ff183"
+  },
+  "acceptedChanges": []
+ },
+ "updatedAt": "2026-09-13T19:16:35.150Z",
+ "asOf": 1789300800000,
+ "runs": [
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "asOf": 1789300800000,
+   "events": 139,
+   "drift": 0
+  },
+  {
+   "at": "2026-09-13T18:48:06.948Z",
+   "asOf": 1789300800000,
+   "events": 0,
+   "drift": 0
+  },
+  {
+   "at": "2026-09-13T19:16:35.150Z",
+   "asOf": 1789300800000,
+   "events": 0,
+   "drift": 0
+  }
+ ],
+ "entries": {
+  "S2:SOLUSDT:1789041600000": {
+   "id": "S2:SOLUSDT:1789041600000",
+   "sleeve": "S2",
+   "symbol": "SOLUSDT",
+   "dir": "SHORT",
+   "signalTime": 1789041600000,
+   "score": 81,
+   "plan": {
+    "entryMode": "market",
+    "anchor": 100.19,
+    "sl": 100.46475220759385,
+    "tp1": null,
+    "tp2": 94.5,
+    "rewardR": 6.698916052293159
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "CHOP"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1789056000000,
+    "entry": 99.670062,
+    "exitTime": 1789128000000,
+    "exit": 100.46475220759385,
+    "reason": "SL",
+    "bars": 5,
+    "R": -1.126,
+    "fundingR": 0.0005,
+    "settlements": 3,
+    "netR": -1.1255
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S2:BNBUSDT:1788984000000": {
+   "id": "S2:BNBUSDT:1788984000000",
+   "sleeve": "S2",
+   "symbol": "BNBUSDT",
+   "dir": "SHORT",
+   "signalTime": 1788984000000,
+   "score": 67,
+   "plan": {
+    "entryMode": "market",
+    "anchor": 733.24,
+    "sl": 734.9089043230726,
+    "tp1": null,
+    "tp2": 704.57,
+    "rewardR": 1.4993115948205322
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "CHOP"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788480000000": {
+   "id": "S1:BTCUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 46,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 78865.04942109867,
+    "sl": 78891.57447268112,
+    "tp1": null,
+    "tp2": 80585.7584,
+    "rewardR": 0.11596672911726194
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788494400000": {
+   "id": "S1:BTCUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 79217.35,
+    "sl": 80382.49445324318,
+    "tp1": 82282.8,
+    "tp2": 86071.6962,
+    "rewardR": 22.17341429516547
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788508800000": {
+   "id": "S1:BTCUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 79221.92514140386,
+    "sl": 80303.19092086867,
+    "tp1": 82282.8,
+    "tp2": 86071.6962,
+    "rewardR": 5.519491509732951
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788523200000": {
+   "id": "S1:BTCUSDT:1788523200000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788523200000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 79236.73194673078,
+    "sl": 78445.35478366377,
+    "tp1": 82282.8,
+    "tp2": 86071.6962,
+    "rewardR": 7.11792032544317
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788537600000": {
+   "id": "S1:BTCUSDT:1788537600000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788537600000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 79283.81995157344,
+    "sl": 78452.29372768778,
+    "tp1": 82282.8,
+    "tp2": 86071.6962,
+    "rewardR": 4.850250136453328
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BTCUSDT:1788552000000": {
+   "id": "S1:BTCUSDT:1788552000000",
+   "sleeve": "S1",
+   "symbol": "BTCUSDT",
+   "dir": "LONG",
+   "signalTime": 1788552000000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 79314.02722870313,
+    "sl": 78460.2306042815,
+    "tp1": 82282.8,
+    "tp2": 86071.6962,
+    "rewardR": 5.585056775369611
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1788480000000": {
+   "id": "S1:ETHUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 51,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2449.4712479671807,
+    "sl": 2481.324413219157,
+    "tp1": 2528.31,
+    "tp2": 2627.47428,
+    "rewardR": 5.52292074340151
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1788494400000": {
+   "id": "S1:ETHUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2454.3856799701643,
+    "sl": 2481.468062274932,
+    "tp1": 2528.31,
+    "tp2": 2627.47428,
+    "rewardR": 5.618014226337249
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1788508800000": {
+   "id": "S1:ETHUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2460.522436336513,
+    "sl": 2481.4050578267224,
+    "tp1": null,
+    "tp2": 2627.47428,
+    "rewardR": 2.607988904815386
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1788523200000": {
+   "id": "S1:ETHUSDT:1788523200000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1788523200000,
+   "score": 59,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2448.08,
+    "sl": 2424.1168751248133,
+    "tp1": 2528.31,
+    "tp2": 2627.47428,
+    "rewardR": 6.578595702926795
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788537600000,
+    "entry": 2448.08,
+    "exitTime": 1788868800000,
+    "exit": 2448.08,
+    "reason": "SL_BE",
+    "bars": 23,
+    "R": 1.6124,
+    "fundingR": -0.0418,
+    "settlements": 12,
+    "netR": 1.5706
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1788537600000": {
+   "id": "S1:ETHUSDT:1788537600000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1788537600000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2457.425,
+    "sl": 2424.350312615898,
+    "tp1": 2547,
+    "tp2": 2657.7147,
+    "rewardR": 6.696793981670972
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789185600000": {
+   "id": "S1:ETHUSDT:1789185600000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789185600000,
+   "score": 63,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2534.665,
+    "sl": 2426.660009181036,
+    "tp1": 2666,
+    "tp2": 2828.3300600000002,
+    "rewardR": 3.1697299813288304
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ETHUSDT:1789200000000": {
+   "id": "S1:ETHUSDT:1789200000000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789200000000,
+   "score": 71,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2534.665,
+    "sl": 2426.9620799538193,
+    "tp1": 2666,
+    "tp2": 2828.3300600000002,
+    "rewardR": 2.7078585886449296
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "OPEN",
+   "note": null,
+   "trade": {
+    "entryTime": 1789214400000,
+    "entry": 2534.665,
+    "exitTime": 1789300800000,
+    "exit": 2489.55,
+    "reason": "MARK",
+    "bars": 6,
+    "R": -0.4375,
+    "fundingR": -0.0037,
+    "settlements": 3,
+    "netR": -0.4412
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789214400000": {
+   "id": "S1:ETHUSDT:1789214400000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789214400000,
+   "score": 63,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2534.665,
+    "sl": 2427.2278956714035,
+    "tp1": 2666,
+    "tp2": 2828.3300600000002,
+    "rewardR": 2.756619454592604
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789228800000": {
+   "id": "S1:ETHUSDT:1789228800000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789228800000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2534.665,
+    "sl": 2427.4093674091605,
+    "tp1": 2666,
+    "tp2": 2828.3300600000002,
+    "rewardR": 3.418314939445477
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789243200000": {
+   "id": "S1:ETHUSDT:1789243200000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789243200000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2502.1332178906905,
+    "sl": 2508.179769737078,
+    "tp1": 2546.11,
+    "tp2": 2615.9872600000003,
+    "rewardR": 5.502170871776638
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789257600000": {
+   "id": "S1:ETHUSDT:1789257600000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789257600000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2503.7356526279004,
+    "sl": 2508.4696433272866,
+    "tp1": 2546.11,
+    "tp2": 2615.9872600000003,
+    "rewardR": 8.522960149926941
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ETHUSDT:1789272000000": {
+   "id": "S1:ETHUSDT:1789272000000",
+   "sleeve": "S1",
+   "symbol": "ETHUSDT",
+   "dir": "LONG",
+   "signalTime": 1789272000000,
+   "score": 75,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 2504.906956934455,
+    "sl": 2503.540025946766,
+    "tp1": 2546.11,
+    "tp2": 2615.9872600000003,
+    "rewardR": 7.596900391054917
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:SOLUSDT:1788480000000": {
+   "id": "S1:SOLUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 59,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 102.15879363138602,
+    "sl": 102.89121914420755,
+    "tp1": 105.88,
+    "tp2": 111.15772,
+    "rewardR": 10.189381520891622
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788494400000": {
+   "id": "S1:SOLUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 102.28526693762365,
+    "sl": 102.90202491962131,
+    "tp1": 105.88,
+    "tp2": 111.15772,
+    "rewardR": 11.740760147062975
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788508800000": {
+   "id": "S1:SOLUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 102.4438790342033,
+    "sl": 102.83616599679121,
+    "tp1": 105.88,
+    "tp2": 111.15772,
+    "rewardR": 5.970444786161292
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788710400000": {
+   "id": "S1:SOLUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 48,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 103.68531598540153,
+    "sl": 99.76088549715588,
+    "tp1": null,
+    "tp2": 109.29702,
+    "rewardR": 0.6762071668757565
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788724800000": {
+   "id": "S1:SOLUSDT:1788724800000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788724800000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 103.94119635036503,
+    "sl": 104.52089367593048,
+    "tp1": null,
+    "tp2": 111.88376,
+    "rewardR": 2.720298517832881
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788739200000": {
+   "id": "S1:SOLUSDT:1788739200000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788739200000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 104.02745122760457,
+    "sl": 104.51715127050687,
+    "tp1": 107.36,
+    "tp2": 111.88376,
+    "rewardR": 18.757633986061066
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788753600000": {
+   "id": "S1:SOLUSDT:1788753600000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788753600000,
+   "score": 66,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 104.06313747964053,
+    "sl": 103.4049618940421,
+    "tp1": 107.36,
+    "tp2": 111.88376,
+    "rewardR": 7.353182068919854
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788782400000,
+    "entry": 104.06313747964053,
+    "exitTime": 1788782400000,
+    "exit": 103.4049618940421,
+    "reason": "SL",
+    "bars": 0,
+    "R": -1.1259,
+    "fundingR": 0,
+    "settlements": 0,
+    "netR": -1.1259
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:SOLUSDT:1788768000000": {
+   "id": "S1:SOLUSDT:1788768000000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788768000000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 104.13739770876411,
+    "sl": 103.41717890161051,
+    "tp1": 107.03,
+    "tp2": 111.34982,
+    "rewardR": 4.422837493336029
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:SOLUSDT:1788782400000": {
+   "id": "S1:SOLUSDT:1788782400000",
+   "sleeve": "S1",
+   "symbol": "SOLUSDT",
+   "dir": "LONG",
+   "signalTime": 1788782400000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 103.535,
+    "sl": 102.49345183720976,
+    "tp1": 107.03,
+    "tp2": 111.34982,
+    "rewardR": 11.189650482052302
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788480000000": {
+   "id": "S1:BNBUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 39,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 702.7401386227996,
+    "sl": 708.2901309810178,
+    "tp1": null,
+    "tp2": 699.31854,
+    "rewardR": 1.570716649749712
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788494400000": {
+   "id": "S1:BNBUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 46,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 703.8501260207269,
+    "sl": 698.3601216252312,
+    "tp1": null,
+    "tp2": 699.31854,
+    "rewardR": 0.9422287280763637
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788508800000": {
+   "id": "S1:BNBUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 44,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 705.749205473388,
+    "sl": 712.7234736971905,
+    "tp1": null,
+    "tp2": 765.0417,
+    "rewardR": 3.353856096547398
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788523200000": {
+   "id": "S1:BNBUSDT:1788523200000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788523200000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 706.7810958848981,
+    "sl": 707.6629398616768,
+    "tp1": 730.65,
+    "tp2": 765.0417,
+    "rewardR": 5.080152006800536
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788537600000": {
+   "id": "S1:BNBUSDT:1788537600000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788537600000,
+   "score": 48,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 708.0319053499073,
+    "sl": 707.7118727286999,
+    "tp1": null,
+    "tp2": 765.0417,
+    "rewardR": 3.469072223781412
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788552000000": {
+   "id": "S1:BNBUSDT:1788552000000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788552000000,
+   "score": 48,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 709.2844594090067,
+    "sl": 707.7627746766499,
+    "tp1": null,
+    "tp2": 765.0417,
+    "rewardR": 3.0775971058240206
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788566400000": {
+   "id": "S1:BNBUSDT:1788566400000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788566400000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 710.615872190006,
+    "sl": 707.8010407711749,
+    "tp1": null,
+    "tp2": 765.0417,
+    "rewardR": 2.548936941109437
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788667200000": {
+   "id": "S1:BNBUSDT:1788667200000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788667200000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 753.5338470773751,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 20.242905269844574
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788681600000": {
+   "id": "S1:BNBUSDT:1788681600000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788681600000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 752.5986794289912,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 11.268443943174306
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788696000000": {
+   "id": "S1:BNBUSDT:1788696000000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788696000000,
+   "score": 71,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 738.8882023269204,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 10.73533800428913
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788753600000,
+    "entry": 745.3050000000001,
+    "exitTime": 1788782400000,
+    "exit": 738.8882023269204,
+    "reason": "SL",
+    "bars": 2,
+    "R": -1.0923,
+    "fundingR": -0.0098,
+    "settlements": 1,
+    "netR": -1.1021
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788710400000": {
+   "id": "S1:BNBUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 738.9509378749975,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 7.153374085192012
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788724800000": {
+   "id": "S1:BNBUSDT:1788724800000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788724800000,
+   "score": 66,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 738.9971923124978,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 5.014418582846265
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788739200000": {
+   "id": "S1:BNBUSDT:1788739200000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788739200000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 738.9857142901765,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 10.292963339287056
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788753600000": {
+   "id": "S1:BNBUSDT:1788753600000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788753600000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 745.3050000000001,
+    "sl": 738.9925204123067,
+    "tp1": 781.44,
+    "tp2": 826.1028600000001,
+    "rewardR": 15.139077169705732
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788768000000": {
+   "id": "S1:BNBUSDT:1788768000000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788768000000,
+   "score": 67,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 748.8,
+    "sl": 739.269483239999,
+    "tp1": 757.01,
+    "tp2": 767.15756,
+    "rewardR": 3.549058073204984
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:BNBUSDT:1788840000000": {
+   "id": "S1:BNBUSDT:1788840000000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788840000000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 748.8,
+    "sl": 731.6847294052125,
+    "tp1": null,
+    "tp2": 767.15756,
+    "rewardR": 0.5149442946298508
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788854400000": {
+   "id": "S1:BNBUSDT:1788854400000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788854400000,
+   "score": 56,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 748.8,
+    "sl": 731.6678915905544,
+    "tp1": null,
+    "tp2": 767.15756,
+    "rewardR": 0.6834022347378144
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788868800000": {
+   "id": "S1:BNBUSDT:1788868800000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788868800000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 748.8,
+    "sl": 731.6222564769433,
+    "tp1": null,
+    "tp2": 767.15756,
+    "rewardR": 0.4192694118115349
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1788883200000": {
+   "id": "S1:BNBUSDT:1788883200000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1788883200000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 747.575,
+    "sl": 741.0532738714473,
+    "tp1": 761.91,
+    "tp2": 779.62806,
+    "rewardR": 3.694666163267577
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788912000000,
+    "entry": 747.575,
+    "exitTime": 1788955200000,
+    "exit": 741.0532738714473,
+    "reason": "SL",
+    "bars": 3,
+    "R": -1.0911,
+    "fundingR": 0,
+    "settlements": 2,
+    "netR": -1.0911
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1789214400000": {
+   "id": "S1:BNBUSDT:1789214400000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1789214400000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 729.4327131830681,
+    "sl": 705.2908256240827,
+    "tp1": null,
+    "tp2": 765.63278,
+    "rewardR": 0.9915379088309039
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:BNBUSDT:1789228800000": {
+   "id": "S1:BNBUSDT:1789228800000",
+   "sleeve": "S1",
+   "symbol": "BNBUSDT",
+   "dir": "LONG",
+   "signalTime": 1789228800000,
+   "score": 62,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 729.1770119846074,
+    "sl": 724.0179452223625,
+    "tp1": 740.39,
+    "tp2": 761.16716,
+    "rewardR": 13.276876527313883
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "CHOP"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:XRPUSDT:1788480000000": {
+   "id": "S1:XRPUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "XRPUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 43,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 1.393972642957163,
+    "sl": 1.3882223734896582,
+    "tp1": null,
+    "tp2": 1.4357576,
+    "rewardR": 0.18292942903244805
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:XRPUSDT:1788494400000": {
+   "id": "S1:XRPUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "XRPUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 53,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 1.3984478572337846,
+    "sl": 1.429302088424795,
+    "tp1": 1.4838,
+    "tp2": 1.5921354,
+    "rewardR": 10.716387076869255
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:XRPUSDT:1788508800000": {
+   "id": "S1:XRPUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "XRPUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 54,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 1.403125324757986,
+    "sl": 1.4293740821087382,
+    "tp1": 1.4838,
+    "tp2": 1.5921354,
+    "rewardR": 6.929551250935871
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788494400000": {
+   "id": "S1:ADAUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 41,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.20843473107403787,
+    "sl": 0.20962680188883417,
+    "tp1": null,
+    "tp2": 0.20537999999999998,
+    "rewardR": 1.4094014057499673
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788508800000": {
+   "id": "S1:ADAUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 39,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.20959521006730714,
+    "sl": 0.21078345889677452,
+    "tp1": null,
+    "tp2": 0.20537999999999998,
+    "rewardR": 1.5187383070087785
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788652800000": {
+   "id": "S1:ADAUSDT:1788652800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788652800000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2227,
+    "sl": 0.20809685834969205,
+    "tp1": null,
+    "tp2": 0.2325384,
+    "rewardR": 0.6737180420209454
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788681600000": {
+   "id": "S1:ADAUSDT:1788681600000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788681600000,
+   "score": 45,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2163,
+    "sl": 0.21579775031172424,
+    "tp1": null,
+    "tp2": 0.2328464,
+    "rewardR": 2.5501381217012673
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "risk-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788696000000": {
+   "id": "S1:ADAUSDT:1788696000000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788696000000,
+   "score": 56,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2163,
+    "sl": 0.21428648243231538,
+    "tp1": 0.2237,
+    "tp2": 0.2328464,
+    "rewardR": 5.158888126855961
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788753600000,
+    "entry": 0.2163,
+    "exitTime": 1788753600000,
+    "exit": 0.21428648243231538,
+    "reason": "SL",
+    "bars": 0,
+    "R": -1.0853,
+    "fundingR": 0,
+    "settlements": 0,
+    "netR": -1.0853
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788710400000": {
+   "id": "S1:ADAUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 53,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2163,
+    "sl": 0.21431137654429286,
+    "tp1": 0.2237,
+    "tp2": 0.2328464,
+    "rewardR": 3.039342873657241
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788724800000": {
+   "id": "S1:ADAUSDT:1788724800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788724800000,
+   "score": 51,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2163,
+    "sl": 0.2143152067911291,
+    "tp1": null,
+    "tp2": 0.2328464,
+    "rewardR": 1.039803524727016
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788739200000": {
+   "id": "S1:ADAUSDT:1788739200000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788739200000,
+   "score": 62,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2163008935111476,
+    "sl": 0.214289834877477,
+    "tp1": 0.2237,
+    "tp2": 0.2328464,
+    "rewardR": 2.779214071112136
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788753600000": {
+   "id": "S1:ADAUSDT:1788753600000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788753600000,
+   "score": 66,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21631899410104327,
+    "sl": 0.21265770381480004,
+    "tp1": 0.2237,
+    "tp2": 0.2328464,
+    "rewardR": 4.254331059371288
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788768000000": {
+   "id": "S1:ADAUSDT:1788768000000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788768000000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.22075,
+    "sl": 0.21267072497088574,
+    "tp1": 0.2264,
+    "tp2": 0.23338339999999996,
+    "rewardR": 2.1244253614684716
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788796800000": {
+   "id": "S1:ADAUSDT:1788796800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788796800000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.22075,
+    "sl": 0.2126449108167331,
+    "tp1": null,
+    "tp2": 0.23338339999999996,
+    "rewardR": 1.5122065580228763
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788811200000,
+    "entry": 0.22075,
+    "exitTime": 1788984000000,
+    "exit": 0.2126449108167331,
+    "reason": "SL",
+    "bars": 12,
+    "R": -1.0212,
+    "fundingR": -0.0044,
+    "settlements": 6,
+    "netR": -1.0256
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788811200000": {
+   "id": "S1:ADAUSDT:1788811200000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788811200000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21925,
+    "sl": 0.215351345758395,
+    "tp1": 0.225,
+    "tp2": 0.232107,
+    "rewardR": 2.3859011811200377
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788825600000": {
+   "id": "S1:ADAUSDT:1788825600000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788825600000,
+   "score": 66,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21740388268377298,
+    "sl": 0.2153498210613668,
+    "tp1": 0.225,
+    "tp2": 0.232107,
+    "rewardR": 4.680055104181826
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788840000000": {
+   "id": "S1:ADAUSDT:1788840000000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788840000000,
+   "score": 56,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21735807516706634,
+    "sl": 0.2146709052712692,
+    "tp1": 0.225,
+    "tp2": 0.232107,
+    "rewardR": 6.822051931663963
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788854400000": {
+   "id": "S1:ADAUSDT:1788854400000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788854400000,
+   "score": 58,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21738006833369666,
+    "sl": 0.21466584060903568,
+    "tp1": 0.223,
+    "tp2": 0.22887100000000002,
+    "rewardR": 3.841304611708851
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788868800000": {
+   "id": "S1:ADAUSDT:1788868800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788868800000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.2184636984851788,
+    "sl": 0.21385720913696168,
+    "tp1": null,
+    "tp2": 0.22887100000000002,
+    "rewardR": 0.02777995271740542
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788883200000": {
+   "id": "S1:ADAUSDT:1788883200000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788883200000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.218648816804708,
+    "sl": 0.21379062277003585,
+    "tp1": null,
+    "tp2": 0.22887100000000002,
+    "rewardR": 1.2476567814096136
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:ADAUSDT:1788897600000": {
+   "id": "S1:ADAUSDT:1788897600000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788897600000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.21870801527700726,
+    "sl": 0.2138102211436047,
+    "tp1": null,
+    "tp2": 0.22887100000000002,
+    "rewardR": 1.7434217753325962
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788926400000": {
+   "id": "S1:ADAUSDT:1788926400000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788926400000,
+   "score": 72,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.22344999999999998,
+    "sl": 0.21473269067994494,
+    "tp1": 0.2321,
+    "tp2": 0.24279140000000002,
+    "rewardR": 3.20840071656122
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:ADAUSDT:1788940800000": {
+   "id": "S1:ADAUSDT:1788940800000",
+   "sleeve": "S1",
+   "symbol": "ADAUSDT",
+   "dir": "LONG",
+   "signalTime": 1788940800000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.218876119667173,
+    "sl": 0.21473535563137744,
+    "tp1": 0.2321,
+    "tp2": 0.24279140000000002,
+    "rewardR": 4.229805079479363
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:LINKUSDT:1788494400000": {
+   "id": "S1:LINKUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 39,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.480054774729993,
+    "sl": 11.502272091047923,
+    "tp1": null,
+    "tp2": 11.455118000000002,
+    "rewardR": 1.1123444260965358
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788508800000": {
+   "id": "S1:LINKUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 39,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.52941343157272,
+    "sl": 11.59660979883021,
+    "tp1": null,
+    "tp2": 11.455118000000002,
+    "rewardR": 1.331836422230222
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788523200000": {
+   "id": "S1:LINKUSDT:1788523200000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788523200000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.5404667559752,
+    "sl": 10.85451266300472,
+    "tp1": null,
+    "tp2": 11.455118000000002,
+    "rewardR": 0.24593234682042173
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788652800000": {
+   "id": "S1:LINKUSDT:1788652800000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788652800000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.745488523427637,
+    "sl": 11.415974473603528,
+    "tp1": null,
+    "tp2": 12.88706,
+    "rewardR": 0.8342128498155285
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788667200000": {
+   "id": "S1:LINKUSDT:1788667200000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788667200000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.787353203116034,
+    "sl": 11.416283439774705,
+    "tp1": null,
+    "tp2": 12.88706,
+    "rewardR": 0.8624106854308645
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788681600000": {
+   "id": "S1:LINKUSDT:1788681600000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788681600000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.9605,
+    "sl": 11.999298908362228,
+    "tp1": null,
+    "tp2": 13.095270000000001,
+    "rewardR": 3.018946477462386
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788696000000": {
+   "id": "S1:LINKUSDT:1788696000000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788696000000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.9605,
+    "sl": 11.998227557764926,
+    "tp1": 12.468,
+    "tp2": 13.095270000000001,
+    "rewardR": 4.107929261400943
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788710400000": {
+   "id": "S1:LINKUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 11.9605,
+    "sl": 11.998347017924573,
+    "tp1": null,
+    "tp2": 13.095270000000001,
+    "rewardR": 1.92004332300276
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788782400000": {
+   "id": "S1:LINKUSDT:1788782400000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788782400000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.869499999999999,
+    "sl": 12.783924955796449,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 22.325858934539003
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788796800000": {
+   "id": "S1:LINKUSDT:1788796800000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788796800000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.869499999999999,
+    "sl": 12.624591030382417,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 9.493269442187765
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788811200000": {
+   "id": "S1:LINKUSDT:1788811200000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788811200000,
+   "score": 70,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.869499999999999,
+    "sl": 12.5457773853551,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 9.906997729325461
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788825600000": {
+   "id": "S1:LINKUSDT:1788825600000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788825600000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.449617936532526,
+    "sl": 12.503664714972594,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 13.638494708971166
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788840000000": {
+   "id": "S1:LINKUSDT:1788840000000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788840000000,
+   "score": 63,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.869499999999999,
+    "sl": 12.505463663903123,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 11.873225954370861
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788854400000": {
+   "id": "S1:LINKUSDT:1788854400000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788854400000,
+   "score": 66,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.472560278126055,
+    "sl": 12.406323402195758,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 23.747281772483937
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "risk-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788868800000": {
+   "id": "S1:LINKUSDT:1788868800000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788868800000,
+   "score": 70,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.869499999999999,
+    "sl": 12.236196730610345,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 4.446305188244349
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788883200000": {
+   "id": "S1:LINKUSDT:1788883200000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788883200000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.498256428203351,
+    "sl": 12.236971964138178,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 6.478185210106092
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788897600000,
+    "entry": 12.498256428203351,
+    "exitTime": 1788940800000,
+    "exit": 12.236971964138178,
+    "reason": "SL",
+    "bars": 3,
+    "R": -1.0377,
+    "fundingR": -0.002,
+    "settlements": 1,
+    "netR": -1.0397
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:LINKUSDT:1788897600000": {
+   "id": "S1:LINKUSDT:1788897600000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788897600000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.499233116548503,
+    "sl": 12.238463252414022,
+    "tp1": 13.677,
+    "tp2": 14.67507,
+    "rewardR": 8.00656479878618
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:LINKUSDT:1788926400000": {
+   "id": "S1:LINKUSDT:1788926400000",
+   "sleeve": "S1",
+   "symbol": "LINKUSDT",
+   "dir": "LONG",
+   "signalTime": 1788926400000,
+   "score": 82,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 12.488382740949175,
+    "sl": 12.322288977846785,
+    "tp1": 12.787,
+    "tp2": 13.097236,
+    "rewardR": 3.8827549066195655
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788480000000": {
+   "id": "S1:AVAXUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 45,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.324478403520365,
+    "sl": 7.315050016814178,
+    "tp1": null,
+    "tp2": 7.410971999999999,
+    "rewardR": 0.46397322046006656
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788494400000": {
+   "id": "S1:AVAXUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 47,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.337980366836694,
+    "sl": 7.402616178001291,
+    "tp1": 7.579,
+    "tp2": 7.915191999999999,
+    "rewardR": 6.2825801077996575
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788508800000": {
+   "id": "S1:AVAXUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 47,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.351891242578813,
+    "sl": 7.403097165286913,
+    "tp1": 7.579,
+    "tp2": 7.915191999999999,
+    "rewardR": 4.825691928872993
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788667200000": {
+   "id": "S1:AVAXUSDT:1788667200000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788667200000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.474721382516686,
+    "sl": 7.4775009227423785,
+    "tp1": null,
+    "tp2": 7.847236,
+    "rewardR": 1.1685459135884815
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788681600000": {
+   "id": "S1:AVAXUSDT:1788681600000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788681600000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.4990000000000006,
+    "sl": 7.565653375319684,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 2.928371521961594
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788696000000": {
+   "id": "S1:AVAXUSDT:1788696000000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788696000000,
+   "score": 60,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.506017671501393,
+    "sl": 7.509870991368278,
+    "tp1": 7.742,
+    "tp2": 8.042348,
+    "rewardR": 3.5852196182984555
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788710400000": {
+   "id": "S1:AVAXUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 54,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.519470610455811,
+    "sl": 7.510526634841973,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 2.7067602378480515
+   },
+   "regime": {
+    "vol": "LOW",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "no-fill",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788739200000": {
+   "id": "S1:AVAXUSDT:1788739200000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788739200000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.573405463186621,
+    "sl": 7.507742608613742,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 1.0780953600807457
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788753600000": {
+   "id": "S1:AVAXUSDT:1788753600000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788753600000,
+   "score": 54,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.59218678471511,
+    "sl": 7.506450279427046,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 0.9590505135611478
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788768000000": {
+   "id": "S1:AVAXUSDT:1788768000000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788768000000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.616351622468281,
+    "sl": 7.505828830896543,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 0.523461362465606
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788811200000": {
+   "id": "S1:AVAXUSDT:1788811200000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788811200000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.733270940997957,
+    "sl": 7.797295953992871,
+    "tp1": null,
+    "tp2": 8.042348,
+    "rewardR": 0.10794162092257355
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788825600000": {
+   "id": "S1:AVAXUSDT:1788825600000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788825600000,
+   "score": 50,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.862,
+    "sl": 7.990878853582781,
+    "tp1": 8.197,
+    "tp2": 8.611059999999998,
+    "rewardR": 10.459128039089387
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788840000000": {
+   "id": "S1:AVAXUSDT:1788840000000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788840000000,
+   "score": 51,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.862,
+    "sl": 7.979716078326869,
+    "tp1": 8.197,
+    "tp2": 8.611059999999998,
+    "rewardR": 7.1691496498245755
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788854400000": {
+   "id": "S1:AVAXUSDT:1788854400000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788854400000,
+   "score": 52,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.862,
+    "sl": 7.979400644160664,
+    "tp1": 8.197,
+    "tp2": 8.611059999999998,
+    "rewardR": 9.423532512689302
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788868800000": {
+   "id": "S1:AVAXUSDT:1788868800000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788868800000,
+   "score": 58,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.862,
+    "sl": 7.799982741006331,
+    "tp1": null,
+    "tp2": 8.611059999999998,
+    "rewardR": 2.2311613243060835
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788955200000,
+    "entry": 7.862,
+    "exitTime": 1788984000000,
+    "exit": 7.799982741006331,
+    "reason": "SL",
+    "bars": 2,
+    "R": -1.1008,
+    "fundingR": 0.0039,
+    "settlements": 1,
+    "netR": -1.0969
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:AVAXUSDT:1788883200000": {
+   "id": "S1:AVAXUSDT:1788883200000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788883200000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.8614999999999995,
+    "sl": 7.80047683093445,
+    "tp1": 8.196,
+    "tp2": 8.609442,
+    "rewardR": 3.772003576412293
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788897600000": {
+   "id": "S1:AVAXUSDT:1788897600000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788897600000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.8614999999999995,
+    "sl": 7.801010628724846,
+    "tp1": 8.196,
+    "tp2": 8.609442,
+    "rewardR": 2.982629071643951
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788912000000": {
+   "id": "S1:AVAXUSDT:1788912000000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788912000000,
+   "score": 67,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.867878037144517,
+    "sl": 7.801227726673071,
+    "tp1": 8.196,
+    "tp2": 8.609442,
+    "rewardR": 4.544362140215206
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788926400000": {
+   "id": "S1:AVAXUSDT:1788926400000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788926400000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.882434579222288,
+    "sl": 7.801707889053566,
+    "tp1": null,
+    "tp2": 8.609442,
+    "rewardR": 2.569431155015531
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788940800000": {
+   "id": "S1:AVAXUSDT:1788940800000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788940800000,
+   "score": 67,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.890304162929352,
+    "sl": 7.801596611264026,
+    "tp1": 8.196,
+    "tp2": 8.609442,
+    "rewardR": 3.825740953249718
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:AVAXUSDT:1788955200000": {
+   "id": "S1:AVAXUSDT:1788955200000",
+   "sleeve": "S1",
+   "symbol": "AVAXUSDT",
+   "dir": "LONG",
+   "signalTime": 1788955200000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 7.890367420844865,
+    "sl": 7.779903996173739,
+    "tp1": 8.052,
+    "tp2": 8.192903999999999,
+    "rewardR": 2.717505487165276
+   },
+   "regime": {
+    "vol": "ELEVATED",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788480000000": {
+   "id": "S1:DOGEUSDT:1788480000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788480000000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08503,
+    "sl": 0.08617779494740407,
+    "tp1": 0.08997,
+    "tp2": 0.09607584,
+    "rewardR": 9.505192076104015
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788494400000": {
+   "id": "S1:DOGEUSDT:1788494400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788494400000,
+   "score": 56,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08503,
+    "sl": 0.08618598816544663,
+    "tp1": 0.08997,
+    "tp2": 0.09607584,
+    "rewardR": 11.45554713944082
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788508800000": {
+   "id": "S1:DOGEUSDT:1788508800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788508800000,
+   "score": 49,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08503,
+    "sl": 0.0861878104393433,
+    "tp1": 0.08997,
+    "tp2": 0.09607584,
+    "rewardR": 5.495925222605556
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-beyond-stop",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788523200000": {
+   "id": "S1:DOGEUSDT:1788523200000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788523200000,
+   "score": 65,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08492027092074173,
+    "sl": 0.08344057397939021,
+    "tp1": 0.08997,
+    "tp2": 0.09607584,
+    "rewardR": 12.742558658748502
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "CHOP"
+   },
+   "status": "EXPIRED",
+   "note": "anchor-not-passive",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788624000000": {
+   "id": "S1:DOGEUSDT:1788624000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788624000000,
+   "score": 43,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08738,
+    "sl": 0.08341584333018684,
+    "tp1": null,
+    "tp2": 0.08945948,
+    "rewardR": 0.17596024438797273
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788638400000": {
+   "id": "S1:DOGEUSDT:1788638400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788638400000,
+   "score": 45,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08738,
+    "sl": 0.08341546166374493,
+    "tp1": null,
+    "tp2": 0.08945948,
+    "rewardR": 0.027438884559647596
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788652800000": {
+   "id": "S1:DOGEUSDT:1788652800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788652800000,
+   "score": 51,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089455,
+    "sl": 0.08698564297347744,
+    "tp1": 0.09518,
+    "tp2": 0.1022561,
+    "rewardR": 2.5725740577515572
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "CLOSED",
+   "note": null,
+   "trade": {
+    "entryTime": 1788681600000,
+    "entry": 0.089455,
+    "exitTime": 1788969600000,
+    "exit": 0.08698564297347744,
+    "reason": "SL",
+    "bars": 20,
+    "R": -1.0284,
+    "fundingR": -0.0257,
+    "settlements": 9,
+    "netR": -1.0541
+   },
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788667200000": {
+   "id": "S1:DOGEUSDT:1788667200000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788667200000,
+   "score": 48,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089455,
+    "sl": 0.08698913276108619,
+    "tp1": 0.09518,
+    "tp2": 0.1022561,
+    "rewardR": 2.995681159352157
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788681600000": {
+   "id": "S1:DOGEUSDT:1788681600000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788681600000,
+   "score": 51,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089455,
+    "sl": 0.08697898042100861,
+    "tp1": 0.09518,
+    "tp2": 0.1022561,
+    "rewardR": 3.926482787303246
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788696000000": {
+   "id": "S1:DOGEUSDT:1788696000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788696000000,
+   "score": 63,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.087855,
+    "sl": 0.08718437467665086,
+    "tp1": 0.09198,
+    "tp2": 0.09707850000000001,
+    "rewardR": 4.7336463422699016
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788710400000": {
+   "id": "S1:DOGEUSDT:1788710400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788710400000,
+   "score": 61,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.087855,
+    "sl": 0.08719777648546151,
+    "tp1": 0.09198,
+    "tp2": 0.09707850000000001,
+    "rewardR": 3.2366108792508865
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788724800000": {
+   "id": "S1:DOGEUSDT:1788724800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788724800000,
+   "score": 58,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08789648652169448,
+    "sl": 0.08720272102221427,
+    "tp1": null,
+    "tp2": 0.09707850000000001,
+    "rewardR": 1.6929445612421419
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788739200000": {
+   "id": "S1:DOGEUSDT:1788739200000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788739200000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08802498774699498,
+    "sl": 0.08720024094919895,
+    "tp1": 0.09198,
+    "tp2": 0.09707850000000001,
+    "rewardR": 3.6821740364381506
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788753600000": {
+   "id": "S1:DOGEUSDT:1788753600000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788753600000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08814635249726815,
+    "sl": 0.0871999737385419,
+    "tp1": 0.09198,
+    "tp2": 0.09707850000000001,
+    "rewardR": 3.5733361847136678
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788768000000": {
+   "id": "S1:DOGEUSDT:1788768000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788768000000,
+   "score": 62,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089445,
+    "sl": 0.08821236847150318,
+    "tp1": 0.09138,
+    "tp2": 0.09377166,
+    "rewardR": 2.5921286340660346
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788782400000": {
+   "id": "S1:DOGEUSDT:1788782400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788782400000,
+   "score": 62,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089445,
+    "sl": 0.08819923500925295,
+    "tp1": 0.09138,
+    "tp2": 0.09377166,
+    "rewardR": 6.625467915547602
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788796800000": {
+   "id": "S1:DOGEUSDT:1788796800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788796800000,
+   "score": 64,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.089445,
+    "sl": 0.08820225393716345,
+    "tp1": null,
+    "tp2": 0.09377166,
+    "rewardR": 1.4133530775006413
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788811200000": {
+   "id": "S1:DOGEUSDT:1788811200000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788811200000,
+   "score": 71,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.090165,
+    "sl": 0.08831009294165176,
+    "tp1": null,
+    "tp2": 0.09386557999999999,
+    "rewardR": 1.5720954227524646
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788825600000": {
+   "id": "S1:DOGEUSDT:1788825600000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788825600000,
+   "score": 75,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.090165,
+    "sl": 0.08830826487439093,
+    "tp1": 0.09182,
+    "tp2": 0.09386557999999999,
+    "rewardR": 2.4480325193067767
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788840000000": {
+   "id": "S1:DOGEUSDT:1788840000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788840000000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.0888690304467462,
+    "sl": 0.08831471024050587,
+    "tp1": 0.09182,
+    "tp2": 0.09386557999999999,
+    "rewardR": 4.934919850396353
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788854400000": {
+   "id": "S1:DOGEUSDT:1788854400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788854400000,
+   "score": 55,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.09008,
+    "sl": 0.08847244522332688,
+    "tp1": 0.09165,
+    "tp2": 0.09359051999999998,
+    "rewardR": 3.9328236848217215
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788868800000": {
+   "id": "S1:DOGEUSDT:1788868800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788868800000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.09008,
+    "sl": 0.08763305627880354,
+    "tp1": null,
+    "tp2": 0.09359051999999998,
+    "rewardR": 1.0079463181708117
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788883200000": {
+   "id": "S1:DOGEUSDT:1788883200000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788883200000,
+   "score": 59,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.0891212400050685,
+    "sl": 0.08763687368746043,
+    "tp1": 0.09165,
+    "tp2": 0.09359051999999998,
+    "rewardR": 2.128350584672909
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788897600000": {
+   "id": "S1:DOGEUSDT:1788897600000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788897600000,
+   "score": 68,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.09008,
+    "sl": 0.0876454541383561,
+    "tp1": null,
+    "tp2": 0.09359051999999998,
+    "rewardR": 1.5142527189177413
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788912000000": {
+   "id": "S1:DOGEUSDT:1788912000000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788912000000,
+   "score": 57,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.08923457851658553,
+    "sl": 0.08764881455704496,
+    "tp1": 0.09165,
+    "tp2": 0.09359051999999998,
+    "rewardR": 2.1089109980704217
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "SKIPPED",
+   "note": "position-open",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T19:16:35.150Z"
+  },
+  "S1:DOGEUSDT:1788926400000": {
+   "id": "S1:DOGEUSDT:1788926400000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788926400000,
+   "score": 69,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.09008,
+    "sl": 0.08765482780297032,
+    "tp1": null,
+    "tp2": 0.09359051999999998,
+    "rewardR": 0.863538870069556
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  },
+  "S1:DOGEUSDT:1788940800000": {
+   "id": "S1:DOGEUSDT:1788940800000",
+   "sleeve": "S1",
+   "symbol": "DOGEUSDT",
+   "dir": "LONG",
+   "signalTime": 1788940800000,
+   "score": 56,
+   "plan": {
+    "entryMode": "limit",
+    "anchor": 0.09008,
+    "sl": 0.0876601972456153,
+    "tp1": null,
+    "tp2": 0.09359051999999998,
+    "rewardR": 0.8827600382688542
+   },
+   "regime": {
+    "vol": "NORMAL",
+    "trend": "BULL"
+   },
+   "status": "REJECTED",
+   "note": "reward-below-floor",
+   "trade": null,
+   "firstSeenAt": "2026-09-13T18:46:22.252Z",
+   "updatedAt": "2026-09-13T18:46:22.252Z"
+  }
+ },
+ "events": [
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S2:SOLUSDT:1789041600000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S2:BNBUSDT:1788984000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788480000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788523200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788537600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BTCUSDT:1788552000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1788480000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1788523200000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1788537600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789185600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789200000000",
+   "from": null,
+   "to": "OPEN"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789214400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789228800000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789243200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789257600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ETHUSDT:1789272000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788480000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788710400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788724800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788739200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788753600000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788768000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:SOLUSDT:1788782400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788480000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788494400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788523200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788537600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788552000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788566400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788667200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788681600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788696000000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788710400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788724800000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788739200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788753600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788768000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788840000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788854400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788868800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1788883200000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1789214400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:BNBUSDT:1789228800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:XRPUSDT:1788480000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:XRPUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:XRPUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788494400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788652800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788681600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788696000000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788710400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788724800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788739200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788753600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788768000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788796800000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788811200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788825600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788840000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788854400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788868800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788883200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788897600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788926400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:ADAUSDT:1788940800000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788494400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788508800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788523200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788652800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788667200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788681600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788696000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788710400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788782400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788796800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788811200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788825600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788840000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788854400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788868800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788883200000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788897600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:LINKUSDT:1788926400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788480000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788667200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788681600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788696000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788710400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788739200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788753600000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788768000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788811200000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788825600000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788840000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788854400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788868800000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788883200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788897600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788912000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788926400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788940800000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:AVAXUSDT:1788955200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788480000000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788494400000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788508800000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788523200000",
+   "from": null,
+   "to": "EXPIRED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788624000000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788638400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788652800000",
+   "from": null,
+   "to": "CLOSED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788667200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788681600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788696000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788710400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788724800000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788739200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788753600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788768000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788782400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788796800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788811200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788825600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788840000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788854400000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788868800000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788883200000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788897600000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788912000000",
+   "from": null,
+   "to": "SKIPPED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788926400000",
+   "from": null,
+   "to": "REJECTED"
+  },
+  {
+   "at": "2026-09-13T18:46:22.252Z",
+   "id": "S1:DOGEUSDT:1788940800000",
+   "from": null,
+   "to": "REJECTED"
+  }
+ ],
+ "drift": []
+}

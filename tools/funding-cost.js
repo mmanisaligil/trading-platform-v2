@@ -26,7 +26,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_ROOT } from './lib/binance.js';
+import { readFunding, fundingForTrade as chargeFunding } from './lib/funding.js';
 import { summarize } from './harness/simulator.js';
 
 const arg = (name, fallback = null) => {
@@ -46,31 +46,11 @@ if (!trades.length) { console.error(`no trades with entry/exit times in ${path.b
 // ── Load funding rows once per symbol present in the file ──────────
 const fundingBySymbol = {};
 const symbols = [...new Set(trades.map(t => t.symbol))];
-for (const sym of symbols) {
-  const f = path.join(DATA_ROOT, 'perp', `${sym}_funding.json`);
-  fundingBySymbol[sym] = fs.existsSync(f)
-    ? JSON.parse(fs.readFileSync(f, 'utf8')).sort((a, b) => a.fundingTime - b.fundingTime)
-    : null;
-}
+for (const sym of symbols) fundingBySymbol[sym] = readFunding(sym);
 
 // ── Charge funding over each hold ──────────────────────────────────
-// Settlements strictly after entry and up to/at exit: a position entered at
-// entryTime pays every 8h settlement it is still open through.
-function fundingForTrade(t) {
-  const rows = fundingBySymbol[t.symbol];
-  if (!rows) return null;
-  const risk = Math.abs(t.entry - t.sl);
-  if (!(risk > 0)) return { fundingR: 0, sumF: 0, settlements: 0 };
-  let sumF = 0, n = 0;
-  for (const r of rows) {
-    if (r.fundingTime <= t.entryTime) continue;
-    if (r.fundingTime > t.exitTime) break;
-    sumF += r.fundingRate; n++;
-  }
-  const sideSign = t.dir === 'LONG' ? 1 : -1;
-  const fundingR = -sideSign * sumF * (t.entry / risk);
-  return { fundingR: +fundingR.toFixed(4), sumF: +sumF.toFixed(6), settlements: n };
-}
+// Settlements strictly after entry and up to/at exit — see tools/lib/funding.js.
+const fundingForTrade = (t) => chargeFunding(t, fundingBySymbol[t.symbol]);
 
 let missing = 0, totalFundingR = 0, totalSettl = 0, nLong = 0, nShort = 0, longDrag = 0, shortDrag = 0;
 const adjusted = trades.map(t => {

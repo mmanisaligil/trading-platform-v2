@@ -27,7 +27,8 @@
     "s8": "node tools/run-s8.js",
     "s9": "node tools/run-s9.js",
     "s10": "node tools/run-s10.js",
-    "fetch-funding": "node tools/fetch-funding.js"
+    "fetch-funding": "node tools/fetch-funding.js",
+    "paper": "node tools/paper-run.js"
   },
   "devDependencies": {
     "vite": "^5.4.0"

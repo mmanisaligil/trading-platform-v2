@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { summarize } from './harness/simulator.js';
+import { PAPER_RULE, classifyWindow } from './paper/ledger.js';
 
 const arg = (name, fallback = null) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -28,15 +29,10 @@ const dirFilter = arg('dir', null);
 const months = parseInt(arg('months', '6'), 10);
 
 // ── Pre-committed reference & decision rule (fixed before live data) ──
-// Reference E[R] is the full-sample veto-only expectancy; the KILL floor is 0
-// (the edge must not be negative over the window) and the WATCH floor is half
-// the reference (a soft edge is tolerated, an inverted one is not). Minimum n
-// guards against declaring anything on a handful of trades.
-const RULE = Object.freeze({
-  minTrades: 20,                 // below this: INSUFFICIENT, keep paper-trading
-  killBelowR: 0.0,               // window E[R] < 0 over a full window ⇒ KILL
-  watchBelowFrac: 0.5,           // < 50% of reference ⇒ WATCH (soft, not dead)
-});
+// Reference E[R] is the full-sample veto-only expectancy. The rule itself
+// (KILL < 0, WATCH < 0.5× reference, n ≥ 20) lives in tools/paper/ledger.js,
+// shared with the forward book (tools/paper-run.js) so there is one copy.
+const RULE = PAPER_RULE;
 
 const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 let trades = (j.trades ?? []).filter(t => Number.isFinite(t.openTime));
@@ -58,20 +54,13 @@ console.log(`rule: KILL if window E[R] < ${RULE.killBelowR} · WATCH if < ${RULE
 console.log(`── TRAILING WINDOW ──────────────────────────────────────────`);
 console.log(`n ${win.n} · E[R] ${win.expectancyR} · CI [${win.ci95?.lo}, ${win.ci95?.hi}] · WR ${win.winRate}% · totalR ${win.totalR}`);
 
-let verdict, note;
-if (win.n < RULE.minTrades) {
-  verdict = '◌ INSUFFICIENT';
-  note = `only ${win.n} trades in the window — keep paper-trading, decide nothing yet.`;
-} else if (win.expectancyR < RULE.killBelowR) {
-  verdict = '✗ KILL';
-  note = `window expectancy is negative — the edge is not present live; stop the paper allocation.`;
-} else if (win.expectancyR < RULE.watchBelowFrac * reference) {
-  verdict = '~ WATCH';
-  note = `positive but below half the reference (${(RULE.watchBelowFrac * reference).toFixed(3)}) — soft phase, keep on paper, do not size up.`;
-} else {
-  verdict = '✓ GO';
-  note = `window expectancy is at/above the reference band — the edge is showing live as backtested.`;
-}
+const VERDICTS = {
+  INSUFFICIENT: ['◌ INSUFFICIENT', `only ${win.n} trades in the window — keep paper-trading, decide nothing yet.`],
+  KILL:         ['✗ KILL', `window expectancy is negative — the edge is not present live; stop the paper allocation.`],
+  WATCH:        ['~ WATCH', `positive but below half the reference (${(RULE.watchBelowFrac * reference).toFixed(3)}) — soft phase, keep on paper, do not size up.`],
+  GO:           ['✓ GO', `window expectancy is at/above the reference band — the edge is showing live as backtested.`],
+};
+const [verdict, note] = VERDICTS[classifyWindow(win, reference, RULE)];
 console.log(`\n→ ${verdict}: ${note}`);
 console.log(`  (This is the monitoring half of the protocol. GO is permission to keep the`);
 console.log(`   paper book running at reference size, never to skip to live — see the doc.)\n`);
