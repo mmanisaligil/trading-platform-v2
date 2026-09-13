@@ -1,0 +1,82 @@
+/* ══════════════════════════════════════════════════════════════════
+   STRATEGY SELECTOR v0.9 — DESIGN TOKENS
+   Aesthetic carried over from the v0.7/v0.8 panel: Military-Grade Cyber
+   Terminal · Deep Space Ops Console. Orbitron (titles) / Rajdhani (UI) /
+   Share Tech Mono (data).
+
+   ONE token vocabulary for every stylesheet. v0.8's predictive.css used
+   --mono/--head/--border1, which panel.css never declared — 37 broken
+   references (audit C-05). New sheets use only the names below.
+   ══════════════════════════════════════════════════════════════════ */
+:root {
+  color-scheme: dark;
+
+  --bg0:       #020508;
+  --bg1:       #060c12;
+  --bg2:       #0a1520;
+  --bg3:       #0e1e2e;
+  --bg4:       #132536;
+  --border:    #1a3050;
+  --border2:   #243d58;
+
+  --text1:     #d0e8ff;
+  --text2:     #7aa8cc;
+  --text3:     #3a6080;
+  --text4:     #1e3a52;
+
+  --green:     #00f5a0;
+  --green2:    #00c97a;
+  --red:       #ff2d55;
+  --red2:      #cc2244;
+  --yellow:    #ffd060;
+  --cyan:      #00d4ff;
+  --cyan2:     #0099cc;
+  --orange:    #ff8c00;
+  --purple:    #9966ff;
+  --watch:     #ff9900;
+
+  --accent:    #00d4ff;
+  --accent2:   #00f5a0;
+
+  /* v0.9 — research status of a scenario (src/scenarios/registry.js) */
+  --st-paper:   var(--cyan);
+  --st-parked:  var(--text3);
+  --st-retired: var(--red2);
+
+  --font-title: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
+  --font-ui:    'Rajdhani', system-ui, sans-serif;
+  --font-data:  'Share Tech Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --nav-h: 48px;
+  --radius: 4px;
+  --radius2: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; width: 100%;
+  background: var(--bg0);
+  color: var(--text1);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+button { font: inherit; }
+
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+@keyframes landingReveal {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes gradientShift {
+  0%,100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }

@@ -30,23 +30,15 @@ export const MARKETS = {
   spot: { host: 'api.binance.com',  klinePath: '/api/v3/klines',  maxLimit: 1000 },
 };
 
-export const INTERVAL_MS = {
-  '1m': 60_000, '3m': 180_000, '5m': 300_000, '15m': 900_000, '30m': 1_800_000,
-  '1h': 3_600_000, '2h': 7_200_000, '4h': 14_400_000, '6h': 21_600_000,
-  '8h': 28_800_000, '12h': 43_200_000, '1d': 86_400_000, '3d': 259_200_000,
-  '1w': 604_800_000,
-};
+// The interval table lives in src/config/intervals.js (browser-safe, shared
+// with the panel); re-exported here for the node consumers.
+import { INTERVAL_MS, intervalMs } from '../../src/config/intervals.js';
+export { INTERVAL_MS, intervalMs };
 
 export const DATA_ROOT = process.env.VIVIENNE_DATA_DIR
   || path.resolve(process.cwd(), 'data');
 
 const K_OPEN = 0, K_CLOSE_TIME = 6;
-
-export function intervalMs(interval) {
-  const ms = INTERVAL_MS[interval];
-  if (!ms) throw new Error(`[binance] unknown interval "${interval}"`);
-  return ms;
-}
 
 function marketCfg(market) {
   const m = MARKETS[market];
