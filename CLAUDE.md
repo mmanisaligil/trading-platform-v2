@@ -112,8 +112,11 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
   - TradeRecon (the scenario scanner: `src/ui/recon/` for pips and the per-bar scan
     cache, `src/adapters/queue.js` for request pacing)
   - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
+  - Predictive Engine (the S2 compression watch plus live order flow:
+    `src/ui/predictive/`; it shares TradeRecon's scan cache through
+    `src/ui/scan-service.js`)
 
-  Predictive and Macro are placeholders whose plans are in `src/ui/modules.js`.
+  Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
 - **Live streams:** Binance market data is on `/market`, the book ticker on `/public`
   (see `src/adapters/binance.js`). A stream counts as live only once data arrives, and
   every screen falls back to REST while it doesn't.

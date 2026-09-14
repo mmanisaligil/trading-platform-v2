@@ -12,7 +12,7 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 ## Current state (keep this block accurate)
 
 - **Branch: `feat/paper-book-and-panel`** (off `master` at `a5720aa`; no remote). It's
-  ahead of master by six commits. Fast-forward master when the user says so.
+  ahead of master by eight commits. Fast-forward master when the user says so.
 
   | Commit | Content |
   |---|---|
@@ -22,12 +22,15 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
   | `f038717` | `feat(ui)`: TradeRecon |
   | `77744b1` | `chore(paper)`: ledger runs through the 16:00 bar |
   | `0e892aa` | `docs` |
+  | `d9f29a2` | `feat(ui)`: Watchdog plus the stream-routing fix |
+  | `cdfbe86` | `docs` |
 
-  **UNCOMMITTED:** Watchdog (phase 4) and the stream-routing fix —
-  `src/ui/screens/watchdog.js`, `src/ui/watchdog/`, `src/ui/styles/watchdog.css`,
-  `src/ui/universe.js`, `src/adapters/binance.js`, `test/watchdog.test.js`,
-  `test/stream.test.js`, the `main.js`/`modules.js`/`traderecon.js`/`recon.css` wiring, and
-  these docs.
+  **UNCOMMITTED:** the Predictive Engine (phase 5) — `src/ui/screens/predictive.js`,
+  `src/ui/predictive/`, `src/ui/styles/predictive.css`, `src/ui/scan-service.js`, the
+  `src/adapters/binance.js` additions (`openCombined`, `openOrderFlowStream`,
+  `fetchDepth`, `fetchAggTrades`), the scanner's compression field, `test/predictive.test.js`,
+  and the `main.js`/`modules.js`/`traderecon.js` wiring. Also these docs and the ledger
+  run through the 2026-09-14 12:00 bar.
 - **Phase: FORWARD PAPER TEST.** Backtesting is finished. **No real capital, and no
   live orders.** The plumbing doesn't even have an order path.
 - **Research verdict (settled):** after walk-forward, honest costs and multiple-testing
@@ -113,9 +116,29 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
   - It rescans on each bar close, has PREV/NEXT with `[` and `]`, and shares the
     universe cache with TradeRecon (`src/ui/universe.js`).
   - The logic lives in `src/ui/watchdog/board.js` (pure, tested).
-- **Binance stream routing (measured 2026-09-13):** market data (the mini ticker, the
-  all-market array, mark price, klines) arrives only under `wss://fstream.binance.com/market/…`,
-  and the book ticker only under `/public/…`.
+- **Frontend phase 5: the Predictive Engine is done** (`#/predictive`). It's rebuilt as
+  the **S2 compression watch**, a watch list and never a signal.
+  - **The list:** pairs in a squeeze (Bollinger inside Keltner) or released this bar,
+    sorted by squeeze length. Columns: squeeze bars, the momentum *lean* (not a
+    direction), range depth against S2's V4 floor, distance to each edge in ATR,
+    today's volume against the V2 threshold, and the S2 pip.
+  - **The detail panel:** what S2 will test on release (V2, V3 and V4 read from
+    `S2_PARAMS`), a ladder of the V3 zones and S2's conditional stop and target (from
+    `s2-geometry`), and no R claimed.
+  - **Live order flow**, labelled unvalidated:
+    - CVD bucketed by wall-clock minute (fixes audit M-03), flagged "covers Xs" until
+      each window has real data behind it
+    - order-book imbalance from depth10 *snapshots* (fixes M-02)
+    - liquidations by side
+    - REST sampling when the stream isn't delivering
+  - It shares TradeRecon's bar-keyed scan cache (`src/ui/scan-service.js`), so a pair
+    scanned on either screen is free on the other.
+  - The pure logic lives in `src/ui/predictive/compression.js` and `orderflow.js`, both
+    tested.
+- **Binance stream routing (measured 2026-09-13 and 14):** market data (the mini ticker,
+  the all-market array, mark price, klines, aggTrade, forceOrder) arrives only under
+  `wss://fstream.binance.com/market/…`. The book ticker and partial depth (depth10)
+  arrive only under `/public/…`.
   - The legacy `/ws/!miniTicker@arr`, which TradeRecon used, accepts the connection and
     then sends nothing. The legacy `/stream` sends only book tickers.
   - Fixes: `openStream` now calls a feed "live" only once data arrives, and marks a
@@ -124,7 +147,8 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
     `test/stream.test.js`.
   - One early in-browser probe failed on every route, but that didn't reproduce: the
     preview connects fine on the new routes.
-- **First forward reading (2026-09-13, day 9 of 180, as of the 12:00 UTC bar):**
+- **Latest forward reading (the 2026-09-14 12:00 UTC bar, day 10 of 180; the trades are
+  unchanged since day 9, plus one more S1 signal skipped because a position is open):**
   - S2: 1 closed (−1.13R).
   - S1: 9 closed at E −0.78 net (1 win, 8 losses, all BULL-tagged), plus 1 open (ETH).
   - Both sleeves are **COLLECTING**. Before 180 days and 20 closed trades, the numbers
@@ -141,17 +165,15 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 3. **First real decision point: 2027-03-03** (180 days after start), and only if a sleeve
    has 20 or more closed trades by then. Until then, review `paper/REPORT.md` monthly for
    drift, funding gaps and replay errors, not for verdicts.
-4. **Frontend phase 5: Predictive Engine, rebuilt as the S2 compression watch.**
-   - Scope the universe the same way as TradeRecon. Per pair, read S2's precondition
-     from `d.squeeze` (on, bars, fired, momentumDir) and list pairs that are compressed
-     but haven't released, by squeeze length.
-   - For each, show which S2 vetoes would stand if it released now (V2 participation,
-     V3 extension, V4 range depth). The label says "watch list, never a signal".
-   - Add a live order-flow panel: time-bucketed CVD from aggTrade, OBI from a
-     `@depth10` snapshot (not the diff stream — audit M-02/M-03), and forceOrder
-     liquidations. Use the measured routes (`/market` for market streams, `/public` for
-     book and depth). Display only.
-   - Then phase 6, Macro (optional).
+4. **Frontend phase 6: Macro (optional — ask the user first).**
+   - The v0.8 `macro-server.js` covers FRED (DXY proxy, 10Y, the curve, Fed funds),
+     metals.dev (gold and silver), alternative.me (Fear & Greed) and CoinGecko (BTC
+     dominance).
+   - If ported: fix its TTL bugs (M-05, M-06), bind it to 127.0.0.1 (M-12), and read the
+     API keys from `.env`. Show it as context only, because no scenario reads it.
+   - Consider skipping it: it adds keys and a server process for an input nothing uses.
+5. **Housekeeping:** schedule `npm run paper` after each 4h close (needs the user's
+   go-ahead), and fast-forward `master` to the feature branch when the user says so.
 5. **Diagnostic to watch:** S1's forward signals are mostly EXPIRED, REJECTED or SKIPPED
    (limit entry plus one position per symbol). Before reading anything into its fill
    rate, compare it with the WF-S1 backtest's own rate.
@@ -173,6 +195,30 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 ---
 
 ## Log
+
+### 2026-09-14 — commit Watchdog + frontend phase 5: the Predictive Engine
+- **Committed** Watchdog, the stream fix and the docs (`d9f29a2`, `cdfbe86`; the user
+  asked). The routine `npm run paper` recorded the 2026-09-14 12:00 bar: no new trades
+  and no drift.
+- **Built the Predictive Engine as the S2 compression watch:**
+  - pure `compressionView(d)`, attached to every scan record
+  - pure `createFlowBook`
+  - a shared scan service
+  - `openOrderFlowStream` on the measured routes (a Node probe placed aggTrade and
+    forceOrder on `/market`, depth10 on `/public`)
+  - `openSymbolStream` refactored onto the shared `openCombined` helper
+- **Caught in review:** CVD 1m, 5m and 15m all showed the same value because the feed
+  was only about 10 s old. The flow book now reports how far back its data reaches, and
+  the screen flags any window that isn't full yet.
+- **Verified:**
+  - 162/162 tests plus the coverage assertion
+  - a clean `vite build`
+  - in the preview: 6 of 9 book pairs compressed on the 12:00 4h bar (BTC 8 bars, lean
+    up, V4 5.28 ATR ✓); order flow LIVE with CVD, OBI and liquidations; TradeRecon
+    reused 9 of 9 from the shared cache; Watchdog still LIVE after the refactor
+  - the only console line was Chrome's "Ping received after close" when a Watchdog
+    socket was torn down on navigation, which is harmless
+- **Next:** Macro (optional, ask first), then housekeeping.
 
 ### 2026-09-13 (night) — commit TradeRecon + frontend phase 4: Watchdog; stream-routing fix
 - **Committed** TradeRecon, the ledger runs and the docs as three commits (the user
