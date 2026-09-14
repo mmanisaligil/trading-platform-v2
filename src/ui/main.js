@@ -11,6 +11,7 @@ import './styles/tokens.css';
 import './styles/shell.css';
 import './styles/paper.css';
 import './styles/recon.css';
+import './styles/watchdog.css';
 
 import { moduleById } from './modules.js';
 import { mountNav } from './nav.js';
@@ -18,9 +19,10 @@ import { startPolling } from './app-state.js';
 import { mountLanding } from './screens/landing.js';
 import { mountPaperBook } from './screens/paper-book.js';
 import { mountTradeRecon } from './screens/traderecon.js';
+import { mountWatchdog } from './screens/watchdog.js';
 import { mountPlaceholder } from './screens/placeholder.js';
 
-const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon };
+const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog };
 
 const app = document.getElementById('app');
 const navEl = document.createElement('nav');
@@ -33,8 +35,9 @@ const nav = mountNav(navEl, { go });
 startPolling();
 
 let teardown = null;
+// #/<module>/<param>/<param> — e.g. #/watchdog/BTCUSDT/4h
 function route() {
-  const id = location.hash.replace(/^#\/?/, '').split('/')[0] || null;
+  const [id = null, ...params] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const module = id ? moduleById(id) : null;
   teardown?.();
   screenEl.replaceChildren();
@@ -45,7 +48,7 @@ function route() {
   }
   nav.setActive(module.id);
   const mount = SCREENS[module.id] ?? mountPlaceholder;
-  teardown = mount(screenEl, { go, module });
+  teardown = mount(screenEl, { go, module, params });
 }
 
 window.addEventListener('hashchange', route);

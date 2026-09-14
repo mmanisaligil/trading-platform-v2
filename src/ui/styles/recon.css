@@ -65,6 +65,9 @@ td.stale    { color: var(--text3); }
 .act-scan { color: var(--cyan); background: rgba(0,212,255,0.08); border-color: var(--cyan2); }
 .act-scan:hover { background: rgba(0,212,255,0.18); }
 .act-scan:disabled { color: var(--text4); background: none; border-color: var(--border); cursor: not-allowed; }
+.act-detail { color: var(--purple); background: rgba(153,102,255,0.08); border-color: rgba(153,102,255,0.5); margin-left: 4px; }
+.act-detail:hover { background: rgba(153,102,255,0.18); }
+td.acts { white-space: nowrap; }
 
 /* Scenario board (expanded row) */
 .recon-table tr.detail > td { background: var(--bg1); padding: 10px 12px !important; white-space: normal; cursor: default; }

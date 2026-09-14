@@ -13,7 +13,8 @@
 import { html, render } from '../lib/html.js';
 import { px, utc, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
-import { fetchUniverse, openMiniTickerStream, usedWeight, WEIGHT_LIMIT_1M } from '../../adapters/binance.js';
+import { openMiniTickerStream, fetchTickers24h, usedWeight, WEIGHT_LIMIT_1M } from '../../adapters/binance.js';
+import { getUniverse } from '../universe.js';
 import { createQueue, CancelledError } from '../../adapters/queue.js';
 import { createScanner, lastClosedOpen } from '../recon/scanner.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT, pipTitle } from '../recon/pips.js';
@@ -170,7 +171,7 @@ export function mountTradeRecon(root) {
     if (!banner.hidden) banner.textContent = `UNTESTED TIMEFRAME · ${st.tf.toUpperCase()} — the paper book and all forward evidence are 4h on the nine majors. Pips here are research, not signals.`;
     const dot = $('[data-wsdot]');
     dot.className = `ws-dot ${st.ws === 'live' ? 'live' : st.ws === 'error' || st.ws === 'stale' ? 'error' : st.ws === 'off' ? '' : 'connecting'}`;
-    $('[data-wslabel]').textContent = `WS ${st.ws.toUpperCase()}`;
+    $('[data-wslabel]').textContent = `WS ${st.ws.toUpperCase()}${st.ws !== 'live' && universe.length ? ' · REST 30s' : ''}`;
   }
 
   function renderChips() {
@@ -246,7 +247,7 @@ export function mountTradeRecon(root) {
         <td class="sig-td">${signalCell(u, rec)}</td>
         <td class="dim">${rec ? `${rec.regime.vol} · ${rec.regime.trend}` : '—'}</td>
         <td class="${busy ? 'scanning' : isFresh ? '' : 'stale'}">${busy ? 'SCANNING…' : rec ? `${utc(rec.barOpen).slice(5)}${isFresh ? '' : ' · OLD'}` : '—'}</td>
-        <td><button class="act-btn act-scan" data-rescan="${u.symbol}" title="Rescan now (skips if this bar is already cached)" ${busy ? 'disabled' : ''}>⟳</button></td>
+        <td class="acts"><button class="act-btn act-scan" data-rescan="${u.symbol}" title="Rescan now (skips if this bar is already cached)" ${busy ? 'disabled' : ''}>⟳</button><button class="act-btn act-detail" data-wd="${u.symbol}" title="Open ${u.symbol} in Watchdog">◉</button></td>
       </tr>`;
     return open && rec ? [row, detailRow(u, rec)] : row;
   }
@@ -276,7 +277,16 @@ export function mountTradeRecon(root) {
 
   // Live prices patch cells in place — a full re-render every second would
   // fight hover and scrolling on a 500-row table.
-  let pricesDirty = false;
+  let pricesDirty = false, lastPoll = 0, warnedWs = false;
+  function applyTickers(ts) {
+    for (const t of ts) {
+      const u = bySym.get(t.symbol);
+      if (!u) continue;
+      u.price = t.price; u.quoteVol = t.quoteVol;
+      u.chgPct = t.open ? ((t.price - t.open) / t.open) * 100 : u.chgPct;
+    }
+    pricesDirty = true;
+  }
   function patchPrices() {
     if (!pricesDirty) return;
     pricesDirty = false;
@@ -292,24 +302,21 @@ export function mountTradeRecon(root) {
   }
 
   // ── actions ─────────────────────────────────────────────────────
-  async function loadUniverse() {
+  async function loadUniverse(force = false) {
     log('Loading the USDT-M perpetual universe…');
     try {
-      universe = await fetchUniverse();
+      universe = await getUniverse({ force });
       bySym.clear();
       for (const u of universe) bySym.set(u.symbol, u);
       log(`Universe: ${universe.length} trading perpetuals`, 'log-ok');
       if (!closeWs) closeWs = openMiniTickerStream({
-        onTickers: (ts) => {
-          for (const t of ts) {
-            const u = bySym.get(t.symbol);
-            if (!u) continue;
-            u.price = t.price; u.quoteVol = t.quoteVol;
-            u.chgPct = t.open ? ((t.price - t.open) / t.open) * 100 : u.chgPct;
-          }
-          pricesDirty = true;
+        onTickers: applyTickers,
+        onStatus: (s) => {
+          st.ws = s;
+          renderToolbar();
+          if ((s === 'stale' || s === 'error') && !warnedWs) { warnedWs = true; log('Price stream not delivering — prices fall back to REST polling every 30s', 'log-warn'); }
+          if (s === 'live' && warnedWs) { warnedWs = false; log('Price stream live', 'log-ok'); }
         },
-        onStatus: (s) => { st.ws = s; renderToolbar(); if (s === 'reconnecting' || s === 'stale') log(`Price stream ${s}`, 'log-warn'); },
       });
       renderSoon();
       return true;
@@ -361,7 +368,8 @@ export function mountTradeRecon(root) {
   root.addEventListener('click', (ev) => {
     const t = ev.target.closest('button, th[data-sort], tr[data-sym]');
     if (!t) return;
-    if (t.dataset.act === 'universe') loadUniverse();
+    if (t.dataset.act === 'universe') loadUniverse(true);
+    else if (t.dataset.wd) location.hash = `#/watchdog/${t.dataset.wd}/${st.tf}`;
     else if (t.dataset.act === 'scan') { if (st.run) return; scanList(visibleRows().map(u => u.symbol), 'Scope scan'); }
     else if (t.dataset.act === 'batch') {
       if (st.run) return;
@@ -391,6 +399,11 @@ export function mountTradeRecon(root) {
 
   // Once a second: live-price patch, chip refresh, and the auto-rescan trigger.
   const tick = setInterval(() => {
+    // REST price fallback while the stream is not delivering (weight 40 / 30s).
+    if (universe.length && st.ws !== 'live' && Date.now() - lastPoll > 30_000) {
+      lastPoll = Date.now();
+      fetchTickers24h().then(applyTickers).catch(e => log(`Price poll failed: ${e.message}`, 'log-warn'));
+    }
     patchPrices();
     renderChips();
     const lc = lastClosedOpen(st.tf);

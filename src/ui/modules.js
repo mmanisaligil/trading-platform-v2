@@ -20,9 +20,9 @@ export const MODULES = [
     ],
   },
   {
-    id: 'watchdog', icon: '◉', name: 'WATCHDOG', color: 'var(--purple)', ready: false, phase: 4,
+    id: 'watchdog', icon: '◉', name: 'WATCHDOG', color: 'var(--purple)', ready: true, phase: 4,
     desc: 'Scenario deep view · every veto passed or failed · the backtest’s own geometry · regime',
-    tag: 'PHASE 4',
+    tag: 'LIVE · READ-ONLY',
     plan: [
       'Live ticker, candle strip and structural map, from Binance only (no mixed exchanges).',
       'Scenario board: each scenario’s vetoes with pass or fail, instead of a conviction scorecard.',

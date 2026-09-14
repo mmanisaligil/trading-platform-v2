@@ -17,6 +17,14 @@ import { intervalMs } from '../config/intervals.js';
 
 export const FAPI = 'https://fapi.binance.com';
 export const FSTREAM = 'wss://fstream.binance.com';
+// Stream routing, measured 2026-09-13 from node (tools: a probe of each path,
+// counting event types over 8s): market-data streams — 24h mini tickers, the
+// all-market ticker array, mark price, klines — are delivered ONLY under
+// /market; book tickers ONLY under /public (or the legacy root). The legacy
+// /ws/!miniTicker@arr still accepts the connection and then sends nothing,
+// which is why liveness is judged on data, not on the handshake (openStream).
+export const FSTREAM_MARKET = `${FSTREAM}/market`;
+export const FSTREAM_PUBLIC = `${FSTREAM}/public`;
 export const WEIGHT_LIMIT_1M = 2400;          // USDT-M request-weight budget per minute
 const K_CLOSE_TIME = 6;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -86,23 +94,30 @@ export async function fetchUniverse() {
 }
 
 /**
- * openMiniTickerStream({ onTickers, onStatus }) → close()
- * All-market 24h mini tickers, ~1/s. Reconnects with back-off and treats a
- * silent socket as dead after 15s — v0.8's sockets did neither and kept
- * rendering frozen prices (audit M-04).
+ * openStream(url, { onMessage, onStatus, staleMs }) → close()
+ * A reconnecting WebSocket: exponential back-off on close, and a silent
+ * socket is treated as dead after `staleMs` — v0.8's sockets did neither and
+ * kept rendering frozen prices (audit M-04). Messages arrive JSON-parsed.
+ *
+ * Status is honest about DATA, not the handshake: 'connecting' → 'waiting'
+ * (open, nothing received yet) → 'live' (first message) → 'stale' /
+ * 'reconnecting' / 'error'. A socket that opens and never delivers is stale
+ * after `staleMs` like any other silent socket; it is never reported live.
  */
-export function openMiniTickerStream({ onTickers, onStatus = () => {} }) {
-  let ws = null, closed = false, retry = 0, lastMsg = 0;
+export function openStream(url, { onMessage, onStatus = () => {}, staleMs = 15_000, WebSocketImpl = globalThis.WebSocket }) {
+  let ws = null, closed = false, retry = 0, lastMsg = 0, openedAt = 0, receiving = false;
   const connect = () => {
     if (closed) return;
+    lastMsg = 0; openedAt = 0; receiving = false;
     onStatus('connecting');
-    ws = new WebSocket(`${FSTREAM}/ws/!miniTicker@arr`);
-    ws.onopen = () => { retry = 0; onStatus('live'); };
+    ws = new WebSocketImpl(url);
+    ws.onopen = () => { openedAt = Date.now(); onStatus('waiting'); };
     ws.onmessage = (ev) => {
       lastMsg = Date.now();
-      let arr;
-      try { arr = JSON.parse(ev.data); } catch { return; }
-      if (Array.isArray(arr)) onTickers(arr.map(t => ({ symbol: t.s, price: +t.c, open: +t.o, quoteVol: +t.q })));
+      if (!receiving) { receiving = true; retry = 0; onStatus('live'); }
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      onMessage(msg);
     };
     ws.onerror = () => onStatus('error');
     ws.onclose = () => {
@@ -111,11 +126,86 @@ export function openMiniTickerStream({ onTickers, onStatus = () => {} }) {
       setTimeout(connect, Math.min(30_000, 1000 * 2 ** retry++));
     };
   };
-  const watchdog = setInterval(() => {
-    if (ws?.readyState === WebSocket.OPEN && lastMsg && Date.now() - lastMsg > 15_000) { onStatus('stale'); ws.close(); }
-  }, 5000);
+  const check = setInterval(() => {
+    const since = lastMsg || openedAt;               // silent since the last message, or since open
+    if (ws?.readyState === 1 && since && Date.now() - since > staleMs) { onStatus('stale'); ws.close(); }
+  }, Math.min(5000, Math.max(10, staleMs / 3)));
   connect();
-  return () => { closed = true; clearInterval(watchdog); ws?.close(); };
+  return () => { closed = true; clearInterval(check); ws?.close(); };
+}
+
+/** All-market 24h mini tickers, ~1/s → onTickers([{ symbol, price, open, quoteVol }]). */
+export function openMiniTickerStream({ onTickers, onStatus }) {
+  return openStream(`${FSTREAM_MARKET}/ws/!miniTicker@arr`, {
+    onStatus,
+    onMessage: (arr) => { if (Array.isArray(arr)) onTickers(arr.map(t => ({ symbol: t.s, price: +t.c, open: +t.o, quoteVol: +t.q }))); },
+  });
+}
+
+/**
+ * openSymbolStream(symbol, tf, handlers) → close()
+ * One pair's live feed: 24h mini ticker, mark/index/funding (1s) and the
+ * FORMING kline of `tf` on the /market route; best bid/ask on /public. The
+ * forming kline is display only — the engine only ever evaluates closed bars.
+ * Status is combined: 'live' only while BOTH sockets deliver, so the caller's
+ * REST fallback also covers a dead book feed.
+ *   onTicker({ last, open, high, low, quoteVol }) · onBook({ bid, ask })
+ *   onMark({ mark, index, funding, nextFundingAt }) · onKline({ bar, closed })
+ */
+export function openSymbolStream(symbol, tf, { onTicker, onBook, onMark, onKline, onStatus = () => {} }) {
+  const s = symbol.toLowerCase();
+  const state = { market: 'connecting', book: 'connecting' };
+  let last = null;
+  const RANK = ['error', 'stale', 'reconnecting', 'connecting', 'waiting', 'live'];
+  const emit = () => {
+    // Worst of the two, so 'live' means everything on screen is live.
+    const combined = RANK[Math.min(RANK.indexOf(state.market), RANK.indexOf(state.book))];
+    if (combined !== last) { last = combined; onStatus(combined); }
+  };
+  const closeMarket = openStream(`${FSTREAM_MARKET}/stream?streams=${s}@miniTicker/${s}@markPrice@1s/${s}@kline_${tf}`, {
+    onStatus: (st) => { state.market = st; emit(); },
+    onMessage: (msg) => {
+      const d = msg?.data;
+      if (!d) return;
+      if (d.e === '24hrMiniTicker') onTicker?.({ last: +d.c, open: +d.o, high: +d.h, low: +d.l, quoteVol: +d.q });
+      else if (d.e === 'markPriceUpdate') onMark?.({ mark: +d.p, index: +d.i, funding: +d.r, nextFundingAt: d.T });
+      else if (d.e === 'kline') {
+        const k = d.k;
+        onKline?.({ bar: [k.t, k.o, k.h, k.l, k.c, k.v, k.T, k.q, k.n, k.V, k.Q, '0'], closed: !!k.x });
+      }
+    },
+  });
+  const closeBook = openStream(`${FSTREAM_PUBLIC}/stream?streams=${s}@bookTicker`, {
+    onStatus: (st) => { state.book = st; emit(); },
+    onMessage: (msg) => { const d = msg?.data; if (d?.e === 'bookTicker') onBook?.({ bid: +d.b, ask: +d.a }); },
+  });
+  return () => { closeMarket(); closeBook(); };
+}
+
+/** The current (usually still forming) kline of `interval` — display only, never fed to the engine. */
+export async function fetchFormingKline(symbol, interval) {
+  const rows = await getJSON('/fapi/v1/klines', { symbol, interval, limit: 1 });
+  return rows[0] ?? null;
+}
+
+/** Every symbol's 24h ticker (weight 40) — the price fallback when the stream is not delivering. */
+export async function fetchTickers24h() {
+  const rows = await getJSON('/fapi/v1/ticker/24hr');
+  return rows.map(t => ({ symbol: t.symbol, price: +t.lastPrice, open: +t.openPrice, quoteVol: +t.quoteVolume }));
+}
+
+/** One pair's REST snapshot, so the ticker renders before the stream's first message. */
+export async function fetchSymbolSnapshot(symbol) {
+  const [t, p, b] = await Promise.all([
+    getJSON('/fapi/v1/ticker/24hr', { symbol }),
+    getJSON('/fapi/v1/premiumIndex', { symbol }),
+    getJSON('/fapi/v1/ticker/bookTicker', { symbol }),
+  ]);
+  return {
+    last: +t.lastPrice, open: +t.openPrice, high: +t.highPrice, low: +t.lowPrice, quoteVol: +t.quoteVolume,
+    mark: +p.markPrice, index: +p.indexPrice, funding: +p.lastFundingRate, nextFundingAt: p.nextFundingTime,
+    bid: +b.bidPrice, ask: +b.askPrice,
+  };
 }
 
 /** Server clock + round-trip, for the connection status dot. */
