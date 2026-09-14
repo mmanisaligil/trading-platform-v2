@@ -17,10 +17,12 @@ import { intervalMs } from '../config/intervals.js';
 
 export const FAPI = 'https://fapi.binance.com';
 export const FSTREAM = 'wss://fstream.binance.com';
-// Stream routing, measured 2026-09-13 from node (tools: a probe of each path,
-// counting event types over 8s): market-data streams — 24h mini tickers, the
-// all-market ticker array, mark price, klines — are delivered ONLY under
-// /market; book tickers ONLY under /public (or the legacy root). The legacy
+// Stream routing, measured 2026-09-13/14 from node (a probe of each path,
+// counting event types): market-data streams — 24h mini tickers, the
+// all-market ticker array, mark price, klines, aggTrade, forceOrder (the
+// all-market array confirmed; per-symbol routed with its category) — are
+// delivered ONLY under /market; book tickers and partial depth (depth10)
+// ONLY under /public (book tickers also on the legacy root). The legacy
 // /ws/!miniTicker@arr still accepts the connection and then sends nothing,
 // which is why liveness is judged on data, not on the handshake (openStream).
 export const FSTREAM_MARKET = `${FSTREAM}/market`;
@@ -104,7 +106,7 @@ export async function fetchUniverse() {
  * 'reconnecting' / 'error'. A socket that opens and never delivers is stale
  * after `staleMs` like any other silent socket; it is never reported live.
  */
-export function openStream(url, { onMessage, onStatus = () => {}, staleMs = 15_000, WebSocketImpl = globalThis.WebSocket }) {
+export function openStream(url, { onMessage, onStatus = () => {}, staleMs = 15_000, WebSocketImpl = globalThis.WebSocket } = {}) {
   let ws = null, closed = false, retry = 0, lastMsg = 0, openedAt = 0, receiving = false;
   const connect = () => {
     if (closed) return;
@@ -152,34 +154,92 @@ export function openMiniTickerStream({ onTickers, onStatus }) {
  *   onTicker({ last, open, high, low, quoteVol }) · onBook({ bid, ask })
  *   onMark({ mark, index, funding, nextFundingAt }) · onKline({ bar, closed })
  */
-export function openSymbolStream(symbol, tf, { onTicker, onBook, onMark, onKline, onStatus = () => {} }) {
+export function openSymbolStream(symbol, tf, { onTicker, onBook, onMark, onKline, onStatus }) {
   const s = symbol.toLowerCase();
-  const state = { market: 'connecting', book: 'connecting' };
-  let last = null;
-  const RANK = ['error', 'stale', 'reconnecting', 'connecting', 'waiting', 'live'];
-  const emit = () => {
-    // Worst of the two, so 'live' means everything on screen is live.
-    const combined = RANK[Math.min(RANK.indexOf(state.market), RANK.indexOf(state.book))];
-    if (combined !== last) { last = combined; onStatus(combined); }
-  };
-  const closeMarket = openStream(`${FSTREAM_MARKET}/stream?streams=${s}@miniTicker/${s}@markPrice@1s/${s}@kline_${tf}`, {
-    onStatus: (st) => { state.market = st; emit(); },
-    onMessage: (msg) => {
-      const d = msg?.data;
-      if (!d) return;
-      if (d.e === '24hrMiniTicker') onTicker?.({ last: +d.c, open: +d.o, high: +d.h, low: +d.l, quoteVol: +d.q });
-      else if (d.e === 'markPriceUpdate') onMark?.({ mark: +d.p, index: +d.i, funding: +d.r, nextFundingAt: d.T });
-      else if (d.e === 'kline') {
-        const k = d.k;
-        onKline?.({ bar: [k.t, k.o, k.h, k.l, k.c, k.v, k.T, k.q, k.n, k.V, k.Q, '0'], closed: !!k.x });
-      }
+  return openCombined([
+    {
+      url: `${FSTREAM_MARKET}/stream?streams=${s}@miniTicker/${s}@markPrice@1s/${s}@kline_${tf}`,
+      onMessage: (msg) => {
+        const d = msg?.data;
+        if (!d) return;
+        if (d.e === '24hrMiniTicker') onTicker?.({ last: +d.c, open: +d.o, high: +d.h, low: +d.l, quoteVol: +d.q });
+        else if (d.e === 'markPriceUpdate') onMark?.({ mark: +d.p, index: +d.i, funding: +d.r, nextFundingAt: d.T });
+        else if (d.e === 'kline') {
+          const k = d.k;
+          onKline?.({ bar: [k.t, k.o, k.h, k.l, k.c, k.v, k.T, k.q, k.n, k.V, k.Q, '0'], closed: !!k.x });
+        }
+      },
     },
-  });
-  const closeBook = openStream(`${FSTREAM_PUBLIC}/stream?streams=${s}@bookTicker`, {
-    onStatus: (st) => { state.book = st; emit(); },
-    onMessage: (msg) => { const d = msg?.data; if (d?.e === 'bookTicker') onBook?.({ bid: +d.b, ask: +d.a }); },
-  });
-  return () => { closeMarket(); closeBook(); };
+    {
+      url: `${FSTREAM_PUBLIC}/stream?streams=${s}@bookTicker`,
+      onMessage: (msg) => { const d = msg?.data; if (d?.e === 'bookTicker') onBook?.({ bid: +d.b, ask: +d.a }); },
+    },
+  ], onStatus);
+}
+
+/**
+ * openOrderFlowStream(symbol, handlers) → close()
+ * Live microstructure for the Predictive Engine (display only): aggregate
+ * trades and liquidations on /market, the top-10 book snapshot on /public.
+ *   onTrade({ id, price, qty, buyerIsMaker, time }) · onDepth({ bids, asks, time })
+ *   onLiquidation({ side, price, qty, time })  side SELL = a long was liquidated
+ * The trade socket gets a long stale window: a quiet alt can go a minute
+ * without a print, and that is not a dead feed.
+ */
+export function openOrderFlowStream(symbol, { onTrade, onDepth, onLiquidation, onStatus }) {
+  const s = symbol.toLowerCase();
+  return openCombined([
+    {
+      url: `${FSTREAM_MARKET}/stream?streams=${s}@aggTrade/${s}@forceOrder`,
+      staleMs: 60_000,
+      onMessage: (msg) => {
+        const d = msg?.data;
+        if (!d) return;
+        if (d.e === 'aggTrade') onTrade?.({ id: d.a, price: +d.p, qty: +d.q, buyerIsMaker: !!d.m, time: d.T });
+        else if (d.e === 'forceOrder') {
+          const o = d.o;
+          onLiquidation?.({ side: o.S, price: +(o.ap || o.p), qty: +(o.z || o.q), time: o.T });
+        }
+      },
+    },
+    {
+      url: `${FSTREAM_PUBLIC}/stream?streams=${s}@depth10@500ms`,
+      onMessage: (msg) => { const d = msg?.data; if (d?.e === 'depthUpdate') onDepth?.({ bids: d.b, asks: d.a, time: d.T ?? d.E }); },
+    },
+  ], onStatus);
+}
+
+/**
+ * openCombined(specs, onStatus) → close()
+ * Several openStream sockets reported as ONE status — the worst of them, so
+ * 'live' means every feed on screen is delivering.
+ */
+function openCombined(specs, onStatus = () => {}) {
+  const RANK = ['error', 'stale', 'reconnecting', 'connecting', 'waiting', 'live'];
+  const states = specs.map(() => 'connecting');
+  let last = null;
+  const emit = () => {
+    const worst = RANK[Math.min(...states.map(s => RANK.indexOf(s)))];
+    if (worst !== last) { last = worst; onStatus(worst); }
+  };
+  const closers = specs.map((sp, i) => openStream(sp.url, {
+    onMessage: sp.onMessage,
+    staleMs: sp.staleMs,
+    onStatus: (s) => { states[i] = s; emit(); },
+  }));
+  return () => closers.forEach(close => close());
+}
+
+/** Top-of-book snapshot (weight 2) — the depth fallback when the stream is not delivering. */
+export async function fetchDepth(symbol, limit = 10) {
+  const r = await getJSON('/fapi/v1/depth', { symbol, limit });
+  return { bids: r.bids, asks: r.asks, time: r.T ?? r.E ?? Date.now() };
+}
+
+/** The most recent aggregate trades (weight 20) — a SAMPLE, used only as the CVD fallback. */
+export async function fetchAggTrades(symbol, limit = 500) {
+  const rows = await getJSON('/fapi/v1/aggTrades', { symbol, limit });
+  return rows.map(t => ({ id: t.a, price: +t.p, qty: +t.q, buyerIsMaker: !!t.m, time: t.T }));
 }
 
 /** The current (usually still forming) kline of `interval` — display only, never fed to the engine. */

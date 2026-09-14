@@ -14,6 +14,7 @@ import { intervalMs } from '../../config/intervals.js';
 import { SCENARIOS } from '../../scenarios/registry.js';
 import { regimeAt } from '../../../tools/harness/regime-layer.js';
 import { classifyPip } from './pips.js';
+import { compressionView } from '../predictive/compression.js';
 
 /** Open time of the newest bar on the tf grid that has fully closed by `now`. */
 export function lastClosedOpen(tf, now = Date.now()) {
@@ -53,6 +54,8 @@ export function createScanner({ queue }) {
       // stack the paper book tags trades with (tools/harness/regime-layer.js).
       regime: { vol: state.regime, trend: regimeAt(klines, klines.length - 1).trend },
       pips: SCENARIOS.map((entry, i) => classifyPip(results[i], entry)),
+      // S2's precondition on this bar — the Predictive Engine's watch list.
+      compression: compressionView(state.d),
     };
     cache.set(key, rec);
     return { rec, cached: false };

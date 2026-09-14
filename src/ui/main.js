@@ -12,6 +12,7 @@ import './styles/shell.css';
 import './styles/paper.css';
 import './styles/recon.css';
 import './styles/watchdog.css';
+import './styles/predictive.css';
 
 import { moduleById } from './modules.js';
 import { mountNav } from './nav.js';
@@ -20,9 +21,10 @@ import { mountLanding } from './screens/landing.js';
 import { mountPaperBook } from './screens/paper-book.js';
 import { mountTradeRecon } from './screens/traderecon.js';
 import { mountWatchdog } from './screens/watchdog.js';
+import { mountPredictive } from './screens/predictive.js';
 import { mountPlaceholder } from './screens/placeholder.js';
 
-const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog };
+const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive };
 
 const app = document.getElementById('app');
 const navEl = document.createElement('nav');

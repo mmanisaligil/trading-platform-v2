@@ -32,9 +32,9 @@ export const MODULES = [
     ],
   },
   {
-    id: 'predictive', icon: '◬', name: 'PREDICTIVE ENGINE', color: 'var(--green)', ready: false, phase: 5,
+    id: 'predictive', icon: '◬', name: 'PREDICTIVE ENGINE', color: 'var(--green)', ready: true, phase: 5,
     desc: 'Compression before release (S2’s precondition) · live microstructure, display only',
-    tag: 'PHASE 5',
+    tag: 'LIVE · WATCH LIST',
     plan: [
       'Pairs in compression that have not released yet: S2’s precondition, the one idea from the old engine that survived.',
       'Live order flow (CVD, order-book imbalance, liquidations) with the v0.8 socket bugs fixed (M-02/M-03/M-04).',

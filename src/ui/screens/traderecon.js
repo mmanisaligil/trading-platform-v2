@@ -15,8 +15,9 @@ import { px, utc, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openMiniTickerStream, fetchTickers24h, usedWeight, WEIGHT_LIMIT_1M } from '../../adapters/binance.js';
 import { getUniverse } from '../universe.js';
-import { createQueue, CancelledError } from '../../adapters/queue.js';
-import { createScanner, lastClosedOpen } from '../recon/scanner.js';
+import { CancelledError } from '../../adapters/queue.js';
+import { lastClosedOpen } from '../recon/scanner.js';
+import { scanQueue, scanner as sharedScanner } from '../scan-service.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT, pipTitle } from '../recon/pips.js';
 import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
 
@@ -50,8 +51,8 @@ export function mountTradeRecon(root) {
 
   let universe = [];
   const bySym = new Map();
-  const queue = createQueue({ concurrency: 3, minGapMs: 150, weightCeiling: 1800, usedWeight });
-  const scanner = createScanner({ queue });
+  const queue = scanQueue;                 // shared with the Predictive Engine (src/ui/scan-service.js)
+  const scanner = sharedScanner;
   const inflight = new Set();
   let runToken = 0, closeWs = null, lastSeenClose = lastClosedOpen(st.tf);
 
