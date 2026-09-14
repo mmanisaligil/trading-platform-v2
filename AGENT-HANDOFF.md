@@ -12,18 +12,22 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 ## Current state (keep this block accurate)
 
 - **Branch: `feat/paper-book-and-panel`** (off `master` at `a5720aa`; no remote). It's
-  ahead of master by three commits. Fast-forward master when the user says so.
+  ahead of master by six commits. Fast-forward master when the user says so.
 
   | Commit | Content |
   |---|---|
   | `93b3402` | `feat(paper)`: the paper book |
   | `f56b3ff` | `feat(ui)`: panel phases 1 and 2 |
   | `ce31fc0` | `docs`: the reset |
+  | `f038717` | `feat(ui)`: TradeRecon |
+  | `77744b1` | `chore(paper)`: ledger runs through the 16:00 bar |
+  | `0e892aa` | `docs` |
 
-  **UNCOMMITTED:** TradeRecon (phase 3) — `src/ui/screens/traderecon.js`, `src/ui/recon/`,
-  `src/ui/styles/recon.css`, `src/adapters/queue.js`, the `src/adapters/binance.js`
-  additions, `test/recon.test.js`, the `main.js`/`modules.js` wiring. Also the doc updates
-  and the newer `paper/ledger.json` and `REPORT.md` runs.
+  **UNCOMMITTED:** Watchdog (phase 4) and the stream-routing fix —
+  `src/ui/screens/watchdog.js`, `src/ui/watchdog/`, `src/ui/styles/watchdog.css`,
+  `src/ui/universe.js`, `src/adapters/binance.js`, `test/watchdog.test.js`,
+  `test/stream.test.js`, the `main.js`/`modules.js`/`traderecon.js`/`recon.css` wiring, and
+  these docs.
 - **Phase: FORWARD PAPER TEST.** Backtesting is finished. **No real capital, and no
   live orders.** The plumbing doesn't even have an order path.
 - **Research verdict (settled):** after walk-forward, honest costs and multiple-testing
@@ -87,6 +91,39 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
     matching the ledger id `${code}:${symbol}:${barOpen}`.
   - There's no score column. Pip logic lives in `src/ui/recon/pips.js` and is tested in
     `test/recon.test.js`.
+- **Frontend phase 4: Watchdog is done** (`#/watchdog/<SYMBOL>/<tf>`; the ◉ button on
+  each TradeRecon row opens it).
+  - Left column:
+    - **A** live ticker: last price, bid/ask, mark, index, spread, funding plus a
+      countdown.
+    - **B** the last 8 closed candles, plus the forming one (display only).
+    - **C** market state: volatility regime, 50/200 trend, the HTF stack, ADX, RSI,
+      ATR, squeeze, BoS, CHoCH, zone, CVD.
+  - Right column:
+    - **D** the scenario board: every declared veto marked ✓ passed or ✕ fired
+      (`not-reached` when the direction never resolved), the geometry, and score
+      telemetry collapsed.
+    - **E** a structural map: S/R, the focus scenario's target, stop and limit, EMAs,
+      POC and VWAP.
+    - **F** levels from the scenario's own `sN-geometry`.
+  - **The verdict** is one of: PAPER SIGNAL (4h and on the book only), SIGNAL SHAPE ON
+    UNTESTED GROUND, research-only, or NO PAPER SIGNAL. It comes with each paper
+    scenario's reason, the ledger status of this bar's signal, the pair's open paper
+    positions, and the backtest regime lens as context.
+  - It rescans on each bar close, has PREV/NEXT with `[` and `]`, and shares the
+    universe cache with TradeRecon (`src/ui/universe.js`).
+  - The logic lives in `src/ui/watchdog/board.js` (pure, tested).
+- **Binance stream routing (measured 2026-09-13):** market data (the mini ticker, the
+  all-market array, mark price, klines) arrives only under `wss://fstream.binance.com/market/…`,
+  and the book ticker only under `/public/…`.
+  - The legacy `/ws/!miniTicker@arr`, which TradeRecon used, accepts the connection and
+    then sends nothing. The legacy `/stream` sends only book tickers.
+  - Fixes: `openStream` now calls a feed "live" only once data arrives, and marks a
+    silent-but-open socket stale. Both screens fall back to REST polling (Watchdog 10 s,
+    TradeRecon 30 s) while a stream isn't delivering. There's a test in
+    `test/stream.test.js`.
+  - One early in-browser probe failed on every route, but that didn't reproduce: the
+    preview connects fine on the new routes.
 - **First forward reading (2026-09-13, day 9 of 180, as of the 12:00 UTC bar):**
   - S2: 1 closed (−1.13R).
   - S1: 9 closed at E −0.78 net (1 win, 8 losses, all BULL-tagged), plus 1 open (ETH).
@@ -104,20 +141,17 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 3. **First real decision point: 2027-03-03** (180 days after start), and only if a sleeve
    has 20 or more closed trades by then. Until then, review `paper/REPORT.md` monthly for
    drift, funding gaps and replay errors, not for verdicts.
-4. **Frontend phase 4: Watchdog (scenario deep view).**
-   - Route `#/watchdog/<SYMBOL>`. A TradeRecon row gets a "→ WATCHDOG" action.
-   - Reuse `createScanner` and `analyzeBar` for the state, and the one analysis per bar.
-   - Panels:
-     - live ticker and candle strip, from Binance only
-     - a structural map from `d` (S/R levels, EMAs)
-     - the full veto board: every declared veto as pass or fail, from `scenario.vetoes`
-       minus the fired ones
-     - levels from `sN-geometry`
-     - a regime banner (volatility plus trend) and an HTF status line
-     - score tiers as collapsed telemetry
-     - a link to the ledger entry
-   - Then phase 5 (Predictive, as the S2 compression watch) and phase 6 (Macro,
-     optional).
+4. **Frontend phase 5: Predictive Engine, rebuilt as the S2 compression watch.**
+   - Scope the universe the same way as TradeRecon. Per pair, read S2's precondition
+     from `d.squeeze` (on, bars, fired, momentumDir) and list pairs that are compressed
+     but haven't released, by squeeze length.
+   - For each, show which S2 vetoes would stand if it released now (V2 participation,
+     V3 extension, V4 range depth). The label says "watch list, never a signal".
+   - Add a live order-flow panel: time-bucketed CVD from aggTrade, OBI from a
+     `@depth10` snapshot (not the diff stream — audit M-02/M-03), and forceOrder
+     liquidations. Use the measured routes (`/market` for market streams, `/public` for
+     book and depth). Display only.
+   - Then phase 6, Macro (optional).
 5. **Diagnostic to watch:** S1's forward signals are mostly EXPIRED, REJECTED or SKIPPED
    (limit entry plus one position per symbol). Before reading anything into its fill
    rate, compare it with the WF-S1 backtest's own rate.
@@ -139,6 +173,30 @@ hardening) is archived verbatim in `docs/archive/AGENT-HANDOFF-2026-08-31_to_202
 ---
 
 ## Log
+
+### 2026-09-13 (night) — commit TradeRecon + frontend phase 4: Watchdog; stream-routing fix
+- **Committed** TradeRecon, the ledger runs and the docs as three commits (the user
+  asked).
+- **Built Watchdog:**
+  - `src/ui/screens/watchdog.js` and its CSS, ported from v0.8.
+  - `src/ui/watchdog/deep-scan.js` (the same seam as TradeRecon, but keeping `d` and
+    the raw results) and `board.js` (pure: the board, focus, verdict, and a paper-reasons
+    list).
+  - `openSymbolStream` and `fetchSymbolSnapshot` in the adapter.
+  - A router with parameters (`#/watchdog/SYM/tf`) and a shared universe cache.
+- **Found and fixed a live-feed defect.** TradeRecon's stream route was silent, but the
+  UI showed LIVE because liveness was judged on the handshake. Node probes mapped
+  Binance's current routing (see Current state). The adapter now uses the `/market` and
+  `/public` routes, judges liveness on data, and both screens fall back to REST.
+- **Verified:**
+  - 156/156 tests (5 board, 2 liveness)
+  - a clean `vite build`
+  - Node end to end: both streams go connecting → waiting → live, and every event type
+    flows
+  - in the preview: the Watchdog BTC and ETH boards are correct (ETH: S1 V4 fired, S6
+    V3 fired), the ledger link shows "S1 LONG OPEN", the forming candle appears,
+    TradeRecon's ◉ button opens Watchdog, and there are no console errors
+- **Next:** phase 5, Predictive (see Next actions).
 
 ### 2026-09-13 (evening) — commits + frontend phase 3: TradeRecon
 - **Committed** the paper book, panel phases 1+2 and the docs reset as three scoped
