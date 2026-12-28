@@ -1,17 +1,29 @@
-# CLAUDE.md — Strategy Selector v0.9
+# CLAUDE.md — Trading Platform (Strategy Selector engine v0.9)
 
 Project instructions for Claude Code working in this repo. Read this first, then
 **`AGENT-HANDOFF.md`** for the live state of the work.
 
-> **Naming:** the project is **Strategy Selector**. **V.I.V.I.E.N.N.E.** is the AI
+> **Naming (user, 2026-12-28):** the project is **Trading Platform**. **Strategy
+> Selector** is the engine inside it, currently v0.9. **V.I.V.I.E.N.N.E.** is the AI
 > analyst entity that performs the calibration and analysis work here — it is a
 > persona, not the codebase. Don't reintroduce "Vivienne" as the project name.
 
+> **Location:** this repo is `C:\MM\trading-platform\strategy-selector`. The older
+> versions (`../legacy/`), the design and audit documents (`../docs/`) and the key files
+> (`../keys/`, never open them) sit beside it, outside git. Nothing uses `C:\M` any more.
+
 ## What this is
 
-**Strategy Selector** is a scenario-based trading panel: signals evaluated over a
-shared pure-compute engine, one `analyze()` market-state object `d` per bar. Node
-ESM (`>=18`), Vite for the panel UI.
+**Trading Platform** is a scenario-based trading panel on the Strategy Selector engine:
+signals evaluated over a shared pure-compute engine, one `analyze()` market-state object
+`d` per bar. Node ESM (`>=18`), Vite for the panel UI.
+
+It has two tracks (two hubs on the landing page):
+- **Crypto**: Binance USDT-M majors. Research finished; forward paper test running. Most
+  of this file is about it.
+- **Stocks**: started 2026-10-11. US equities, with Alpaca SIP for history and Binance
+  TradFi perps as the venue. Intraday only, manual entry, $10 × 3x, 5 slots. Plan and
+  decisions: `docs/STOCKS-PLAN.md`.
 
 Ten scenarios are built (S1–S10). The architecture was designed as score-then-gate;
 the evidence says otherwise — **every tradeable edge is veto + geometry, and the
@@ -35,6 +47,11 @@ src/config/      opts.js (analyze flags), tfc.js (timeframe contract), intervals
 src/live/        evaluate.js — the panel's ONE path into the engine (replay's seam, one bar),
                  htf-forming.js (browser twin of harness/htf-align.js)
 src/adapters/    binance.js — browser, read-only fapi, closed bars only, no order path
+                 (also the US-equity TradFi perps: fetchEquityPerps);
+                 alpaca.js — browser, through the local read-only proxy only
+src/markets/     us-session.js — US session model from Alpaca's calendar (DST, early closes)
+src/stocks/      instruments.js (TradFi perp ↔ US ticker), sizing.js (the $10 × 3x account,
+                 50/50 legs, order ticket), universe.js (research universe us-eq-v1, FROZEN)
 src/ui/          the panel: main.js (hash router), app-state.js, screens/, charts/, styles/
 index.html       Vite entry → npm run dev → http://127.0.0.1:5190
 src/legacy/      scoring.js                   — reference, not the live path
@@ -45,11 +62,15 @@ tools/harness/   replay.js, simulator.js, htf-align.js, run-veto-scenario.js,
                  regime-layer.js, carry.js, xsection.js, positioning.js
 tools/paper/     book.js (frozen paper book + fingerprint), engine.js (forward
                  recompute), ledger.js (merge, drift, decision rule)
-tools/lib/       binance.js (kline cache), funding.js (funding cache + holding cost)
+tools/lib/       binance.js (kline cache), funding.js (funding cache + holding cost),
+                 alpaca.js (SIP bars + calendar + assets cache), env.js (.env loader)
+tools/           equity-universe.js (prints universe candidates), equity-diagnostics.js (P1),
+                 vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
 test/            *.test.js + golden/ (byte-compared baseline)
 docs/            findings, protocol, decisions; docs/archive/ for retired handoff logs
-data/            kline + funding cache (git-ignored, regenerable)
+data/            kline + funding cache, data/equity/ Alpaca cache (git-ignored, regenerable)
+.env             Alpaca keys (git-ignored; template .env.example). Never in the browser.
 results/         backtest output (git-ignored)
 ```
 
@@ -64,6 +85,8 @@ npm run fetch-funding    # rebuild the funding cache
 npm run s1 … s10         # per-scenario backtests (see each tools/run-sN.js header)
 npm run paper            # forward paper book: refresh, recompute, update paper/ledger.json
 npm run dev              # the panel (Vite, 127.0.0.1:5190) — reads paper/ledger.json, never writes it
+npm run equity:universe  # stock track: print the eligible TradFi-perp universe (candidates only)
+npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/equity-diagnostics.json
 ```
 
 ## Hard rules (this project's scar tissue)
@@ -117,6 +140,13 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
     `src/ui/scan-service.js`)
 
   Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
+- **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
+  The stock hub has Stock Recon and the Order Ticket (manual entry; the panel only writes
+  the plan). Stock Watchdog and the Stock Paper Book are placeholders until P2.
+- **Keys:** Alpaca needs keys. They live in `.env` and are added by the Vite server's
+  proxy (`tools/vite-alpaca-proxy.js`), which is GET-only and allowlisted (market data,
+  clock, calendar, assets). Orders, positions and account are refused, and
+  `test/stocks.test.js` pins that. Never read a key in browser code.
 - **Live streams:** Binance market data is on `/market`, the book ticker on `/public`
   (see `src/adapters/binance.js`). A stream counts as live only once data arrives, and
   every screen falls back to REST while it doesn't.

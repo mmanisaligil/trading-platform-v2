@@ -1,10 +1,10 @@
-# AGENTS.md — Strategy Selector v0.9
+# AGENTS.md — Trading Platform (Strategy Selector engine v0.9)
 
 Conventions for any agent (Claude Code or otherwise) working in this repo. This
 complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
-> The project is **Strategy Selector**; **V.I.V.I.E.N.N.E.** is the AI analyst
-> entity doing the work, not the project's name.
+> The project is **Trading Platform**; **Strategy Selector** is its engine (v0.9);
+> **V.I.V.I.E.N.N.E.** is the AI analyst entity doing the work, not the project's name.
 
 ## Start / end of every session
 

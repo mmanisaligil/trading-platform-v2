@@ -1,7 +1,7 @@
 {
   "name": "strategy-selector",
   "version": "0.9.0",
-  "description": "Strategy Selector — a scenario-based trading panel: crypto (forward paper test) and US stocks (research). Analysis performed by the V.I.V.I.E.N.N.E. entity.",
+  "description": "Trading Platform panel and its Strategy Selector engine: crypto (forward paper test) and US stocks (research). Analysis performed by the V.I.V.I.E.N.N.E. entity.",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",

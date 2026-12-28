@@ -17,7 +17,7 @@ export function mountNav(el, { go }) {
 
   render(el, html`
     <div class="nav-left">
-      <button class="nav-home" data-go="">⬡ STRATEGY SELECTOR</button>
+      <button class="nav-home" data-go="">⬡ TRADING PLATFORM</button>
       <span class="nav-sep">·</span>
       <span class="nav-hubs">${HUBS.map(h => html`<button class="nav-hub" data-go="${h.id}" style="--hc:${h.color}">${h.icon} ${h.id === 'crypto' ? 'CRYPTO' : 'STOCKS'}</button>`)}</span>
     </div>

@@ -11,15 +11,19 @@
 
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+// The older versions sit beside this repo, in trading-platform/legacy/.
+const LEGACY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../legacy');
 
 // Cached kline archive lives outside this repo (it is large and regenerable).
 // Override with GOLDEN_DATA_DIR if it moves.
 export const DATA_DIR = process.env.GOLDEN_DATA_DIR
-  || path.resolve('C:/M/Agentic Tools/02 Trading Panels/01 - Engine Backtesting v2/historical-data');
+  || path.join(LEGACY_DIR, '01 - Engine Backtesting v2/historical-data');
 
 // Legacy engine under test during capture.
 export const LEGACY_ENGINE = process.env.GOLDEN_LEGACY_ENGINE
-  || path.resolve('C:/M/Agentic Tools/02 Trading Panels/v0.8/v8.2.0/engine.js');
+  || path.join(LEGACY_DIR, 'v0.8/v8.2.0/engine.js');
 
 // ── ANALYZE OPTION SETS ───────────────────────────────────────────
 // Three profiles, so the conditional/null detector paths are all locked in.

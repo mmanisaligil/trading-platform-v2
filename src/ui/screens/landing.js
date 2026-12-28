@@ -11,7 +11,7 @@ export function mountLanding(root, { go }) {
   render(root, html`
     <canvas class="landing-canvas" aria-hidden="true"></canvas>
     <div class="landing-content">
-      <div class="landing-eyebrow">STRATEGY SELECTOR · ENGINE v${ENGINE_VERSION} · V.I.V.I.E.N.N.E.</div>
+      <div class="landing-eyebrow">TRADING PLATFORM · STRATEGY SELECTOR ENGINE v${ENGINE_VERSION} · V.I.V.I.E.N.N.E.</div>
       <h1 class="landing-title">
         <span class="title-welcome">WELCOME,</span>
         <span class="title-commander">COMMANDER</span>
