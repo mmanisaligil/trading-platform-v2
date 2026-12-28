@@ -24,9 +24,10 @@
 // 1.5R floor would reject the scenario's own nature. MIN_REWARD_R is 1.0:
 // enough that costs and variance are covered, not so much that only the
 // rare range-spanning reversion survives. This is a scenario-design choice,
-// declared, not a fitted threshold. The risk FLOOR (MIN_RISK_ATR) is
-// unchanged — an entry too close to its own stop is dangerous in every
-// scenario, and a fade at a boundary can sit very close to it.
+// declared, not a fitted threshold. The risk FLOOR is not set here: an entry
+// too close to its own stop is dangerous in every scenario, and a fade at a
+// boundary can sit very close to it, so the simulator enforces one floor for
+// all of them (`minRiskAtr` in tools/harness/simulator.js).
 //
 // Every buffer is in ATR, never percent (research doc 7.3).
 // ══════════════════════════════════════════════════════════════════
@@ -42,9 +43,9 @@ export const SL_BUFFER_ATR = 0.25;
 // floor) would refuse the scenario itself.
 export const MIN_REWARD_R = 1.0;
 
-// Same risk floor and same reason as S1/S2: a fill a few basis points from
-// its own invalidation amplifies per-R loss past what costs can survive.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here. A fill a few basis points from its own invalidation
+// amplifies per-R loss past what costs can survive, and the simulator refuses
+// it for every scenario (`minRiskAtr` in tools/harness/simulator.js).
 
 /**
  * s3Geometry(ctx, cfg) → geo | null

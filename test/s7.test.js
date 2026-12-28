@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkEligibility, evaluate, INELIGIBLE, SIGNAL_MODEL } from '../src/scenarios/contract.js';
-import { S7, S7_PARAMS } from '../src/scenarios/s7-exhaustion-reversal.js';
+import { S7 } from '../src/scenarios/s7-exhaustion-reversal.js';
 import { s7Geometry, MIN_REWARD_R } from '../src/scenarios/s7-geometry.js';
 
 // Extended UP: price 120 sits 4 ATR above e21 (100), two bearish divergences,

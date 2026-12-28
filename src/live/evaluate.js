@@ -86,9 +86,3 @@ export function evaluateScenarios(state, entries, { funding = null, oi = null, l
     return { ...r, geo };
   });
 }
-
-/** Convenience: analyze the newest closed bar and evaluate every entry on it. */
-export function evaluateLatest({ klines, htfKlines, tf, entries, providers }) {
-  const state = analyzeBar({ klines, tf, htfKlines });
-  return { state, results: evaluateScenarios(state, entries, providers) };
-}

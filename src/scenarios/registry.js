@@ -44,5 +44,3 @@ export const SCENARIOS = Object.freeze([
   { code: 'S7',  scenario: S7,  geometry: s7Geometry,  status: STATUS.RETIRED, note: 'Exhaustion reversal · proven anti-edge (docs/S7-FINDINGS.md)' },
   { code: 'S10', scenario: S10, geometry: s10Geometry, status: STATUS.PARKED,  note: 'Trend breakout (Donchian) · marginal on 4h (docs/S10-FINDINGS.md)' },
 ].map(Object.freeze));
-
-export const byCode = (code) => SCENARIOS.find(s => s.code === code) ?? null;

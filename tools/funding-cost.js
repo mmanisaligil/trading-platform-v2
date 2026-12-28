@@ -28,11 +28,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readFunding, fundingForTrade as chargeFunding } from './lib/funding.js';
 import { summarize } from './harness/simulator.js';
-
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
+import { arg } from './lib/args.js';
 
 const file = process.argv[2];
 if (!file || !fs.existsSync(file)) { console.error(`usage: node tools/funding-cost.js <results.json> [--dir LONG|SHORT]`); process.exit(1); }

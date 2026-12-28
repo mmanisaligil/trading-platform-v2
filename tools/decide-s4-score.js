@@ -29,11 +29,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { summarize } from './harness/simulator.js';
+import { arg } from './lib/args.js';
+import { gateLiftCI, spearman } from './lib/stats.js';
 
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
 const DEFAULT = 'results/s4_S4R1-maj-1h_BTCUSDT-ETHUSDT-SOLUSDT_1h_2020-01-01.json';
 const file = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : DEFAULT;
 const dir  = (arg('dir', 'BOTH')).toUpperCase();
@@ -45,7 +43,6 @@ let trades = j.trades.filter(t => t.buckets);
 if (dir !== 'BOTH') trades = trades.filter(t => t.dir === dir);
 if (trades.length < 30) { console.error(`only ${trades.length} instrumented trades for dir=${dir} — too few.`); process.exit(1); }
 
-const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const B = (t, id) => t.buckets[id] ?? 0;
 
 const scorings = {
@@ -56,45 +53,8 @@ const scorings = {
   'composite (incumbent)':         (t) => t.score ?? 0,
 };
 
-function spearman(xs, ys) {
-  const rank = (a) => {
-    const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]);
-    const r = new Array(a.length);
-    for (let i = 0; i < idx.length;) {
-      let k = i; while (k + 1 < idx.length && idx[k + 1][0] === idx[i][0]) k++;
-      const avg = (i + k) / 2 + 1;
-      for (let m = i; m <= k; m++) r[idx[m][1]] = avg;
-      i = k + 1;
-    }
-    return r;
-  };
-  const rx = rank(xs), ry = rank(ys);
-  const mx = mean(rx), my = mean(ry);
-  let num = 0, dx = 0, dy = 0;
-  for (let i = 0; i < rx.length; i++) { num += (rx[i]-mx)*(ry[i]-my); dx += (rx[i]-mx)**2; dy += (ry[i]-my)**2; }
-  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
-}
-
-function gateLiftCI(scores, R, keepFrac, iters = 3000, seed = 20260904) {
-  const n = R.length;
-  let x = seed >>> 0;
-  const rand = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-  const diffs = [];
-  const keepN = Math.max(1, Math.round(n * keepFrac));
-  for (let b = 0; b < iters; b++) {
-    const sc = new Array(n), rr = new Array(n);
-    for (let i = 0; i < n; i++) { const k = (rand() * n) | 0; sc[i] = scores[k]; rr[i] = R[k]; }
-    const order = sc.map((v, i) => [v, i]).sort((p, q) => q[0] - p[0]).map(([, i]) => i);
-    const kept = order.slice(0, keepN);
-    diffs.push(mean(kept.map(i => rr[i])) - mean(rr));
-  }
-  diffs.sort((a, b) => a - b);
-  return {
-    lo: +diffs[Math.floor(iters * 0.025)].toFixed(3),
-    hi: +diffs[Math.floor(iters * 0.975)].toFixed(3),
-    mid: +mean(diffs).toFixed(3),
-  };
-}
+// Bootstrap seed for the lift CIs. The published numbers depend on it.
+const BOOT_SEED = 20260904;
 
 const R = trades.map(t => t.R);
 const n = trades.length;
@@ -130,7 +90,7 @@ for (const [name, fn] of Object.entries(scorings)) {
     const kept = keptIdx.map(i => trades[i]);
     const s = summarize(kept);
     const lift = +(s.expectancyR - base.expectancyR).toFixed(3);
-    const liftCI = gateLiftCI(scores, R, frac);
+    const liftCI = gateLiftCI(scores, R, frac, { seed: BOOT_SEED });
     const beats = liftCI.lo > 0;
     const tradeable = s.ci95.lo > 0;
     if (beats) anyBeats = true;

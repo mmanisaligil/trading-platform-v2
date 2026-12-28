@@ -23,9 +23,9 @@ export const SL_BUFFER_ATR = 0.20;
 // tax. R 1.5–2.5 is the doc's profile.
 export const MIN_REWARD_R = 1.5;
 
-// Same risk floor and reason as the rest of the set — a fill on top of the
-// level can leave almost no room to the stop.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here, though a fill on top of the level can leave almost no
+// room to the stop: the simulator refuses it, for every scenario
+// (`minRiskAtr` in tools/harness/simulator.js).
 
 /**
  * s6Geometry(ctx, cfg) → geo | null

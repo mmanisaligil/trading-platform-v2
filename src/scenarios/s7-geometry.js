@@ -23,8 +23,8 @@ export const SL_BUFFER_ATR = 0.30;
 // sub-2R fade of a trend is the trade this floor exists to refuse.
 export const MIN_REWARD_R = 2.0;
 
-// Same risk floor and reason as the rest of the set.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here: the simulator refuses a fill closer to its stop than
+// `minRiskAtr` (tools/harness/simulator.js), the same for every scenario.
 
 /**
  * s7Geometry(ctx, cfg) → geo | null

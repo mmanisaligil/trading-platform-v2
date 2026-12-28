@@ -22,9 +22,9 @@ export const SL_BUFFER_ATR = 0.25;
 // channel too shallow to bother — refused structurally.
 export const MIN_REWARD_R = 1.5;
 
-// Same risk floor and reason as the rest of the set — a break entry can sit
-// very close to the channel edge.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here, though a break entry can sit very close to the channel
+// edge: the simulator refuses such a fill, for every scenario
+// (`minRiskAtr` in tools/harness/simulator.js).
 
 /**
  * s10Geometry(ctx, cfg) → geo | null

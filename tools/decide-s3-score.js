@@ -31,12 +31,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { summarize } from './harness/simulator.js';
+import { arg } from './lib/args.js';
+import { gateLiftCI, spearman } from './lib/stats.js';
 
 // ── args ──────────────────────────────────────────────────────────
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
 const DEFAULT = 'results/s3_S3R4-illiq-1h_RLCUSDT-ZRXUSDT-YFIUSDT-KNCUSDT-QTUMUSDT-KSMUSDT-BANDUSDT-BATUSDT-XTZUSDT_1h_2021-01-01.json';
 const file = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : DEFAULT;
 const dir  = (arg('dir', 'BOTH')).toUpperCase();   // LONG | SHORT | BOTH
@@ -47,8 +45,6 @@ const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 let trades = j.trades.filter(t => t.buckets);
 if (dir !== 'BOTH') trades = trades.filter(t => t.dir === dir);
 if (trades.length < 30) { console.error(`only ${trades.length} instrumented trades for dir=${dir} — too few.`); process.exit(1); }
-
-const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 
 // ── the candidate scorings ────────────────────────────────────────
 // Raw bucket-point sums, so the rho reported is the rho gated. The
@@ -62,54 +58,8 @@ const scorings = {
   'composite (incumbent)':               (t) => t.score ?? 0,
 };
 
-// ── statistics ────────────────────────────────────────────────────
-// Spearman rho — ordering, not linearity, because a gate only cuts a rank.
-function spearman(xs, ys) {
-  const rank = (a) => {
-    const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]);
-    const r = new Array(a.length);
-    for (let i = 0; i < idx.length;) {
-      let k = i; while (k + 1 < idx.length && idx[k + 1][0] === idx[i][0]) k++;
-      const avg = (i + k) / 2 + 1;
-      for (let m = i; m <= k; m++) r[idx[m][1]] = avg;
-      i = k + 1;
-    }
-    return r;
-  };
-  const rx = rank(xs), ry = rank(ys);
-  const mx = mean(rx), my = mean(ry);
-  let num = 0, dx = 0, dy = 0;
-  for (let i = 0; i < rx.length; i++) { num += (rx[i]-mx)*(ry[i]-my); dx += (rx[i]-mx)**2; dy += (ry[i]-my)**2; }
-  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
-}
-
-/**
- * Paired-bootstrap CI on (E[R | kept] − E[R | all]). Identical machinery to
- * decide-s1-score.js: the kept set is a SUBSET of the full population, so the
- * two means are dependent and an unpaired test would overstate the evidence.
- * Resample the full population; recompute the gate on the resampled scores;
- * record kept-mean − all-mean. CI over that difference.
- */
-function gateLiftCI(scores, R, keepFrac, iters = 3000, seed = 20260903) {
-  const n = R.length;
-  let x = seed >>> 0;
-  const rand = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-  const diffs = [];
-  const keepN = Math.max(1, Math.round(n * keepFrac));
-  for (let b = 0; b < iters; b++) {
-    const sc = new Array(n), rr = new Array(n);
-    for (let i = 0; i < n; i++) { const k = (rand() * n) | 0; sc[i] = scores[k]; rr[i] = R[k]; }
-    const order = sc.map((v, i) => [v, i]).sort((p, q) => q[0] - p[0]).map(([, i]) => i); // desc
-    const kept = order.slice(0, keepN);
-    diffs.push(mean(kept.map(i => rr[i])) - mean(rr));
-  }
-  diffs.sort((a, b) => a - b);
-  return {
-    lo: +diffs[Math.floor(iters * 0.025)].toFixed(3),
-    hi: +diffs[Math.floor(iters * 0.975)].toFixed(3),
-    mid: +mean(diffs).toFixed(3),
-  };
-}
+// Bootstrap seed for the lift CIs. The published numbers depend on it.
+const BOOT_SEED = 20260903;
 
 // ── report ────────────────────────────────────────────────────────
 const R = trades.map(t => t.R);
@@ -147,7 +97,7 @@ for (const [name, fn] of Object.entries(scorings)) {
     const kept = keptIdx.map(i => trades[i]);
     const s = summarize(kept);
     const lift = +(s.expectancyR - base.expectancyR).toFixed(3);
-    const liftCI = gateLiftCI(scores, R, frac);
+    const liftCI = gateLiftCI(scores, R, frac, { seed: BOOT_SEED });
     const beats = liftCI.lo > 0;             // (1) ranks: beats the baseline
     const tradeable = s.ci95.lo > 0;         // (2) tradeable: kept set clears zero
     if (beats) anyBeats = true;

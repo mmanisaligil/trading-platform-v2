@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkEligibility, evaluate, INELIGIBLE, SIGNAL_MODEL } from '../src/scenarios/contract.js';
-import { S5, S5_PARAMS } from '../src/scenarios/s5-positioning-unwind.js';
+import { S5 } from '../src/scenarios/s5-positioning-unwind.js';
 import { s5Geometry, MIN_REWARD_R } from '../src/scenarios/s5-geometry.js';
 
 // Crowded LONGS (positive funding) near the top of a 100–112 range, price

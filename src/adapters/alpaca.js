@@ -25,9 +25,6 @@ async function getJSON(path, params = {}) {
 /** fetchCalendar('YYYY-MM-DD', 'YYYY-MM-DD') → Alpaca calendar rows. */
 export const fetchCalendar = (start, end) => getJSON('/api/v2/calendar', { start, end });
 
-/** fetchClock() → { is_open, next_open, next_close, timestamp } */
-export const fetchClock = () => getJSON('/api/v2/clock');
-
 /**
  * fetchSnapshots(tickers) → Map(ticker → { last, lastAt, bid, ask, prevClose, dayAt, dayOpen, dayHigh, dayLow, dayClose, dayVol })
  * `day*` is the most recent daily bar (today once it trades, else the last
@@ -57,10 +54,4 @@ export async function fetchSnapshots(tickers, feed = 'iex') {
     }
   }
   return out;
-}
-
-/** fetchBars(ticker, timeframe, startIso, feed) → [{ t, o, h, l, c, v }] ascending (IEX for live use). */
-export async function fetchBars(ticker, timeframe, start, feed = 'iex') {
-  const j = await getJSON('/data/v2/stocks/bars', { symbols: ticker, timeframe, start, feed, limit: '10000', adjustment: 'split', sort: 'asc' });
-  return (j.bars?.[ticker] ?? []).map(b => ({ t: Date.parse(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v }));
 }

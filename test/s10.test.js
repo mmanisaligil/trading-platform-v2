@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkEligibility, evaluate, INELIGIBLE, SIGNAL_MODEL } from '../src/scenarios/contract.js';
-import { S10, S10_PARAMS } from '../src/scenarios/s10-trend-breakout.js';
+import { S10 } from '../src/scenarios/s10-trend-breakout.js';
 import { s10Geometry, MIN_REWARD_R } from '../src/scenarios/s10-geometry.js';
 
 // A clean bullish breakout: the prior 20-bar channel is 100–110; the current

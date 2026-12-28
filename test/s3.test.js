@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkEligibility, evaluate, INELIGIBLE, SIGNAL_MODEL } from '../src/scenarios/contract.js';
-import { S3, S3_PARAMS } from '../src/scenarios/s3-range-mean-reversion.js';
+import { S3 } from '../src/scenarios/s3-range-mean-reversion.js';
 import { s3Geometry, MIN_REWARD_R } from '../src/scenarios/s3-geometry.js';
 
 // A `d` for a clean LONG fade at the lower boundary of a 100–110 range,

@@ -31,8 +31,8 @@ import { updateFunding } from './lib/funding.js';
 import { loadBars, loadCalendar, B } from './lib/alpaca.js';
 import { normalizeCalendar } from '../src/markets/us-session.js';
 import { UNIVERSE } from '../src/stocks/universe.js';
+import { argRaw as arg } from './lib/args.js';
 
-const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const pick = arg('tickers', null)?.split(',');
 const LIMIT = Number(arg('limit', 60));
 const STEP = 300_000;
