@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { minRiskCheck, minRiskText, entryModeOf, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
 import { classifyPip, pipTitle, PIP, PIP_GLYPH } from '../src/ui/recon/pips.js';
-import { scanResult } from '../src/ui/recon/result.js';
+import { scanResult, watchResult } from '../src/ui/recon/result.js';
 import { buildBoard, focusOf, verdictOf, paperReasons } from '../src/ui/watchdog/board.js';
 import { compressionView } from '../src/ui/predictive/compression.js';
 import { simulateTrade, COST_DEFAULTS } from '../tools/harness/simulator.js';
@@ -155,6 +155,20 @@ test('answer: "no paper signal" is claimed outright only when every pair was rea
   const part = answer({ A: none, B: { failed: 'Failed to fetch' } });
   assert.match(part.detail, /1 of 2 pairs read .* 1 failed: B/);
   assert.equal(part.action, 'retry');
+});
+
+test('answer: a squeeze is counted on this bar only, and is never a signal', () => {
+  const rec = (state, old = false) => ({ pips: [], old, compression: { state } });
+  const watch = (pairs, over = {}) => watchResult({
+    loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bar: '12-28 12:00',
+    recOf: (s) => pairs[s], isFresh: (r) => !r.old, failedOf: () => null, ...over,
+  });
+  const r = watch({ A: rec('compressed'), B: rec('released'), C: rec('none'), D: rec('compressed', true) });
+  assert.equal(r.head, '1 RELEASED · 1 COMPRESSED');
+  assert.deepEqual([r.released, r.compressed], [['B'], ['A']]);
+  assert.notEqual(r.kind, 'signal');
+  assert.equal(watch({ C: rec('none') }).head, 'NOTHING COMPRESSED');
+  assert.equal(watch({ C: rec('none'), D: rec('none', true) }).head, 'NOTHING COMPRESSED SO FAR');
 });
 
 test('answer: nothing read is a fault or an open question, never "none"', () => {
