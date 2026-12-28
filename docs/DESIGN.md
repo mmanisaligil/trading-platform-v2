@@ -30,3 +30,20 @@ name the conflict and let the user decide.
   loaded from another site.
 - **Saved preferences go through `src/ui/lib/prefs.js`** under the existing `ss.*` keys.
 - **Check before deleting a class.** Many are built at run time, such as `pip-${…}`.
+
+## Approved 2026-12-28 (TradeRecon as the pattern for the other screens)
+
+- **The answer comes first.** The question a screen is opened with is answered in words
+  beside its title, with what the answer rests on: which bar, how many pairs, what failed.
+  A negative ("no paper signal") is claimed only when everything it covers was read.
+- **Order follows the task.** What decides comes before context, and market data comes last.
+  Request counters and the legend go to the foot.
+- **Old data stays and says that it is old.** A failure names what failed and offers a retry.
+- **Contrast:** text at least 4.5:1, glyphs and control edges at least 3:1 (`tokens.css`).
+- **Text sizes:** `--fs-label` 11 px is the smallest, `--fs-data` 12 px, `--fs-answer` 16 px.
+- **Controls:** 28 px high in a toolbar, one filled main button, buttons in words, and one
+  filled segment for the timeframe in force.
+- **Keyboard:** every action has a focusable control and a visible focus ring. A repaint
+  gives focus back (`repaint` and `keepFocus` in `src/ui/lib/html.js`).
+- **Width:** nothing is cut off at 1440 px, 1024 px or 200% zoom. A wide table scrolls
+  sideways with its first column fixed.

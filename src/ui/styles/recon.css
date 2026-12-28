@@ -3,24 +3,6 @@
    Table chrome is the shared .data-table; v0.8's cell/act-btn classes kept.
    ══════════════════════════════════════════════════════════════════ */
 
-/* The answer: what the scan says about this bar */
-.recon-header { justify-content: flex-start; gap: 8px 24px; }
-.recon-result { flex: 1 1 480px; min-width: 0; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.rr-head { font-family: var(--font-data); font-size: var(--fs-answer); letter-spacing: 0.04em; color: var(--text1); white-space: nowrap; }
-.rr-body { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.rr-detail, .rr-more { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); }
-.recon-result[data-kind="signal"] .rr-head { color: var(--cyan); }
-.recon-result:is([data-kind="refused"], [data-kind="untested"], [data-kind="stale"]) .rr-head { color: var(--yellow); }
-.recon-result[data-kind="error"] .rr-head { color: var(--red); }
-.rr-setup {
-  font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); background: var(--bg2); cursor: pointer;
-  border: 1px solid var(--border-ctl); border-radius: var(--radius); height: 28px; padding: 0 10px; white-space: nowrap;
-}
-.rr-setup b { color: var(--text1); font-weight: 400; }
-.rr-setup:hover { color: var(--text1); background: var(--bg4); }
-.rr-setup.is-signal { color: var(--text1); border-color: var(--cyan); }
-.rr-setup.is-refused { border-color: var(--yellow); }
-
 /* Shared note bar (Watchdog, Stock Recon) */
 .recon-banner {
   padding: 6px 16px; flex-shrink: 0; font-family: var(--font-data); font-size: 11px; letter-spacing: 0.06em;

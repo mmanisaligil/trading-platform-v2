@@ -135,6 +135,25 @@
 .mh-title { font-family: var(--font-title); font-size: 14px; font-weight: 700; letter-spacing: 0.15em; color: var(--text1); }
 .mh-sub { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); letter-spacing: 0.06em; }
 
+/* The answer line (lib/answer.js): what the screen has to say, beside its title */
+.answer-header { justify-content: flex-start; gap: 8px 24px; }
+.answer { flex: 1 1 480px; min-width: 0; min-height: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.answer-head { font-family: var(--font-data); font-size: var(--fs-answer); letter-spacing: 0.04em; color: var(--text1); }
+.answer-body { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.answer-detail { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); }
+.answer[data-kind="signal"] .answer-head { color: var(--cyan); }
+.answer:is([data-kind="refused"], [data-kind="untested"], [data-kind="stale"]) .answer-head { color: var(--yellow); }
+.answer[data-kind="error"] .answer-head { color: var(--red); }
+.answer .btn-ghost { height: 28px; padding-block: 0; }
+.answer-setup {
+  font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); background: var(--bg2); cursor: pointer;
+  border: 1px solid var(--border-ctl); border-radius: var(--radius); height: 28px; padding: 0 10px; white-space: nowrap;
+}
+.answer-setup b { color: var(--text1); font-weight: 400; }
+.answer-setup:hover { color: var(--text1); background: var(--bg4); }
+.answer-setup.is-signal { color: var(--text1); border-color: var(--cyan); }
+.answer-setup.is-refused { border-color: var(--yellow); }
+
 .ctx-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ctx-chip { display: flex; align-items: center; gap: 5px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px 8px; }
 .cc-lbl { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); letter-spacing: 0.1em; }
@@ -192,11 +211,11 @@
 /* Panels (the Watchdog v2 chrome) */
 .wdv2-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius2); padding: 12px 14px; min-width: 0; }
 .wdv2-ptitle {
-  font-family: var(--font-data); font-size: 9px; letter-spacing: 0.2em; color: var(--text3); text-transform: uppercase;
+  font-family: var(--font-data); font-size: var(--fs-label); letter-spacing: 0.08em; color: var(--text2); text-transform: uppercase;
   margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
-.wdv2-ptitle-right { font-size: 9px; letter-spacing: 0.08em; color: var(--text3); text-align: right; }
-.wdv2-empty { text-align: center; padding: 20px; color: var(--text3); font-family: var(--font-data); font-size: 10px; letter-spacing: 0.1em; }
+.wdv2-ptitle-right { font-size: var(--fs-label); letter-spacing: 0.02em; color: var(--text3); text-align: right; text-transform: none; }
+.wdv2-empty { text-align: center; padding: 20px; color: var(--text3); font-family: var(--font-data); font-size: var(--fs-data); }
 
 /* Data table */
 .table-wrap { overflow: auto; }

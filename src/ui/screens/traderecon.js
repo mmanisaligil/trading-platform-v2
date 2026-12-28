@@ -11,6 +11,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render, repaint, keepFocus } from '../lib/html.js';
+import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
 import { px, utc, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
@@ -64,14 +65,11 @@ export function mountTradeRecon(root) {
 
   root.className = 'screen';
   render(root, html`
-    <div class="module-header recon-header">
+    <div class="module-header answer-header">
       <div class="mh-left" title="Scenario scanner · Binance USDT-M · one closed bar per pair">
         <span class="mh-icon">◈</span><span class="mh-title">TRADERECON</span>
       </div>
-      <div class="recon-result">
-        <span class="rr-head" data-rhead role="status"></span>
-        <span class="rr-body" data-rbody></span>
-      </div>
+      ${answerSlot()}
     </div>
     <div class="module-toolbar">
       <div class="toolbar-filters">
@@ -206,18 +204,16 @@ export function mountTradeRecon(root) {
       loaded: universe.length > 0, loadError, symbols: scopeRows().map(u => u.symbol), recOf, isFresh: scanner.isFresh,
       inBook: (s) => book.has(s), failedOf: failureOf, run: st.run, tf: st.tf, bookTf: BOOK_TF, bar: barText(),
     });
-    $('.recon-result').dataset.kind = res.kind;
-    repaint($('[data-rhead]'), html`${res.head}`);
     // A signal the ledger already settled says so here: SKIPPED means the sleeve held that pair.
     const status = (s) => s.kind === 'signal' ? loggedStatus(s.code, s.symbol, recOf(s.symbol)?.barOpen) : null;
     const word = (s) => ({ refused: 'refused', outside: 'outside the book', untested: 'untested' })[s.kind] ?? status(s)?.toLowerCase();
     const setups = res.setups.slice(0, 6);
-    repaint($('[data-rbody]'), html`
-      ${setups.map(s => html`<button class="rr-setup is-${NOT_TAKEN.includes(status(s)) ? 'settled' : s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word(s) && html` · ${word(s)}`}</button>`)}
-      ${res.setups.length > setups.length && html`<span class="rr-more">and ${res.setups.length - setups.length} more</span>`}
-      <span class="rr-detail">${res.detail}</span>
+    setAnswer(root, { kind: res.kind, head: res.head, body: html`
+      ${setups.map(s => html`<button class="answer-setup is-${NOT_TAKEN.includes(status(s)) ? 'settled' : s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word(s) && html` · ${word(s)}`}</button>`)}
+      ${res.setups.length > setups.length && html`<span class="answer-detail">and ${res.setups.length - setups.length} more</span>`}
+      <span class="answer-detail">${res.detail}</span>
       ${res.action === 'retry' && html`<button class="btn-ghost" data-act="retry" data-k="res:retry">RETRY FAILED</button>`}
-      ${res.action === 'reload' && html`<button class="btn-ghost" data-act="universe" data-k="res:reload">RETRY NOW</button>`}`);
+      ${res.action === 'reload' && html`<button class="btn-ghost" data-act="universe" data-k="res:reload">RETRY NOW</button>`}` });
   }
 
   // How the data gets here: the price feed, the request queue, the rate limit.
@@ -550,7 +546,7 @@ export function mountTradeRecon(root) {
   let heldTimer = 0;
   const release = () => { clearTimeout(heldTimer); if (held) heldTimer = setTimeout(() => { held = false; if (!closed) renderSoon(); }, 0); };
   root.addEventListener('pointerdown', (ev) => {
-    if (!ev.target.closest('[data-head], [data-body], .recon-result')) return;
+    if (!ev.target.closest('[data-head], [data-body], [data-answer]')) return;
     held = true;
     clearTimeout(heldTimer);
     heldTimer = setTimeout(release, 1000);

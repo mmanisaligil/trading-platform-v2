@@ -6,13 +6,15 @@
 //   D scenario board (every veto, passed or fired) · E structural map
 //   F levels from the scenario's OWN geometry (the function the paper book
 //   trades — not v0.8's ATR-multiple ladder) · a verdict that only states what
-//   the research supports.
+//   the research supports: its headline beside the title, its reasons first in
+//   the main column.
 // Binance only (v0.8 mixed Bybit prices with Binance levels — audit H-06).
 // ══════════════════════════════════════════════════════════════════
 
-import { html, render } from '../lib/html.js';
+import { html, render, repaint } from '../lib/html.js';
+import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
-import { px, utc, ago, countdown, msToNextClose, r as fmtR } from '../lib/format.js';
+import { px, utc, utcClock, ago, countdown, msToNextClose, r as fmtR } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { fetchSymbolSnapshot, fetchFormingKline, openSymbolStream } from '../../adapters/binance.js';
 import { getUniverse } from '../universe.js';
@@ -27,7 +29,9 @@ import { intervalMs } from '../../config/intervals.js';
 const TFS = ['15m', '1h', '4h', '1d'];
 const BOOK_TF = '4h';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
+const RETRY_MS = 20_000;                  // a scan that failed is tried again
 const store = createPrefs('ss.watchdog.prefs.v1');
+let resume = null;                        // the control that opened the next pair, so focus survives the change
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 
@@ -36,8 +40,8 @@ const signedPct = (v, d = 2) => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '
 const compact = (v) => !Number.isFinite(v) ? '—' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${(v / 1e3).toFixed(0)}K`;
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? '' : v > 0 ? 'pos' : 'neg');
 const STAGE_TEXT = {
-  [STAGE.NA]: 'timeframe or data not declared by this scenario · not evaluated',
-  [STAGE.NODIR]: 'no direction resolved · vetoes not reached',
+  [STAGE.NA]: 'not evaluated',
+  [STAGE.NODIR]: 'vetoes not reached',
 };
 
 export function mountWatchdog(root, { params = [] }) {
@@ -49,46 +53,50 @@ export function mountWatchdog(root, { params = [] }) {
 
   const live = { last: null, prev: null, open: null, high: null, low: null, quoteVol: null, bid: null, ask: null,
                  mark: null, index: null, funding: null, nextFundingAt: null, forming: null, dirty: false };
-  let scan = null, board = null, scanning = false, attemptedBar = null, attemptedAt = 0, navList = [];
-  let wsState = 'off', warnedWs = false, lastPoll = 0;
+  let scan = null, board = null, scanning = false, attemptedBar = null, attemptedAt = 0, navList = [], known = null;
+  let wsState = 'off', warnedWs = false, lastPoll = 0, lastPriceAt = 0;
+  let scanError = null, unknownPair = false, wrongPair = null;
 
   root.className = 'screen';
   render(root, html`
-    <div class="module-header">
-      <div class="mh-left">
+    <div class="module-header answer-header">
+      <div class="mh-left" title="Scenario deep view · Binance USDT-M only">
         <span class="mh-icon" style="color:var(--purple)">◉</span><span class="mh-title">WATCHDOG</span>
-        <span class="mh-sub">Scenario deep view · Binance USDT-M only · ${symbol} · ${tf.toUpperCase()}</span>
       </div>
-      <div class="mh-right"><div class="ctx-chips" data-chips></div></div>
+      ${answerSlot()}
     </div>
     <div class="module-toolbar">
-      <input class="search-box wd-pair" data-pair list="wd-pairs" value="${symbol}" spellcheck="false" autocomplete="off" title="Type a pair and press Enter"/>
-      <datalist id="wd-pairs" data-pairs></datalist>
-      <div class="tf-selector"><span class="tf-label">TF</span>
-        ${TFS.map(t => html`<button class="tf-btn ${t === tf ? 'active' : ''}" data-tf="${t}" title="${t === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
+      <div class="toolbar-group">
+        <button class="btn-ghost" data-act="prev" aria-disabled="true" title="Previous pair, key [">◀ PREV</button>
+        <input class="search-box wd-pair" data-pair list="wd-pairs" value="${symbol}" aria-label="Pair" spellcheck="false" autocomplete="off" title="Type a pair and press Enter"/>
+        <datalist id="wd-pairs" data-pairs></datalist>
+        <button class="btn-ghost" data-act="next" aria-disabled="true" title="Next pair, key ]">NEXT ▶</button>
       </div>
-      <button class="btn-ghost" data-act="prev" title="Previous pair  [">◀ PREV</button>
-      <button class="btn-primary" data-act="scan">◉ DEEP SCAN</button>
-      <button class="btn-ghost" data-act="next" title="Next pair  ]">NEXT ▶</button>
-      <div class="wd-candle-countdown"><span class="cc-lbl">NEXT ${tf.toUpperCase()} CLOSE</span><span class="wdcc-val" data-cd>—</span></div>
-      <span class="ws-status-chip"><span class="ws-dot" data-wsdot></span><span class="toolbar-note" data-wslabel>WS OFF</span></span>
+      <div class="tf-selector" role="group" aria-label="Timeframe"><span class="tf-label">TF</span>
+        ${TFS.map(t => html`<button class="tf-btn ${t === tf ? 'active' : ''}" data-tf="${t}" aria-pressed="${t === tf}" title="${t === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
+      </div>
+      <button class="btn-primary wd-scan" data-act="scan">SCAN AGAIN</button>
+      <span class="toolbar-note neg" data-pairnote role="status"></span>
+      <span class="toolbar-group toolbar-spacer wd-meters">
+        <span class="toolbar-note">NEXT ${tf.toUpperCase()} CLOSE <b data-cd>—</b></span>
+        <span class="ws-status-chip"><span class="ws-dot" data-wsdot></span><span class="toolbar-note" data-wslabel>PRICES CONNECTING</span></span>
+      </span>
     </div>
-    <div class="recon-banner" data-banner hidden></div>
     <div class="wd-body">
       <div class="wd-col">
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ A · LIVE TICKER · BINANCE</span><span class="wdv2-ptitle-right" data-bidask>BID — · ASK —</span></div><div data-p="ticker"></div></div>
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ B · LAST 8 CANDLES · ${tf.toUpperCase()}</span><span class="wdv2-ptitle-right">closed · forming ▸ is display only</span></div><div data-p="candles"><div class="wdv2-empty">AWAITING SCAN…</div></div></div>
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ C · MARKET STATE</span><span class="wdv2-ptitle-right">context · not a signal</span></div><div data-p="state"><div class="wdv2-empty">AWAITING SCAN…</div></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ LIVE TICKER</span><span class="wdv2-ptitle-right" data-bidask>BID — · ASK —</span></div><div data-p="ticker"></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ LAST 8 CANDLES</span><span class="wdv2-ptitle-right">▸ forming, not evaluated</span></div><div data-p="candles"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ MARKET STATE</span><span class="wdv2-ptitle-right">context · not a signal</span></div><div data-p="state"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
       </div>
-      <div class="wd-col">
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ D · SCENARIO BOARD</span><span class="wdv2-ptitle-right" data-boardsub>—</span></div><div data-p="board"><div class="wdv2-empty">AWAITING SCAN…</div></div></div>
+      <div class="wd-col wd-main">
+        <div class="wdv2-panel wd-verdict-panel" data-verdict><div class="wdv2-ptitle"><span>◈ VERDICT, AND WHY</span></div><div data-p="verdict"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ SCENARIO BOARD</span><span class="wdv2-ptitle-right" data-boardsub>—</span></div><div data-p="board"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
         <div class="wd-row2">
-          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ E · STRUCTURAL MAP</span><span class="wdv2-ptitle-right" data-bos>—</span></div><div data-p="ladder"><div class="wdv2-empty">AWAITING SCAN…</div></div></div>
-          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ F · LEVELS · SCENARIO GEOMETRY</span><span class="wdv2-ptitle-right" data-levelsub>—</span></div><div data-p="levels"><div class="wdv2-empty">AWAITING SCAN…</div></div></div>
+          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ STRUCTURAL MAP</span><span class="wdv2-ptitle-right" data-bos>—</span></div><div data-p="ladder"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
+          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ LEVELS</span><span class="wdv2-ptitle-right" data-levelsub>—</span></div><div data-p="levels"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
         </div>
       </div>
     </div>
-    <div class="wd-verdict-wrap"><div class="wdv2-panel wd-verdict-panel" data-p="verdict"><div class="wd-verdict-header"><span class="wd-verdict-icon">◉</span><span class="wd-verdict-title">WATCHDOG · SCANNING ${symbol}…</span></div></div></div>
     <div class="module-log" data-log></div>`);
 
   const $ = (s) => root.querySelector(s);
@@ -116,7 +124,7 @@ export function mountWatchdog(root, { params = [] }) {
     const dir = Number.isFinite(live.prev) && Number.isFinite(last) && last !== live.prev ? (last > live.prev ? 'up' : 'down') : '';
     const spread = Number.isFinite(live.bid) && Number.isFinite(live.ask) && live.bid > 0 ? ((live.ask - live.bid) / live.bid) * 100 : null;
     const fundIn = Number.isFinite(live.nextFundingAt) ? countdown(live.nextFundingAt - Date.now()) : '—';
-    $('[data-bidask]').textContent = `BID ${px(live.bid)} · ASK ${px(live.ask)}`;
+    $('[data-bidask]').textContent = `bid ${px(live.bid)} · ask ${px(live.ask)}`;
     const item = (l, v, c = '') => html`<div class="wd-tm-item"><div class="wd-tm-lbl">${l}</div><div class="wd-tm-val ${c}">${v}</div></div>`;
     render(panel('ticker'), html`
       <div class="wd-price-big-wrap"><div class="wd-price-big ${dir}">${px(last)}</div>
@@ -145,13 +153,13 @@ export function mountWatchdog(root, { params = [] }) {
       const bull = cl >= o;
       const label = isForming ? '▸' : (tf === '1d' ? utc(c[0]).slice(5, 10) : utc(c[0]).slice(11, 16));
       return html`
-        <div class="wdc-wrap ${isForming ? 'latest' : ''}" title="${utc(c[0])} UTC · O ${px(o)} H ${px(h)} L ${px(l)} C ${px(cl)}${isForming ? ' · forming (not evaluated)' : ''}">
+        <div class="wdc-wrap ${isForming ? 'latest' : ''}" title="${utc(c[0])} UTC · O ${px(o)} H ${px(h)} L ${px(l)} C ${px(cl)} (${signedPct(pctOf(cl, o))})${isForming ? ' · forming (not evaluated)' : ''}">
           <div class="wdc-bar-area">
             <div class="wdc-wick" style="top:${(((hi - h) / range) * H).toFixed(1)}px;height:${(((h - l) / range) * H).toFixed(1)}px"></div>
             <div class="wdc-body ${bull ? 'bull' : 'bear'} ${isForming ? 'forming' : ''}" style="top:${(((hi - Math.max(o, cl)) / range) * H).toFixed(1)}px;height:${Math.max(2, (Math.abs(cl - o) / range) * H).toFixed(1)}px"></div>
           </div>
           <div class="wdc-label">${label}</div>
-          <div class="wdc-price ${bull ? 'pos' : 'neg'}">${signedPct(pctOf(cl, o))}</div>
+          <div class="wdc-price ${bull ? 'pos' : 'neg'}">${signedPct(pctOf(cl, o), 1)}</div>
         </div>`;
     });
     const vols = closed.map(c => +c[7]);
@@ -197,17 +205,18 @@ export function mountWatchdog(root, { params = [] }) {
 
   // ── D · scenario board ───────────────────────────────────────────
   function renderBoard() {
-    $('[data-boardsub]').textContent = `bar ${utc(scan.barOpen)} UTC · scanned ${ago(scan.scannedAt)}`;
+    $('[data-boardsub]').textContent = `bar ${utc(scan.barOpen)} UTC · read at ${utcClock(scan.scannedAt).slice(0, 5)}`;
     render(panel('board'), html`<div class="vb-grid">${board.map(b => html`
       <div class="vb-card st-${b.status} vb-${b.pip.pip}">
         <div class="vb-head">
           <span class="pip pip-${b.pip.pip} st-${b.status}">${PIP_GLYPH[b.pip.pip]}</span><b>${b.code}</b>
-          <span class="vb-name">${b.label}</span><span class="vb-status">${STATUS_TEXT[b.status]}</span>
+          <span class="vb-name">${b.label}</span>
         </div>
+        <div class="vb-status">${STATUS_TEXT[b.status]}</div>
         <div class="vb-sum">${b.pip.summary}</div>
         ${b.stage === STAGE.EVALUATED
           ? html`<ul class="vb-vetoes">${b.vetoes.map(v => html`<li class="vv-${v.state}" title="${v.error ? `veto threw: ${v.error} — fails closed` : ''}"><span class="vv-ico">${v.state === 'fired' ? '✕' : '✓'}</span>${v.id} · ${v.label}</li>`)}</ul>`
-          : html`<div class="vb-stage">${b.stage === STAGE.DIR_OFF ? `${b.dir} resolved · a direction this scenario does not trade` : STAGE_TEXT[b.stage]}</div>`}
+          : STAGE_TEXT[b.stage] && html`<div class="vb-stage">${STAGE_TEXT[b.stage]}</div>`}
         ${b.geo && html`<div class="vb-geo">entry ${px(b.geo.entry)} · stop ${px(b.geo.sl)} · target ${px(b.geo.tp2)} · ${b.geo.tp2R.toFixed(2)}R${b.geo.viable ? '' : ' · below floor'}${b.pip.pip === PIP.LOWRISK ? ' · below minimum risk' : ''}</div>`}
         ${b.tiers && html`<details class="vb-tele"><summary>score telemetry · not a gate</summary>
           <div>score ${b.score} · T1 ${b.tiers.t1.toFixed(2)} · T2 ${b.tiers.t2.toFixed(2)} · T3 ${b.tiers.t3.toFixed(2)}</div>
@@ -222,7 +231,7 @@ export function mountWatchdog(root, { params = [] }) {
     const price = d.price;
     const rows = [];
     const pctFrom = (p) => signedPct(pctOf(p, price));
-    const dots = (n) => html`<span class="wdl-dots">${[1, 2, 3].map(i => html`<span class="wdl-dot ${i <= n ? 'on' : ''}"></span>`)}</span>`;
+    const dots = (n) => html`<span class="wdl-dots" title="Strength ${Math.min(n, 3)} of 3">${[1, 2, 3].map(i => html`<span class="wdl-dot ${i <= n ? 'on' : ''}"></span>`)}</span>`;
     for (const s of (d.sr?.res ?? []).slice(0, 3)) rows.push({ cls: 'wdl-res', label: 'RESISTANCE', price: s.price, meta: pctFrom(s.price), extra: dots(s.strength) });
     for (const s of (d.sr?.sup ?? []).slice(0, 3)) rows.push({ cls: 'wdl-sup', label: 'SUPPORT', price: s.price, meta: pctFrom(s.price), extra: dots(s.strength) });
     if (focus?.geo) {
@@ -250,7 +259,7 @@ export function mountWatchdog(root, { params = [] }) {
     render(panel('ladder'), html`
       ${banner}
       <div class="wd-price-ladder">${out.map(r => r.current
-        ? html`<div class="wdl-item wdl-current"><span class="wdl-label">CLOSE</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">evaluated bar · live ${px(live.last)}</span></div>`
+        ? html`<div class="wdl-item wdl-current"><span class="wdl-label">CLOSE</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">of the evaluated bar</span></div>`
         : html`<div class="wdl-item ${r.cls}"><span class="wdl-label">${r.label}</span><span class="wdl-price">${px(r.price)}</span><span class="wdl-meta">${r.meta}</span>${r.extra}</div>`)}</div>
       <div class="wd-ema-levels">
         ${[['EMA9', d.e9], ['EMA21', d.e21], ['EMA50', d.e50], ['EMA200', d.e200]].filter(([, v]) => Number.isFinite(v)).map(([l, v]) =>
@@ -269,7 +278,7 @@ export function mountWatchdog(root, { params = [] }) {
     const sub = $('[data-levelsub]');
     if (!focus?.geo) {
       sub.textContent = '—';
-      render(panel('levels'), html`<div class="wdv2-empty">NO ELIGIBLE SCENARIO · NO PLAN ON THIS BAR</div>`);
+      render(panel('levels'), html`<div class="wdv2-empty">No scenario is eligible, so there is no plan on this bar.</div>`);
       return;
     }
     const g = focus.geo, atr = scan.state.d.atr;
@@ -298,7 +307,6 @@ export function mountWatchdog(root, { params = [] }) {
     if (!board) return;
     const v = verdictOf(board, { tf, bookTf: BOOK_TF, inBook: inBook() });
     const ledger = appState.get().ledger.data;
-    const icon = { signal: '●', untested: '⚠', lowrisk: '⊘', research: '◌', none: '·' }[v.kind];
     const lines = [];
     const add = (ico, text, c = '') => lines.push(html`<div class="wd-vi ${c}"><span class="wd-vi-ico">${ico}</span><span class="wd-vi-txt">${text}</span></div>`);
 
@@ -325,29 +333,52 @@ export function mountWatchdog(root, { params = [] }) {
       : `paper book on ${symbol}: no open or pending position`);
     if (ledger?.book) add('◷', `the book is collecting until ${utc(Date.parse(`${ledger.book.start}T00:00:00Z`) + ledger.book.windowDays * 86_400_000).slice(0, 10)} · nothing here is a verdict on the edge`, 'dim');
 
-    render(panel('verdict'), html`
-      <div class="wd-verdict-header"><span class="wd-verdict-icon">${icon}</span><span class="wd-verdict-title">${v.headline}</span>
-        <span class="wd-verdict-note">paper only · no order path</span></div>
-      <div class="wd-verdict-checklist">${lines}</div>`);
-    panel('verdict').className = `wdv2-panel wd-verdict-panel vs-${v.kind}`;
+    repaint(panel('verdict'), html`<div class="wd-verdict-checklist">${lines}</div>`);
+    $('[data-verdict]').className = `wdv2-panel wd-verdict-panel vs-${v.kind}`;
   }
 
-  function renderChips() {
-    const chip = (l, v, c = '') => html`<div class="ctx-chip"><span class="cc-lbl">${l}</span><span class="cc-val ${c}">${v}</span></div>`;
-    render($('[data-chips]'), [
-      chip('PAIR', symbol), chip('TF', tf.toUpperCase()),
-      chip('LAST', px(live.last)), chip('24H', signedPct(pctOf(live.last, live.open)), cls(pctOf(live.last, live.open))),
-      chip('FUND', Number.isFinite(live.funding) ? `${(live.funding * 100).toFixed(4)}%` : '—'),
-      chip('BAR', scan ? utc(scan.barOpen).slice(5) : '—'),
-    ]);
-    const banner = $('[data-banner]');
-    const warn = [tf !== BOOK_TF && `UNTESTED TIMEFRAME · ${tf.toUpperCase()}`, !inBook() && `${symbol} IS OUTSIDE THE PAPER BOOK`].filter(Boolean);
-    banner.hidden = !warn.length;
-    if (warn.length) banner.textContent = `${warn.join(' · ')} — the forward evidence is 4h on the nine majors. Read everything here as research.`;
+  // The answer: this pair's verdict on this bar, and whether the bar is still the newest.
+  const barIsOld = () => !!scan && scan.barOpen !== lastClosedOpen(tf, Date.now() - 3000);
+  function renderAnswer() {
+    const retry = html`<button class="btn-ghost" data-act="scan" data-k="retry">RETRY NOW</button>`;
+    const detail = (...parts) => html`<span class="answer-detail">${parts.filter(Boolean).join(' · ')}</span>`;
+    if (!scan) {
+      if (unknownPair) return setAnswer(root, { kind: 'error', head: 'NOT A TRADING PAIR', body: detail(`${symbol} is not in the USDT-M perpetual list. Type another pair.`) });
+      if (scanError) return setAnswer(root, { kind: 'error', head: 'SCAN FAILED', body: html`${detail(`${symbol}: ${scanError}. Trying again every 20 s.`)}${retry}` });
+      return setAnswer(root, { kind: 'loading', head: 'SCANNING', body: detail(`${symbol} on ${tf}`) });
+    }
+    const v = verdictOf(board, { tf, bookTf: BOOK_TF, inBook: inBook() });
+    const parts = v.headline.split(' · ');
+    const lead = v.kind === 'research' ? 1 : 2;
+    const logged = v.signals.length && tf === BOOK_TF && inBook()
+      ? v.signals.map(s => appState.get().ledger.data?.entries?.[`${s.code}:${symbol}:${scan.barOpen}`]?.status).filter(Boolean) : [];
+    const old = barIsOld();
+    const outside = [tf !== BOOK_TF && `untested: the paper book trades ${BOOK_TF} only`, !inBook() && `${symbol} is outside the paper book`];
+    setAnswer(root, {
+      kind: old ? 'stale' : outside.some(Boolean) && v.kind !== 'none' ? 'untested' : v.kind === 'lowrisk' ? 'refused' : v.kind,
+      head: `${old ? 'OLD BAR · ' : ''}${parts.slice(0, lead).join(' · ')}`,
+      body: html`${detail(
+        ...(v.kind === 'untested' ? [] : parts.slice(lead)),
+        logged.length && `in the paper ledger: ${logged.join(', ').toLowerCase()}`,
+        `${symbol} read on the ${utc(scan.barOpen).slice(5)} bar`,
+        ...outside,
+        scanError ? `the last rescan failed: ${scanError}` : old && 'a newer bar has closed, rescanning',
+      )}${scanError && retry}`,
+    });
+  }
+
+  function renderFeed() {
+    const age = Date.now() - lastPriceAt;
+    const [dot, text] = wsState === 'live' ? ['live', 'PRICES LIVE']
+      : !lastPriceAt ? [wsState === 'error' ? 'error' : 'connecting', 'PRICES CONNECTING']
+      : age < 25_000 ? ['connecting', 'PRICES EVERY 10 S']
+      : ['error', `PRICES OLD · ${ago(lastPriceAt).toUpperCase()}`];
+    $('[data-wsdot]').className = `ws-dot ${dot}`;
+    $('[data-wslabel]').textContent = text;
   }
 
   function renderScan() {
-    renderCandles(); renderState(); renderBoard(); renderLadder(); renderLevels(); renderVerdict(); renderChips(); renderTicker();
+    renderCandles(); renderState(); renderBoard(); renderLadder(); renderLevels(); renderVerdict(); renderAnswer(); renderTicker();
   }
 
   // ── actions ─────────────────────────────────────────────────────
@@ -355,39 +386,57 @@ export function mountWatchdog(root, { params = [] }) {
     if (scanning) return;
     scanning = true;
     attemptedBar = lastClosedOpen(tf); attemptedAt = Date.now();
-    $('[data-act="scan"]').textContent = '◉ SCANNING…';
+    const btn = $('.wd-scan');
+    btn.textContent = 'SCANNING…';
+    btn.setAttribute('aria-disabled', 'true');
+    if (!scan) root.querySelectorAll('[data-wait]').forEach(e => { e.textContent = 'Scanning…'; });
     try {
       scan = await deepScan(symbol, tf);
       board = buildBoard(scan.results, SCENARIOS);
+      scanError = null;
       renderScan();
       const v = verdictOf(board, { tf, bookTf: BOOK_TF, inBook: inBook() });
       log(`${symbol} ${tf} · bar ${utc(scan.barOpen)} · ${v.headline}`, v.kind === 'signal' ? 'log-ok' : v.kind === 'untested' ? 'log-warn' : 'log-info');
     } catch (e) {
-      log(`Deep scan failed: ${e.message}`, 'log-err');
-      if (!scan) render(panel('verdict'), html`<div class="wd-verdict-header"><span class="wd-verdict-icon">✕</span><span class="wd-verdict-title">SCAN FAILED · ${e.message}</span></div>`);
+      if (e.message !== scanError) log(`Deep scan failed: ${e.message}${scan ? ' — keeping the last scan' : ''}`, 'log-err');
+      scanError = e.message;
+      if (!scan) root.querySelectorAll('[data-wait]').forEach(x => { x.textContent = 'Nothing read yet.'; });
     } finally {
       scanning = false;
-      $('[data-act="scan"]').textContent = '◉ DEEP SCAN';
+      btn.textContent = 'SCAN AGAIN';
+      btn.setAttribute('aria-disabled', 'false');
+      renderAnswer();
     }
+  }
+
+  // A pair that is not listed stays in the box with the reason; the screen keeps its pair.
+  function openTyped() {
+    const s = sanitize(pairInput.value);
+    if (!s || s === symbol) { wrongPair = null; pairInput.value = symbol; }
+    else if (known && !known.has(s)) wrongPair = s;
+    else { resume = '[data-pair]'; go(s); return; }
+    $('[data-pairnote]').textContent = wrongPair ? `${wrongPair} is not a trading USDT-M pair` : '';
   }
 
   function step(delta) {
     if (!navList.length) return;
+    resume = `[data-act="${delta < 0 ? 'prev' : 'next'}"]`;
     const i = navList.indexOf(symbol);
     go(navList[(i + delta + navList.length) % navList.length]);
   }
 
   root.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
-    if (!b) return;
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
     if (b.dataset.act === 'scan') runScan();
     else if (b.dataset.act === 'prev') step(-1);
     else if (b.dataset.act === 'next') step(1);
-    else if (b.dataset.tf && b.dataset.tf !== tf) go(symbol, b.dataset.tf);
+    else if (b.dataset.tf && b.dataset.tf !== tf) { resume = `[data-tf="${b.dataset.tf}"]`; go(symbol, b.dataset.tf); }
   });
   const pairInput = $('[data-pair]');
-  pairInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(pairInput.value); });
-  pairInput.addEventListener('change', () => { if (sanitize(pairInput.value) !== symbol) go(pairInput.value); });
+  pairInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openTyped(); });
+  pairInput.addEventListener('change', openTyped);
+  if (resume) { $(resume)?.focus(); resume = null; }
   const onKey = (ev) => {
     if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement) return;
     if (ev.key === '[') step(-1);
@@ -397,14 +446,13 @@ export function mountWatchdog(root, { params = [] }) {
 
   // Live feed — display only; the engine never sees these ticks.
   const closeWs = openSymbolStream(symbol, tf, {
-    onTicker: (t) => { Object.assign(live, { last: t.last, open: t.open, high: t.high, low: t.low, quoteVol: t.quoteVol }); live.dirty = true; },
+    onTicker: (t) => { Object.assign(live, { last: t.last, open: t.open, high: t.high, low: t.low, quoteVol: t.quoteVol }); live.dirty = true; lastPriceAt = Date.now(); },
     onBook: (b) => { live.bid = b.bid; live.ask = b.ask; live.dirty = true; },
     onMark: (m) => { Object.assign(live, m); live.dirty = true; },
     onKline: (k) => { live.forming = k.closed ? null : k.bar; live.formingDirty = true; },
     onStatus: (s) => {
       wsState = s;
-      $('[data-wsdot]').className = `ws-dot ${s === 'live' ? 'live' : s === 'error' || s === 'stale' ? 'error' : 'connecting'}`;
-      $('[data-wslabel]').textContent = `WS ${s.toUpperCase()}${s === 'live' ? '' : ' · REST 10s'}`;
+      renderFeed();
       if ((s === 'stale' || s === 'error') && !warnedWs) { warnedWs = true; log('Live feed not delivering — ticker and forming candle fall back to REST polling every 10s', 'log-warn'); }
       if (s === 'live' && warnedWs) { warnedWs = false; log('Live feed restored', 'log-ok'); }
     },
@@ -416,6 +464,7 @@ export function mountWatchdog(root, { params = [] }) {
     Promise.all([fetchSymbolSnapshot(symbol), fetchFormingKline(symbol, tf)])
       .then(([snap, k]) => {
         Object.assign(live, snap);
+        lastPriceAt = Date.now();
         live.dirty = true;
         if (k && k[6] >= Date.now()) { live.forming = k; live.formingDirty = true; }
       })
@@ -425,27 +474,35 @@ export function mountWatchdog(root, { params = [] }) {
   const tick = setInterval(() => {
     $('[data-cd]').textContent = countdown(msToNextClose(intervalMs(tf)));
     if (wsState !== 'live' && Date.now() - lastPoll > 10_000) pollRest();
-    if (live.dirty) { renderTicker(); renderChips(); }
+    if (live.dirty) renderTicker();
+    renderFeed();
+    renderAnswer();
     if (live.formingDirty && scan) { live.formingDirty = false; renderCandles(); }
     // A new bar closed: rescan once, 3s after the close, and retry every 20s
     // until the exchange publishes it (the scan returns the old bar until then).
     const expected = lastClosedOpen(tf, Date.now() - 3000);
+    if (!scan && !scanning && scanError && !unknownPair && Date.now() - attemptedAt > RETRY_MS) runScan();
     if (scan && !scanning && scan.barOpen !== expected && (attemptedBar !== expected || Date.now() - attemptedAt > 20_000)) {
       log(`New ${tf} bar closed · rescanning`);
       runScan();
     }
   }, 1000);
-  const unsub = appState.subscribe(() => { if (board) { renderVerdict(); renderChips(); } });
+  const unsub = appState.subscribe(() => { if (board) { renderVerdict(); renderAnswer(); } });
 
   fetchSymbolSnapshot(symbol)
-    .then(s => { Object.assign(live, s); renderTicker(); renderChips(); })
+    .then(s => { Object.assign(live, s); lastPriceAt = Date.now(); renderTicker(); })
     .catch(e => log(`Ticker snapshot failed: ${e.message}`, 'log-err'));
   getUniverse().then(u => {
     render($('[data-pairs]'), u.map(x => html`<option value="${x.symbol}"></option>`));
     navList = inBook() ? [...bookSet()] : u.map(x => x.symbol);
-    if (!u.some(x => x.symbol === symbol)) log(`${symbol} is not a trading USDT-M perpetual`, 'log-warn');
+    for (const a of ['prev', 'next']) $(`[data-act="${a}"]`).setAttribute('aria-disabled', 'false');
+    known = new Set(u.map(x => x.symbol));
+    unknownPair = !known.has(symbol);
+    renderAnswer();
+    if (unknownPair) log(`${symbol} is not a trading USDT-M perpetual`, 'log-warn');
   }).catch(e => log(`Universe load failed: ${e.message}`, 'log-warn'));
-  log(`Deep scan ${symbol} @ ${tf}`);
+  log(`Deep scan ${symbol} on ${tf}`);
+  renderAnswer();
   runScan();
 
   return () => {
