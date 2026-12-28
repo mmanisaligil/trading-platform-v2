@@ -14,6 +14,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { intervalMs } from '../config/intervals.js';
+import { isUsEquityPerp, parseEquityPerp } from '../stocks/instruments.js';
 
 export const FAPI = 'https://fapi.binance.com';
 export const FSTREAM = 'wss://fstream.binance.com';
@@ -273,4 +274,50 @@ export async function ping() {
   const t0 = performance.now();
   const { serverTime } = await getJSON('/fapi/v1/time');
   return { serverTime, rttMs: Math.round(performance.now() - t0), skewMs: serverTime - Date.now() };
+}
+
+// ── US-equity TradFi perps (the stock track's venue) ──────────────
+// exchangeInfo is ~1 MB and changes only on listings, so it is fetched once
+// an hour; prices, marks, funding and the book are fetched together on each
+// refresh (all-market endpoints: weight ≈ 1 + 40 + 10 + 5).
+
+let equityInfo = null;                                  // { at, promise }
+function equityContracts() {
+  if (equityInfo && Date.now() - equityInfo.at < 3_600_000) return equityInfo.promise;
+  const promise = getJSON('/fapi/v1/exchangeInfo').then(info => new Map(info.symbols
+    .filter(s => s.status === 'TRADING' && isUsEquityPerp(s))
+    .map(s => [s.symbol, parseEquityPerp(s)])));
+  equityInfo = { at: Date.now(), promise };
+  promise.catch(() => { if (equityInfo?.promise === promise) equityInfo = null; });
+  return promise;
+}
+
+/**
+ * fetchEquityPerps() → Map(symbol → { …contract facts, price, mark, index, chgPct, quoteVol, funding, nextFundingAt, bid, ask })
+ * Every TRADING US-equity TradFi perp.
+ */
+export async function fetchEquityPerps() {
+  const [contracts, tickers, premium, book] = await Promise.all([
+    equityContracts(), getJSON('/fapi/v1/ticker/24hr'), getJSON('/fapi/v1/premiumIndex'), getJSON('/fapi/v1/ticker/bookTicker'),
+  ]);
+  const t = new Map(tickers.map(x => [x.symbol, x]));
+  const p = new Map(premium.map(x => [x.symbol, x]));
+  const b = new Map(book.map(x => [x.symbol, x]));
+  const out = new Map();
+  for (const [sym, c] of contracts) {
+    const tk = t.get(sym), pm = p.get(sym), bk = b.get(sym);
+    out.set(sym, {
+      ...c,
+      price: tk ? parseFloat(tk.lastPrice) : null,
+      chgPct: tk ? parseFloat(tk.priceChangePercent) : null,
+      quoteVol: tk ? parseFloat(tk.quoteVolume) : null,
+      mark: pm ? parseFloat(pm.markPrice) : null,
+      index: pm ? parseFloat(pm.indexPrice) : null,
+      funding: pm ? parseFloat(pm.lastFundingRate) : null,
+      nextFundingAt: pm?.nextFundingTime ?? null,
+      bid: bk ? parseFloat(bk.bidPrice) : null,
+      ask: bk ? parseFloat(bk.askPrice) : null,
+    });
+  }
+  return out;
 }

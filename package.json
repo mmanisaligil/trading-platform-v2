@@ -1,7 +1,7 @@
 {
   "name": "strategy-selector",
   "version": "0.9.0",
-  "description": "Strategy Selector — a scenario-scored trading panel over a shared pure-compute engine. Analysis performed by the V.I.V.I.E.N.N.E. entity.",
+  "description": "Strategy Selector — a scenario-based trading panel: crypto (forward paper test) and US stocks (research). Analysis performed by the V.I.V.I.E.N.N.E. entity.",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
@@ -28,7 +28,9 @@
     "s9": "node tools/run-s9.js",
     "s10": "node tools/run-s10.js",
     "fetch-funding": "node tools/fetch-funding.js",
-    "paper": "node tools/paper-run.js"
+    "paper": "node tools/paper-run.js",
+    "equity:universe": "node tools/equity-universe.js",
+    "equity:diag": "node tools/equity-diagnostics.js"
   },
   "devDependencies": {
     "vite": "^5.4.0"
