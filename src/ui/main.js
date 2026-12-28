@@ -37,7 +37,7 @@ const SCREENS = {
 const app = document.getElementById('app');
 const navEl = document.createElement('nav');
 navEl.className = 'app-nav';
-const screenEl = document.createElement('main');
+let screenEl = document.createElement('main');
 app.append(navEl, screenEl);
 
 const go = (id) => { location.hash = id ? `#/${id}` : '#/'; };
@@ -52,7 +52,11 @@ function route() {
   const hub = id ? hubById(id) : null;
   const module = id && !hub ? moduleById(id) : null;
   teardown?.();
-  screenEl.replaceChildren();
+  // A fresh element per screen: listeners on the old one leave with it. Reusing
+  // it left every visited screen's click handler running under the next screen.
+  const next = document.createElement('main');
+  screenEl.replaceWith(next);
+  screenEl = next;
   if (hub) {
     nav.setActive({ hub: hub.id });
     teardown = mountHub(screenEl, { go, hub });
