@@ -6,13 +6,14 @@
   "private": true,
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=18.0.0"
+    "node": "^22.13.0 || >=24.0.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint .",
     "golden:capture": "node tools/golden-capture.js",
     "golden:verify": "node tools/golden-verify.js",
     "fetch": "node tools/fetch-klines.js",
@@ -33,6 +34,9 @@
     "equity:diag": "node tools/equity-diagnostics.js"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "vite": "^8.4.6"
   }
 }
