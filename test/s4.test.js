@@ -15,7 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { checkEligibility, evaluate, INELIGIBLE, SIGNAL_MODEL } from '../src/scenarios/contract.js';
-import { S4, S4_PARAMS, detectSweepReclaim } from '../src/scenarios/s4-liquidity-sweep.js';
+import { S4, detectSweepReclaim } from '../src/scenarios/s4-liquidity-sweep.js';
 import { s4Geometry, MIN_REWARD_R } from '../src/scenarios/s4-geometry.js';
 
 // A LONG sweep-and-reclaim: support at 100 is wicked to `sweepLow` on a recent
