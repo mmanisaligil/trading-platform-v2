@@ -12,6 +12,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render } from '../lib/html.js';
+import { createPrefs } from '../lib/prefs.js';
 import { px } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { getJSON, fetchEquityPerps } from '../../adapters/binance.js';
@@ -19,9 +20,7 @@ import { UNIVERSE } from '../../stocks/universe.js';
 import { ACCOUNT, planSize, ticket as makeTicket, slots } from '../../stocks/sizing.js';
 import { sessionView, longCountdown } from '../stocks/session-view.js';
 
-const PREFS_KEY = 'ss.ticket.prefs.v1';
-const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } };
-const savePrefs = (p) => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
+const store = createPrefs('ss.ticket.prefs.v1');
 const usd = (v) => (Number.isFinite(v) ? `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toFixed(2)}` : '—');
 const decimals = (step) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
 const toTick = (v, tick) => (Number.isFinite(v) ? Number((Math.round(v / tick) * tick).toFixed(decimals(tick))) : NaN);
@@ -61,7 +60,7 @@ export function ticketText(t, c, closeLabel) {
 }
 
 export function mountOrderTicket(root, { params = [] }) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const st = {
     symbol: UNIVERSE.some(u => u.perp === params[0]) ? params[0] : (prefs.symbol ?? 'NVDAUSDT'),
     side: prefs.side === 'SHORT' ? 'SHORT' : 'LONG',
@@ -70,7 +69,7 @@ export function mountOrderTicket(root, { params = [] }) {
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
   let contract = null, last = null, perps = null, err = null;
-  const persist = () => savePrefs({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
+  const persist = () => store.save({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
 
   root.className = 'screen';
   render(root, html`

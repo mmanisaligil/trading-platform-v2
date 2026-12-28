@@ -13,6 +13,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render } from '../lib/html.js';
+import { createPrefs } from '../lib/prefs.js';
 import { px, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { fetchEquityPerps } from '../../adapters/binance.js';
@@ -22,10 +23,8 @@ import { planSize, ACCOUNT } from '../../stocks/sizing.js';
 import { sessionView, longCountdown } from '../stocks/session-view.js';
 import { sessionAt } from '../../markets/us-session.js';
 
-const PREFS_KEY = 'ss.stockrecon.prefs.v1';
+const store = createPrefs('ss.stockrecon.prefs.v1');
 const FILTERS = { all: 'ALL TICKERS', split: 'SPLITS 50/50', wide: 'BASIS > 25 bp', movers: 'MOVERS ±3%' };
-const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } };
-const savePrefs = (p) => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 
 const compactVol = (v) => !Number.isFinite(v) ? '—' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${(v / 1e3).toFixed(0)}K`;
 const signed = (v, d = 2, unit = '%') => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}${unit}` : '—');
@@ -66,9 +65,9 @@ export function reconRow(u, perp, snap, session = null) {
 }
 
 export function mountStockRecon(root, { go }) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const st = { filter: FILTERS[prefs.filter] ? prefs.filter : 'all', search: '', sortCol: 'rank', sortDir: 1, auto: prefs.auto !== false };
-  const persist = () => savePrefs({ filter: st.filter, auto: st.auto });
+  const persist = () => store.save({ filter: st.filter, auto: st.auto });
   let rows = [], loadedAt = null, busy = false, err = { perp: null, tape: null };
 
   root.className = 'screen';

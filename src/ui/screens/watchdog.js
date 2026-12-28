@@ -11,6 +11,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render } from '../lib/html.js';
+import { createPrefs } from '../lib/prefs.js';
 import { px, utc, ago, countdown, msToNextClose, r as fmtR } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { fetchSymbolSnapshot, fetchFormingKline, openSymbolStream } from '../../adapters/binance.js';
@@ -26,11 +27,9 @@ import { intervalMs } from '../../config/intervals.js';
 const TFS = ['15m', '1h', '4h', '1d'];
 const BOOK_TF = '4h';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
-const PREFS_KEY = 'ss.watchdog.prefs.v1';
+const store = createPrefs('ss.watchdog.prefs.v1');
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } }
-function savePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } }
 
 const pctOf = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b ? ((a - b) / b) * 100 : null);
 const signedPct = (v, d = 2) => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}%` : '—');
@@ -42,10 +41,10 @@ const STAGE_TEXT = {
 };
 
 export function mountWatchdog(root, { params = [] }) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const symbol = sanitize(params[0]) || sanitize(prefs.symbol) || 'BTCUSDT';
   const tf = TFS.includes(params[1]) ? params[1] : TFS.includes(prefs.tf) ? prefs.tf : BOOK_TF;
-  savePrefs({ symbol, tf });
+  store.save({ symbol, tf });
   const go = (sym, t = tf) => { const s = sanitize(sym); if (s) location.hash = `#/watchdog/${s}/${t}`; };
 
   const live = { last: null, prev: null, open: null, high: null, low: null, quoteVol: null, bid: null, ask: null,

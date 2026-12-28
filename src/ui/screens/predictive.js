@@ -12,6 +12,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render } from '../lib/html.js';
+import { createPrefs } from '../lib/prefs.js';
 import { px, utc, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openOrderFlowStream, fetchDepth, fetchAggTrades } from '../../adapters/binance.js';
@@ -27,13 +28,11 @@ const BOOK_TF = '4h';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
 const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOL', top100: 'TOP 100 BY VOL' };
 const SHOW = { watch: 'COMPRESSED + RELEASED', all: 'ALL SCANNED' };
-const PREFS_KEY = 'ss.predictive.prefs.v1';
+const store = createPrefs('ss.predictive.prefs.v1');
 const SQUEEZE_CAP = 50;                           // detectBBKCSqueeze stops counting at 50 bars
 const COLS = 9;
 
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } }
-function savePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } }
 
 const usd = (v, signed = false) => {
   if (!Number.isFinite(v)) return '—';
@@ -46,7 +45,7 @@ const cls = (v) => (!Number.isFinite(v) || v === 0 ? '' : v > 0 ? 'pos' : 'neg')
 const LEAN = { up: ['▲', 'long', 'up'], down: ['▼', 'short', 'down'], flat: ['·', 'dim', 'flat'] };
 
 export function mountPredictive(root, { params = [] }) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const st = {
     tf: TFS.includes(params[1]) ? params[1] : TFS.includes(prefs.tf) ? prefs.tf : BOOK_TF,
     scope: SCOPES[prefs.scope] ? prefs.scope : 'book',
@@ -55,7 +54,7 @@ export function mountPredictive(root, { params = [] }) {
     selected: sanitize(params[0]) || sanitize(prefs.symbol) || null,
     run: null, flow: 'off',
   };
-  const persist = () => savePrefs({ tf: st.tf, scope: st.scope, show: st.show, auto: st.auto, symbol: st.selected });
+  const persist = () => store.save({ tf: st.tf, scope: st.scope, show: st.show, auto: st.auto, symbol: st.selected });
 
   let universe = [];
   const inflight = new Set();

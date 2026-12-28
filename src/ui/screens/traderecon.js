@@ -11,6 +11,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { html, render } from '../lib/html.js';
+import { createPrefs } from '../lib/prefs.js';
 import { px, utc, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openMiniTickerStream, fetchTickers24h, usedWeight, WEIGHT_LIMIT_1M } from '../../adapters/binance.js';
@@ -29,10 +30,8 @@ const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOL', top100: 'TOP 
 const FILTERS = { all: 'ALL ROWS', signal: 'PAPER SIGNAL', S2: 'S2 ELIGIBLE', S1: 'S1 ELIGIBLE', eligible: 'ANY ELIGIBLE', vetoed: 'VETOED ONLY', unscanned: 'NOT SCANNED' };
 const BATCH = 25;
 const COLS = 10 + SCENARIOS.length;
-const PREFS_KEY = 'ss.recon.prefs.v1';
+const store = createPrefs('ss.recon.prefs.v1');
 
-function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } }
-function savePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } }
 
 const compactVol = (v) => !Number.isFinite(v) ? '—' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${(v / 1e3).toFixed(0)}K`;
 const fundPct = (f) => (Number.isFinite(f) ? `${(f * 100).toFixed(4)}%` : '—');
@@ -40,7 +39,7 @@ const signedPct = (v) => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '−' : 
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? 'dim' : v > 0 ? 'pos' : 'neg');
 
 export function mountTradeRecon(root) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const st = {
     tf: TFS.includes(prefs.tf) ? prefs.tf : BOOK_TF,
     scope: SCOPES[prefs.scope] ? prefs.scope : 'book',
@@ -48,7 +47,7 @@ export function mountTradeRecon(root) {
     search: '', sortCol: 'rank', sortDir: 1, expanded: null,
     auto: !!prefs.auto, ws: 'off', run: null,
   };
-  const persist = () => savePrefs({ tf: st.tf, scope: st.scope, filter: st.filter, auto: st.auto });
+  const persist = () => store.save({ tf: st.tf, scope: st.scope, filter: st.filter, auto: st.auto });
 
   let universe = [];
   const bySym = new Map();
