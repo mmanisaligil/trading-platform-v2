@@ -8,6 +8,8 @@
 // ══════════════════════════════════════════════════════════════════
 
 import test from 'node:test';
+import { bookAnswer, barsBehind } from '../src/ui/paper/book-model.js';
+import { sessionAnswer } from '../src/ui/stocks/session-answer.js';
 import assert from 'node:assert/strict';
 import { minRiskCheck, minRiskText, entryModeOf, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
 import { classifyPip, pipTitle, PIP, PIP_GLYPH } from '../src/ui/recon/pips.js';
@@ -176,4 +178,48 @@ test('answer: nothing read is a fault or an open question, never "none"', () => 
   assert.equal(answer({ A: { failed: 'x' } }).kind, 'error');
   assert.equal(answer({}, { loaded: false }).kind, 'loading');
   assert.equal(answer({}, { loaded: false, loadError: 'Failed to fetch' }).action, 'reload');
+});
+
+// ── the Paper Book's and the stock screens' answer lines ──────────
+const H4 = 4 * 3_600_000;
+const bookLedger = (over = {}, status = 'ready') => {
+  const asOf = Date.parse('2026-12-28T12:00:00Z');
+  const sleeve = (code) => ({ code, role: 'core', tf: '4h', reference: 0.2 });
+  const trade = (i, sleeveCode) => [`${sleeveCode}${i}`, { sleeve: sleeveCode, status: 'CLOSED', signalTime: asOf - (i + 2) * H4, dir: 'LONG', trade: { R: 1, bars: 1, reason: 'TP', exitTime: asOf - i * H4 } }];
+  return { status, error: status === 'stale' ? 'ledger HTTP 500' : null, data: {
+    book: { start: '2026-09-04', windowDays: 180, rule: { minTrades: 20, killBelowR: 0, watchBelowFrac: 0.5 }, sleeves: [sleeve('S2'), sleeve('S1')] },
+    asOf, drift: [], entries: Object.fromEntries([...Array.from({ length: 8 }, (_, i) => trade(i, 'S2')), ...Array.from({ length: 28 }, (_, i) => trade(i, 'S1'))]), ...over } };
+};
+
+test('book answer: collecting, with what each sleeve still needs and the first verdict date', () => {
+  const now = Date.parse('2026-12-28T19:16:00Z');   // the 16:00 bar is still open
+  const a = bookAnswer(bookLedger(), now);
+  assert.equal(a.head, 'COLLECTING · DAY 115 OF 180');
+  assert.equal(a.kind, 'plain');
+  assert.match(a.detail, /S2 8 of 20; S1 28, enough\. First possible verdict 2027-03-03/);
+});
+
+test('book answer: a ledger behind the last closed bar says so, exactly at the close', () => {
+  const l = bookLedger();
+  assert.equal(barsBehind(l.data, Date.parse('2026-12-28T19:59:59Z')), 0);
+  assert.equal(barsBehind(l.data, Date.parse('2026-12-28T20:00:00Z')), 1);
+  const a = bookAnswer(l, Date.parse('2026-12-29T00:00:01Z'));
+  assert.equal(a.kind, 'stale');
+  assert.match(a.detail, /2 closed bars behind/);
+});
+
+test('book answer: drift leads, an unreadable ledger offers a reload, a failed reload keeps the data', () => {
+  const now = Date.parse('2026-12-28T19:16:00Z');
+  assert.match(bookAnswer(bookLedger({ drift: [{}, {}] }), now).head, /^2 DRIFT RECORDS · COLLECTING/);
+  assert.deepEqual([bookAnswer({ status: 'error', data: null, error: 'x' }).kind, bookAnswer({ status: 'error', data: null, error: 'x' }).action], ['error', 'reload']);
+  const s = bookAnswer(bookLedger({}, 'stale'), now);
+  assert.equal(s.action, 'reload');
+  assert.match(s.head, /^COLLECTING/);
+});
+
+test('session answer: open, shut and unknown are three different things', () => {
+  assert.equal(sessionAnswer({ ready: true, state: 'RTH', text: 'MARKET OPEN' }).head, 'MARKET OPEN');
+  assert.equal(sessionAnswer({ ready: true, state: 'CLOSED', text: 'MARKET CLOSED' }).head, 'MARKET CLOSED');
+  assert.equal(sessionAnswer({ ready: false, error: 'HTTP 503' }).head, 'SESSION UNKNOWN');
+  assert.equal(sessionAnswer({ ready: false, error: null }).kind, 'loading');
 });

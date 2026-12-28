@@ -62,9 +62,9 @@
   --st-parked:  var(--text3);
   --st-retired: var(--red2);
 
-  --font-title: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
-  --font-ui:    'Rajdhani', system-ui, sans-serif;
-  --font-data:  'Share Tech Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-title: 'Orbitron', 'Rajdhani', 'Panel Glyphs', system-ui, sans-serif;
+  --font-ui:    'Rajdhani', 'Panel Glyphs', system-ui, sans-serif;
+  --font-data:  'Share Tech Mono', 'Panel Glyphs', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Type sizes for the shared parts and reworked screens */
   --fs-label: 11px;   /* labels, tags, table heads */

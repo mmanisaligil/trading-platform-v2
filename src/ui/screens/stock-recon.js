@@ -9,10 +9,12 @@
 //     during regular hours (P1 measured ~5–8 bp median on NVDA/SPY);
 //   - what the venue costs to cross (spread) and to hold (funding);
 //   - what the $10 × 3x position actually buys, and whether it splits 50/50.
-// The SIGNAL column stays empty until P2 decides which strategies survive.
+// There is no SIGNAL column: no stock strategy has passed a backtest (P2), and
+// the answer line says so once instead of sixty empty cells.
 // ══════════════════════════════════════════════════════════════════
 
-import { html, render } from '../lib/html.js';
+import { html, render, repaint } from '../lib/html.js';
+import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
 import { px, ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
@@ -20,14 +22,19 @@ import { fetchEquityPerps } from '../../adapters/binance.js';
 import { fetchSnapshots } from '../../adapters/alpaca.js';
 import { UNIVERSE, UNIVERSE_ID, UNIVERSE_FROZEN } from '../../stocks/universe.js';
 import { planSize, ACCOUNT } from '../../stocks/sizing.js';
-import { sessionView, longCountdown } from '../stocks/session-view.js';
+import { sessionView, tickCounts } from '../stocks/session-view.js';
+import { sessionAnswer } from '../stocks/session-answer.js';
 import { sessionAt } from '../../markets/us-session.js';
 
 const store = createPrefs('ss.stockrecon.prefs.v1');
-const FILTERS = { all: 'ALL TICKERS', split: 'SPLITS 50/50', wide: 'BASIS > 25 bp', movers: 'MOVERS ±3%' };
+const WIDE_BP = 25, SPREAD_BP = 10;
+const FILTERS = { all: 'ALL TICKERS', split: 'SPLITS 50/50', wide: `BASIS > ${WIDE_BP} bp`, movers: 'MOVERS ±3%' };
 
 const compactVol = (v) => !Number.isFinite(v) ? '—' : v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : `${(v / 1e3).toFixed(0)}K`;
 const signed = (v, d = 2, unit = '%') => (Number.isFinite(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}${unit}` : '—');
+const fixed = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—');
+// Quantities to the contract step's decimals, so a column of them lines up.
+const qty = (v) => (Number.isFinite(v) ? (Number.isInteger(+(v * 100).toFixed(6)) ? v.toFixed(2) : String(v)) : '—');
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? 'dim' : v > 0 ? 'pos' : 'neg');
 
 /**
@@ -68,60 +75,61 @@ export function mountStockRecon(root, { go }) {
   const prefs = store.load();
   const st = { filter: FILTERS[prefs.filter] ? prefs.filter : 'all', search: '', sortCol: 'rank', sortDir: 1, auto: prefs.auto !== false };
   const persist = () => store.save({ filter: st.filter, auto: st.auto });
-  let rows = [], loadedAt = null, busy = false, err = { perp: null, tape: null };
+  let rows = [], perpsAt = null, tape = new Map(), tapeAt = null, busy = false, err = { perp: null, tape: null };
 
   root.className = 'screen';
   render(root, html`
-    <div class="module-header">
-      <div class="mh-left">
-        <span class="mh-icon" style="color:var(--green)">▣</span><span class="mh-title">STOCK RECON</span>
-        <span class="mh-sub">Universe ${UNIVERSE_ID} · ${UNIVERSE.length} tickers (frozen ${UNIVERSE_FROZEN}) · Binance TradFi perp vs the US tape</span>
-      </div>
-      <div class="mh-right"><div class="ctx-chips" data-chips></div></div>
+    <div class="module-header answer-header">
+      <div class="mh-left"><span class="mh-icon" style="color:var(--green)">▣</span><span class="mh-title">STOCK RECON</span></div>
+      ${answerSlot()}
     </div>
     <div class="module-toolbar">
-      <button class="btn-primary" data-act="refresh">↺ REFRESH</button>
+      <button class="btn-primary" data-act="refresh">REFRESH</button>
       <button class="btn-ghost" data-act="auto"></button>
       <div class="toolbar-filters">
-        <input class="search-box" data-search placeholder="Search ticker…" spellcheck="false" autocomplete="off"/>
-        <select class="filter-sel" data-filter>${Object.entries(FILTERS).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+        <input class="search-box" data-search placeholder="Search ticker…" aria-label="Search ticker" spellcheck="false" autocomplete="off"/>
+        <select class="filter-sel" data-filter aria-label="Filter the tickers">${Object.entries(FILTERS).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
       </div>
       <span class="toolbar-note" data-age></span>
+      <span class="toolbar-note toolbar-spacer" data-totals></span>
     </div>
-    <div class="recon-banner stock-banner" data-banner></div>
-    <div class="table-wrap">
+    <div class="table-wrap stock-wrap">
       <table class="data-table stock-table">
         <thead><tr data-head></tr></thead>
-        <tbody data-body><tr><td colspan="14" class="table-empty">Loading the perps and the tape…</td></tr></tbody>
+        <tbody data-body><tr><td colspan="13" class="table-empty">Loading the perps and the tape…</td></tr></tbody>
       </table>
+    </div>
+    <div class="stock-foot">
+      <span>Basis: the perp's last price against the tape's last print. Yellow above ${WIDE_BP} bp while the market is open; when it is shut the tape is old and the basis means little.</span>
+      <span>Spread: ask minus bid. Yellow above ${SPREAD_BP} bp.</span>
+      <span>Funding settles at 00, 08 and 16 UTC.</span>
+      <span>Quantity: what $${ACCOUNT.marginPerPositionUsd} margin × ${ACCOUNT.leverage}x buys, rounded down to the contract step. An odd step goes to TP1.</span>
+      <span>Universe ${UNIVERSE_ID}, frozen ${UNIVERSE_FROZEN}.</span>
     </div>`);
 
   const $ = (s) => root.querySelector(s);
-  const tbody = $('[data-body]');
+  const tbody = $('[data-body]'), headEl = $('[data-head]');
   $('[data-filter]').value = st.filter;
 
   const COLS = [
-    ['rank', '#', ''], ['ticker', 'TICKER', ''], ['price', 'PERP LAST', 'num'], ['dayPct', 'VS LAST CLOSE', 'num'],
+    ['rank', '#', ''], ['ticker', 'TICKER', 'tick-th'], ['price', 'PERP LAST', 'num'], ['dayPct', 'VS LAST CLOSE', 'num'],
     ['stockLast', 'TAPE LAST (IEX)', 'num'], ['stockAt', 'PRINT', 'num'], ['basisBp', 'BASIS', 'num'], ['spreadBp', 'SPREAD', 'num'],
-    ['funding', 'FUNDING', 'num'], ['quoteVol', 'PERP 24H VOL', 'num'], ['qty', `QTY @ $${ACCOUNT.marginPerPositionUsd}×${ACCOUNT.leverage}`, 'num'],
-    ['legs', 'TP1 / TP2', 'num'], ['signal', 'SIGNAL', ''], ['act', '', ''],
+    ['funding', 'FUNDING', 'num'], ['quoteVol', 'PERP 24H VOL', 'num'], ['qty', 'QUANTITY', 'num'],
+    ['legs', 'TP1 / TP2', 'num'], ['act', '', ''],
   ];
-  const TITLES = {
-    basisBp: 'Perp last vs the tape’s last print, in basis points. Meaningful only while the US session is open; off-hours the tape is stale.',
-    spreadBp: 'Binance best ask − best bid, in bp of mid: the cost of crossing once.',
-    funding: 'Last funding rate (settles 00/08/16 UTC; 16:00 UTC is inside US regular hours).',
-    qty: 'Contracts the $10 margin × 3x buys, rounded DOWN to the 0.01 step.',
-    legs: 'TP1 / TP2 quantities. An odd step count puts the extra step on TP1. ✕ = cannot split.',
-    signal: 'Empty until P2: no stock strategy has passed the backtest yet.',
-    stockAt: 'Age of the last IEX print.',
-    dayPct: 'Perp last vs the last completed session’s close (the previous close while today’s session runs).',
-  };
-  render($('[data-head]'), html`${COLS.map(([k, label, c]) => html`<th class="${c} ${['act', 'signal', 'legs'].includes(k) ? '' : 'sortable'}" data-sort="${k}" title="${TITLES[k] ?? ''}">${label}</th>`)}`);
+  function paintHead() {
+    repaint(headEl, html`${COLS.map(([k, label, c]) => {
+      if (!sortKey[k]) return html`<th class="${c}">${label || html`<span class="sr-only">Order ticket</span>`}</th>`;
+      const on = st.sortCol === k;
+      return html`<th class="sortable ${c}" aria-sort="${!on ? 'none' : st.sortDir === -1 ? 'descending' : 'ascending'}"><button class="th-sort" data-sort="${k}" data-k="sort:${k}">${label}<span class="tri">${on ? (st.sortDir === -1 ? '↓' : '↑') : ''}</span></button></th>`;
+    })}`);
+  }
 
+  // A missing value is null and always sorts last.
   const sortKey = {
-    rank: r => r.rank, ticker: r => r.ticker, price: r => r.price, dayPct: r => r.dayPct ?? -Infinity, stockLast: r => r.stockLast,
-    stockAt: r => r.stockAt ?? 0, basisBp: r => Math.abs(r.basisBp ?? 0), spreadBp: r => r.spreadBp ?? Infinity,
-    funding: r => r.funding ?? 0, quoteVol: r => r.quoteVol ?? 0, qty: r => r.size?.qty ?? 0,
+    rank: r => r.rank, ticker: r => r.ticker, price: r => r.price, dayPct: r => r.dayPct, stockLast: r => r.stockLast,
+    stockAt: r => r.stockAt, basisBp: r => (r.basisBp == null ? null : Math.abs(r.basisBp)), spreadBp: r => r.spreadBp,
+    funding: r => r.funding, quoteVol: r => r.quoteVol, qty: r => r.size?.qty ?? null,
   };
 
   function visible() {
@@ -129,70 +137,84 @@ export function mountStockRecon(root, { go }) {
     const q = st.search.trim().toUpperCase();
     if (q) v = v.filter(r => r.ticker.includes(q) || r.perp.includes(q));
     if (st.filter === 'split') v = v.filter(r => r.size?.feasible);
-    if (st.filter === 'wide') v = v.filter(r => Math.abs(r.basisBp ?? 0) > 25);
+    if (st.filter === 'wide') v = v.filter(r => Math.abs(r.basisBp ?? 0) > WIDE_BP);
     if (st.filter === 'movers') v = v.filter(r => Math.abs(r.dayPct ?? 0) >= 3);
     const k = sortKey[st.sortCol] ?? sortKey.rank;
-    return [...v].sort((a, b) => { const x = k(a), y = k(b); return (x > y ? 1 : x < y ? -1 : 0) * st.sortDir; });
+    return [...v].sort((a, b) => {
+      const x = k(a), y = k(b);
+      if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+      return (x > y ? 1 : x < y ? -1 : 0) * st.sortDir;
+    });
   }
 
   function paintTable() {
     const sv = sessionView(appState.get().market);
     const live = sv.state === 'RTH';
     const v = visible();
-    if (!v.length) { render(tbody, html`<tr><td colspan="${COLS.length}" class="table-empty">${rows.length ? 'No ticker matches the filter.' : (err.perp ?? 'Loading…')}</td></tr>`); return; }
-    render(tbody, html`${v.map(r => html`
+    if (!v.length) {
+      repaint(tbody, html`<tr><td colspan="${COLS.length}" class="table-empty">${rows.length
+        ? html`No ticker matches. <button class="btn-ghost" data-act="showall" data-k="showall">SHOW ALL ${rows.length}</button>`
+        : err.perp ? 'No prices yet: Binance could not be read.' : 'Loading the perps and the tape…'}</td></tr>`);
+      return;
+    }
+    repaint(tbody, html`${v.map(r => html`
       <tr>
         <td class="dim">${r.rank}</td>
-        <td><b>${r.ticker}</b> <span class="dim small">${r.perp}</span></td>
-        <td class="num">${px(r.price)}</td>
+        <td class="cell-tick"><b>${r.ticker}</b> <span class="dim">${r.perp}</span></td>
+        <td class="num">${fixed(r.price)}</td>
         <td class="num ${cls(r.dayPct)}">${signed(r.dayPct)}</td>
-        <td class="num">${px(r.stockLast)}</td>
+        <td class="num">${fixed(r.stockLast)}</td>
         <td class="num dim">${r.stockAt ? ago(r.stockAt) : '—'}</td>
-        <td class="num ${live ? (Math.abs(r.basisBp ?? 0) > 25 ? 'warn' : '') : 'dim'}" title="${live ? '' : 'Off-hours: the tape is stale, the basis is not a tracking error'}">${signed(r.basisBp, 1, ' bp')}</td>
-        <td class="num ${(r.spreadBp ?? 0) > 10 ? 'warn' : ''}">${Number.isFinite(r.spreadBp) ? `${r.spreadBp.toFixed(1)} bp` : '—'}</td>
-        <td class="num ${cls(r.funding)}">${Number.isFinite(r.funding) ? `${(r.funding * 100).toFixed(4)}%` : '—'}</td>
+        <td class="num ${live ? (Math.abs(r.basisBp ?? 0) > WIDE_BP ? 'warn' : '') : 'dim'}">${signed(r.basisBp, 1, ' bp')}</td>
+        <td class="num ${(r.spreadBp ?? 0) > SPREAD_BP ? 'warn' : ''}">${Number.isFinite(r.spreadBp) ? `${r.spreadBp.toFixed(1)} bp` : '—'}</td>
+        <td class="num ${r.funding ? '' : 'dim'}">${Number.isFinite(r.funding) ? signed(r.funding * 100, 4) : '—'}</td>
         <td class="num">${compactVol(r.quoteVol)}</td>
-        <td class="num">${r.size ? html`${r.size.qty} <span class="dim small">$${r.size.notional.toFixed(2)}</span>` : '—'}</td>
-        <td class="num ${r.size?.feasible ? '' : 'neg'}" title="${r.size?.reasons?.join('; ') ?? ''}">${r.size?.feasible ? `${r.size.tp1Qty} / ${r.size.tp2Qty}` : '✕'}</td>
-        <td class="dim">—</td>
-        <td><button class="btn-ghost btn-xs" data-ticket="${r.perp}" title="Open the order ticket">✎</button></td>
+        <td class="num">${r.size ? html`${qty(r.size.qty)} <span class="dim">$${r.size.notional.toFixed(2)}</span>` : '—'}</td>
+        <td class="num ${r.size?.feasible === false ? 'neg' : ''}" title="${r.size?.reasons?.join('; ') ?? ''}">${!r.size ? '—' : r.size.feasible ? `${qty(r.size.tp1Qty)} / ${qty(r.size.tp2Qty)}` : 'cannot split'}</td>
+        <td><button class="btn-ghost btn-xs" data-ticket="${r.perp}" data-k="ticket:${r.perp}" aria-label="Order ticket for ${r.ticker}">TICKET</button></td>
       </tr>`)}`);
   }
 
   function paintChrome() {
     const sv = sessionView(appState.get().market);
-    const n = rows.length;
-    const split = rows.filter(r => r.size?.feasible).length;
-    const basisLive = rows.map(r => r.basisBp).filter(Number.isFinite).map(Math.abs).sort((a, b) => a - b);
-    const medBasis = basisLive.length ? basisLive[basisLive.length >> 1] : null;
-    render($('[data-chips]'), html`
-      <div class="ctx-chip"><span class="status-dot ${sv.cls}"></span><span class="cc-val">${sv.text ?? '—'}</span></div>
-      ${sv.ready && html`<div class="ctx-chip"><span class="cc-lbl">${sv.boundary} IN</span><span class="cc-val">${longCountdown(sv.inMs)}</span></div>`}
-      <div class="ctx-chip"><span class="cc-lbl">SPLITS</span><span class="cc-val">${split}/${n}</span></div>
-      <div class="ctx-chip"><span class="cc-lbl">MED |BASIS|</span><span class="cc-val">${medBasis == null ? '—' : `${medBasis.toFixed(1)} bp`}</span></div>`);
-    $('[data-act="auto"]').textContent = st.auto ? '⟳ AUTO ON' : '⟳ AUTO OFF';
-    $('[data-act="auto"]').classList.toggle('on', st.auto);
-    $('[data-age]').textContent = loadedAt ? `updated ${ago(loadedAt)}${busy ? ' · refreshing…' : ''}` : busy ? 'loading…' : '';
-    const banner = !sv.ready
-      ? html`<b>US calendar unavailable.</b> ${sv.error ?? ''} The perps still load; session state needs the Alpaca proxy (<code>npm run dev</code>).`
-      : sv.state === 'RTH'
-        ? html`<b>Regular session.</b> Intraday plan: entries now, every position flat before the close in <b>${longCountdown(sv.inMs)}</b>.${sv.earlyClose ? html` <b class="warn">Early close today.</b>` : ''}`
-        : html`<b>${sv.text}.</b> The perps trade around the clock, but the tape is ${sv.state === 'CLOSED' ? 'shut' : 'thin (extended hours)'}: basis is not a tracking error now, and the intraday plan only opens positions in regular hours. Next open in <b>${longCountdown(sv.inMs)}</b>.`;
-    render($('[data-banner]'), html`${banner}${err.tape ? html` <span class="warn">· Tape: ${err.tape}</span>` : ''}${err.perp ? html` <span class="neg">· Perps: ${err.perp}</span>` : ''}`);
+    const a = sessionAnswer(sv);
+    const faults = [];
+    if (err.perp) faults.push(perpsAt ? `Binance not read: the perp prices are from ${ago(perpsAt)}.` : `Binance not read (${err.perp}).`);
+    if (err.tape) faults.push(tapeAt ? `US tape not read: its prices are from ${ago(tapeAt)}.` : `US tape not read (${err.tape}), so there is no basis.`);
+    const nothing = err.perp && !rows.length;
+    setAnswer(root, {
+      kind: nothing ? 'error' : faults.length || a.kind === 'stale' ? 'stale' : 'plain',
+      head: nothing ? 'NO PRICES' : a.head,
+      body: html`${!nothing && html`<span class="answer-detail">${a.detail}</span>`}
+        ${faults.length > 0 && html`<span class="answer-detail warn">${faults.join(' ')}</span><button class="btn-ghost" data-act="refresh" data-k="retry">RETRY</button>`}
+        <span class="answer-detail dim">No stock strategy has passed its backtest yet, so nothing here is a signal.</span>`,
+    });
+    tickCounts(root, sv);
+
+    const basis = rows.map(r => r.basisBp).filter(Number.isFinite).map(Math.abs).sort((x, y) => x - y);
+    $('[data-totals]').textContent = rows.length
+      ? `${rows.length} tickers · ${rows.filter(r => r.size?.feasible).length} split into two exits${basis.length ? ` · median basis ${basis[basis.length >> 1].toFixed(1)} bp` : ''}` : '';
+    const auto = $('[data-act="auto"]');
+    auto.textContent = st.auto ? 'AUTO: ON' : 'AUTO: OFF';
+    auto.setAttribute('aria-pressed', String(st.auto));
+    auto.classList.toggle('on', st.auto);
+    $('[data-age]').textContent = perpsAt ? `updated ${ago(perpsAt)}${busy ? ' · refreshing…' : ''}` : busy ? 'loading…' : '';
   }
 
+  let closed = false;
   async function refresh() {
     if (busy) return;
     busy = true; paintChrome();
     const [perps, snaps] = await Promise.allSettled([fetchEquityPerps(), fetchSnapshots(UNIVERSE.map(u => u.ticker))]);
+    if (closed) return;
     err.perp = perps.status === 'rejected' ? perps.reason.message : null;
     err.tape = snaps.status === 'rejected' ? snaps.reason.message : null;
+    if (snaps.status === 'fulfilled') { tape = snaps.value; tapeAt = Date.now(); }
     if (perps.status === 'fulfilled') {
-      const snapMap = snaps.status === 'fulfilled' ? snaps.value : new Map();
       const m = appState.get().market;
       const session = m.days ? sessionAt(Date.now(), m.days) : null;
-      rows = UNIVERSE.map((u, i) => reconRow({ ...u, rank: i + 1 }, perps.value.get(u.perp), snapMap.get(u.ticker), session));
-      loadedAt = Date.now();
+      rows = UNIVERSE.map((u, i) => reconRow({ ...u, rank: i + 1 }, perps.value.get(u.perp), tape.get(u.ticker), session));
+      perpsAt = Date.now();
     }
     busy = false;
     paintChrome(); paintTable();
@@ -201,10 +223,17 @@ export function mountStockRecon(root, { go }) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-ticket]');
     if (t) return go(`ticket/${t.dataset.ticket}`);
-    const s = e.target.closest('th[data-sort].sortable');
-    if (s) { const k = s.dataset.sort; st.sortDir = st.sortCol === k ? -st.sortDir : 1; st.sortCol = k; paintTable(); return; }
+    const s = e.target.closest('[data-sort]');
+    if (s) {
+      const k = s.dataset.sort;
+      if (st.sortCol !== k) { st.sortCol = k; st.sortDir = k === 'rank' || k === 'ticker' ? 1 : -1; }
+      else if (st.sortDir === -1 && k !== 'rank') st.sortDir = 1;
+      else { st.sortCol = 'rank'; st.sortDir = 1; }
+      paintHead(); paintTable(); return;
+    }
     const a = e.target.closest('[data-act]');
     if (a?.dataset.act === 'refresh') refresh();
+    if (a?.dataset.act === 'showall') { st.filter = 'all'; st.search = ''; $('[data-filter]').value = 'all'; $('[data-search]').value = ''; persist(); paintTable(); $('[data-search]').focus(); }
     if (a?.dataset.act === 'auto') { st.auto = !st.auto; persist(); paintChrome(); }
   });
   $('[data-search]').addEventListener('input', (e) => { st.search = e.target.value; paintTable(); });
@@ -222,6 +251,7 @@ export function mountStockRecon(root, { go }) {
   const unsub = appState.subscribe(() => paintChrome());
 
   lastAuto = Date.now();
+  paintHead();
   refresh();
-  return () => { clearInterval(timer); unsub(); };
+  return () => { closed = true; clearInterval(timer); unsub(); };
 }

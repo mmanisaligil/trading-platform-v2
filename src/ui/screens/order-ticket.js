@@ -11,17 +11,20 @@
 // text for a human to enter on Binance.
 // ══════════════════════════════════════════════════════════════════
 
-import { html, render } from '../lib/html.js';
+import { html, render, repaint } from '../lib/html.js';
+import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
-import { px } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { getJSON, fetchEquityPerps } from '../../adapters/binance.js';
 import { UNIVERSE } from '../../stocks/universe.js';
 import { ACCOUNT, planSize, ticket as makeTicket, slots } from '../../stocks/sizing.js';
-import { sessionView, longCountdown } from '../stocks/session-view.js';
+import { sessionView, tickCounts } from '../stocks/session-view.js';
+import { sessionAnswer } from '../stocks/session-answer.js';
 
 const store = createPrefs('ss.ticket.prefs.v1');
 const usd = (v) => (Number.isFinite(v) ? `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toFixed(2)}` : '—');
+const signedNum = (v, d = 2) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(d)}`;
+const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
 const decimals = (step) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
 const toTick = (v, tick) => (Number.isFinite(v) ? Number((Math.round(v / tick) * tick).toFixed(decimals(tick))) : NaN);
 
@@ -68,44 +71,43 @@ export function mountOrderTicket(root, { params = [] }) {
     slPct: prefs.slPct ?? 1.0, tp1R: prefs.tp1R ?? 1.0, tp2R: prefs.tp2R ?? 2.0,
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
-  let contract = null, last = null, perps = null, err = null;
+  let contract = null, last = null, err = null, copied = '', copiedTimer = null, closed = false;
+  let touched = false;   // the user has edited the levels: a load never fills over them
   const persist = () => store.save({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
 
   root.className = 'screen';
   render(root, html`
-    <div class="module-header">
-      <div class="mh-left">
-        <span class="mh-icon" style="color:var(--yellow)">✎</span><span class="mh-title">ORDER TICKET</span>
-        <span class="mh-sub">Manual entry on Binance · $${ACCOUNT.marginPerPositionUsd} × ${ACCOUNT.leverage}x · 50% at TP1, 50% at TP2 · stop to break-even after TP1</span>
-      </div>
-      <div class="mh-right"><div class="ctx-chips" data-chips></div></div>
+    <div class="module-header answer-header">
+      <div class="mh-left"><span class="mh-icon" style="color:var(--yellow)">✎</span><span class="mh-title">ORDER TICKET</span></div>
+      ${answerSlot()}
     </div>
     <div class="module-body ticket-body">
-      <section class="wdv2-panel ticket-form">
-        <div class="wdv2-ptitle">PLAN</div>
-        <label>Ticker
+      <section class="wdv2-panel ticket-form" aria-label="Plan">
+        <div class="wdv2-ptitle"><span>PLAN</span><span class="wdv2-ptitle-right">$${ACCOUNT.marginPerPositionUsd} × ${ACCOUNT.leverage}x per position</span></div>
+        <label><span>Ticker</span>
           <select data-f="symbol">${UNIVERSE.map(u => html`<option value="${u.perp}">${u.ticker} · ${u.perp}</option>`)}</select>
         </label>
-        <div class="side-toggle">
+        <div class="side-toggle" role="group" aria-label="Side">
           <button class="btn-ghost" data-side="LONG">▲ LONG</button>
           <button class="btn-ghost" data-side="SHORT">▼ SHORT</button>
         </div>
-        <label>Entry <span class="dim" data-last></span>
-          <span class="row"><input type="number" step="any" data-f="entry"/><button class="btn-ghost btn-xs" data-act="last">USE LAST</button></span>
-        </label>
+        <div class="f-row">
+          <label><span>Entry <span class="dim" data-last></span></span><input type="number" step="any" min="0" data-f="entry"/></label>
+          <button class="btn-ghost" data-act="last">USE LAST</button>
+        </div>
         <fieldset class="r-fill">
-          <legend>Fill from stop distance and R</legend>
-          <label>SL %<input type="number" step="0.05" min="0.05" data-f="slPct"/></label>
-          <label>TP1 R<input type="number" step="0.25" min="0.25" data-f="tp1R"/></label>
-          <label>TP2 R<input type="number" step="0.25" min="0.25" data-f="tp2R"/></label>
-          <button class="btn-ghost" data-act="fill">⇣ FILL LEVELS</button>
+          <legend>Fill the levels from risk</legend>
+          <label><span>Stop %</span><input type="number" step="0.05" min="0.05" data-f="slPct"/></label>
+          <label><span>TP1 in R</span><input type="number" step="0.25" min="0.25" data-f="tp1R"/></label>
+          <label><span>TP2 in R</span><input type="number" step="0.25" min="0.25" data-f="tp2R"/></label>
+          <button class="btn-ghost" data-act="fill">FILL LEVELS</button>
         </fieldset>
-        <label>Stop loss<input type="number" step="any" data-f="sl"/></label>
-        <label>TP1 <span class="dim">(${Math.round(ACCOUNT.tp1Fraction * 100)}%)</span><input type="number" step="any" data-f="tp1"/></label>
-        <label>TP2 <span class="dim">(rest)</span><input type="number" step="any" data-f="tp2"/></label>
-        <label>Positions already open <span class="dim">(of ${ACCOUNT.maxPositions})</span><input type="number" min="0" max="${ACCOUNT.maxPositions}" step="1" data-f="open"/></label>
+        <label><span>Stop loss</span><input type="number" step="any" min="0" data-f="sl"/></label>
+        <label><span>TP1 <span class="dim">closes ${Math.round(ACCOUNT.tp1Fraction * 100)}%</span></span><input type="number" step="any" min="0" data-f="tp1"/></label>
+        <label><span>TP2 <span class="dim">closes the rest</span></span><input type="number" step="any" min="0" data-f="tp2"/></label>
+        <label><span>Positions already open <span class="dim">of ${ACCOUNT.maxPositions}</span></span><input type="number" min="0" max="${ACCOUNT.maxPositions}" step="1" data-f="open"/></label>
       </section>
-      <section class="ticket-out" data-out></section>
+      <section class="ticket-out" data-out aria-label="Ticket"></section>
     </div>`);
 
   const $ = (s) => root.querySelector(s);
@@ -116,113 +118,155 @@ export function mountOrderTicket(root, { params = [] }) {
   function syncInputs() {
     field('symbol').value = st.symbol;
     ['entry', 'sl', 'tp1', 'tp2', 'slPct', 'tp1R', 'tp2R', 'open'].forEach(k => setField(k, st[k]));
-    root.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('on', b.dataset.side === st.side));
+    root.querySelectorAll('[data-side]').forEach(b => { const on = b.dataset.side === st.side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   }
 
   function fill() {
     if (!Number.isFinite(st.entry)) return;
     Object.assign(st, levelsFromR({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract?.tickSize ?? 0.01 }));
-    syncInputs(); paintOut();
+    syncInputs(); paint();
   }
 
-  function paintChips() {
-    const sv = sessionView(appState.get().market);
-    const sl = slots(st.open);
-    render($('[data-chips]'), html`
-      <div class="ctx-chip"><span class="status-dot ${sv.cls}"></span><span class="cc-val">${sv.text ?? '—'}</span></div>
-      ${sv.ready && html`<div class="ctx-chip"><span class="cc-lbl">${sv.boundary} IN</span><span class="cc-val">${longCountdown(sv.inMs)}</span></div>`}
-      <div class="ctx-chip"><span class="cc-lbl">SLOTS FREE</span><span class="cc-val ${sl.free ? '' : 'neg'}">${sl.free}/${ACCOUNT.maxPositions}</span></div>`);
-    $('[data-last]').textContent = last ? `last ${px(last)}` : '';
-  }
+  const price = (v) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: decimals(contract?.tickSize ?? 0.01), maximumFractionDigits: decimals(contract?.tickSize ?? 0.01) }) : '—');
+  const amount = (v) => (Number.isFinite(v) ? v.toFixed(decimals(contract?.stepSize ?? 0.01)) : '—');
 
-  function paintOut() {
-    const out = $('[data-out]');
-    if (!contract) { render(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${err ?? 'Loading the contract…'}</div></div>`); return; }
-    const price = st.entry ?? last;
-    const size = planSize({ price, stepSize: contract.stepSize, minNotional: contract.minNotional });
+  /** Everything the screen says, from the plan, the contract and the session. */
+  function plan() {
     const sv = sessionView(appState.get().market);
-    const sl = slots(st.open);
-    const ready = [st.entry, st.sl, st.tp1, st.tp2].every(Number.isFinite);
-    const t = ready ? makeTicket({ side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp2: st.tp2, size, maintPct: contract.maintPct }) : null;
-    const warnings = [];
-    if (sv.ready && sv.state !== 'RTH') warnings.push(`${sv.text} — the intraday plan opens positions in regular hours only.`);
-    if (sv.ready && sv.state === 'RTH' && sv.inMs < 30 * 60_000) warnings.push(`The bell is in ${longCountdown(sv.inMs)} — too little time for an intraday plan to play out.`);
-    if (!sl.free) warnings.push('All five slots are in use.');
-    if (t?.ok && !t.stopInsideLiquidation) warnings.push('The stop is beyond the liquidation price — it would never trigger.');
-    if (t?.ok && !size.splitExact) warnings.push(`Odd step count: TP1 takes ${t.tp1Qty}, TP2 ${t.tp2Qty} (not exactly 50/50).`);
-    if (last && st.entry && Math.abs(st.entry / last - 1) > 0.03) warnings.push(`Entry is ${((st.entry / last - 1) * 100).toFixed(1)}% from the last price.`);
-    const closeLabel = sv.ready && sv.state === 'RTH' ? `in ${longCountdown(sv.inMs)}` : null;
-    const closeAt = sv.ready && sv.state === 'RTH' ? Date.now() + sv.inMs : sv.ready ? sv.day?.close ?? null : null;
+    const free = slots(st.open).free;
+    if (!contract) return { sv, free };
+    const size = planSize({ price: st.entry ?? last, stepSize: contract.stepSize, minNotional: contract.minNotional });
+    const missing = [['entry', 'entry'], ['sl', 'stop loss'], ['tp1', 'TP1'], ['tp2', 'TP2']].filter(([k]) => !Number.isFinite(st[k])).map(([, n]) => n);
+    const t = missing.length ? null : makeTicket({ side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp2: st.tp2, size, maintPct: contract.maintPct });
+    const open = sv.ready && sv.state === 'RTH';
+    const closeAt = sv.ready ? (open ? Date.now() + sv.inMs : sv.day?.close ?? null) : null;
     const fx = t?.ok ? fundingExposure({ side: st.side, qty: t.qty, entry: t.entry, rate: contract.funding, nextAt: contract.nextFundingAt, closeAt }) : null;
-    if (fx?.crosses && Math.abs(contract.funding) >= 0.0005) warnings.push(`Funding ${(contract.funding * 100).toFixed(3)}% settles at ${new Date(contract.nextFundingAt).toISOString().slice(11, 16)} UTC, inside the hold: ${usd(fx.usd)} (${(fx.usd / -t.usd.stop).toFixed(2)}R).`);
 
-    render(out, html`
-      <div class="wdv2-panel">
-        <div class="wdv2-ptitle">SIZE · ${contract.symbol}</div>
-        <div class="kv-grid">
-          <span>Quantity</span><b>${size.qty || '—'}</b>
-          <span>Notional</span><b>$${size.notional.toFixed(2)}</b>
-          <span>Margin (${ACCOUNT.leverage}x)</span><b>$${size.margin.toFixed(2)}</b>
-          <span>TP1 / TP2 legs</span><b class="${size.feasible ? '' : 'neg'}">${size.feasible ? `${size.tp1Qty} / ${size.tp2Qty}` : '✕'}</b>
-          <span>Step · tick · min</span><b class="dim">${contract.stepSize} · ${contract.tickSize} · $${contract.minNotional}</b>
-        </div>
-        ${!size.feasible && html`<div class="neg small">${size.reasons.join(' · ')}</div>`}
-      </div>
-      ${t && !t.ok && html`<div class="wdv2-panel"><div class="neg">${t.errors.join(' · ')}</div></div>`}
-      ${t?.ok && html`
-        <div class="wdv2-panel">
-          <div class="wdv2-ptitle">OUTCOMES <span class="wdv2-ptitle-right dim">fees included · taker ${ACCOUNT.takerFee * 100}% / maker ${ACCOUNT.makerFee * 100}%</span></div>
+    // Reasons not to enter come first; the rest is worth knowing.
+    const stops = [], notes = [];
+    if (t?.ok && !t.stopInsideLiquidation) stops.push(['STOP BEYOND LIQUIDATION', 'The stop is beyond the liquidation price, so it would never trigger.']);
+    if (!free) stops.push(['NO FREE SLOT', `All ${ACCOUNT.maxPositions} slots are in use.`]);
+    if (sv.ready && !open) stops.push([sv.text, 'The intraday plan opens positions in regular hours only.']);
+    if (!sv.ready) notes.push('The US calendar is not loaded, so the panel cannot say whether the market is open.');
+    if (open && sv.inMs < 30 * 60_000) notes.push(`The market closes in ${Math.max(1, Math.ceil(sv.inMs / 60_000))} min: too little time for an intraday plan to play out.`);
+    if (t?.ok && last && Math.abs(st.entry / last - 1) > 0.03) notes.push(`Entry is ${signedNum((st.entry / last - 1) * 100, 1)}% from the last price.`);
+    if (fx?.crosses && Math.abs(contract.funding) >= 0.0005) notes.push(`Funding ${signedNum(contract.funding * 100, 3)}% settles at ${hhmm(contract.nextFundingAt)} UTC, inside the hold: ${usd(fx.usd)} (${signedNum(fx.usd / -t.usd.stop)}R).`);
+    if (err) notes.push(`Contract data not refreshed (${err}): price, funding and limits may be old.`);
+    return { sv, free, size, missing, t, stops, notes, fx, closeLabel: closeAt && open ? `${hhmm(closeAt)} UTC` : null };
+  }
+
+  function paintAnswer(p) {
+    const a = sessionAnswer(p.sv);
+    const slotsText = `${p.free} of ${ACCOUNT.maxPositions} slots free.`;
+    const say = (kind, head, detail, retry = false) => setAnswer(root, {
+      kind, head,
+      body: html`<span class="answer-detail">${detail}</span>${retry && html`<button class="btn-ghost" data-act="retry" data-k="retry">RETRY</button>`}`,
+    });
+    const name = st.symbol.replace(/USDT$/, '');
+    if (!contract) {
+      if (err) say('error', 'CONTRACT NOT READ', `${err}.`, true);
+      else say('loading', `LOADING ${name}`, '');
+    } else if (!p.size.feasible) say('error', 'CANNOT BE SIZED', `${p.size.reasons.join('. ')}.`);
+    else if (p.missing.length) say('plain', 'PLAN NOT COMPLETE', `Missing: ${p.missing.join(', ')}.`);
+    else if (!p.t.ok) say('error', 'LEVELS IN THE WRONG ORDER', `${p.t.errors.join('. ')}.`);
+    else {
+      const line = `${st.side} ${amount(p.t.qty)} ${name} · RISK $${Math.abs(p.t.usd.stop).toFixed(2)}`;
+      if (p.stops.length) say('refused', `DO NOT ENTER YET · ${p.stops[0][0]}`, html`${line}. ${a.detail} ${slotsText}`);
+      else say('plain', line, html`${a.head}. ${a.detail} ${slotsText}`);
+    }
+    tickCounts(root, p.sv);
+  }
+
+  function paintOut(p) {
+    const out = $('[data-out]');
+    if (!contract) { repaint(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${err ? 'No ticket without the contract: its price, step and limits set the size.' : 'Loading the contract…'}</div></div>`); return; }
+    const { size, t, fx } = p;
+    const buy = st.side === 'LONG' ? 'BUY' : 'SELL', sell = st.side === 'LONG' ? 'SELL' : 'BUY';
+    const ofAccount = (v) => `${signedNum(v / ACCOUNT.equityUsd * 100)}%`;
+    const warnings = t?.ok ? [...p.stops.map(s => s[1]), ...p.notes] : p.notes;
+    repaint(out, html`
+      ${warnings.length > 0 && html`<div class="wdv2-panel ticket-warn">${warnings.map(w => html`<div>⚠ ${w}</div>`)}</div>`}
+      <div class="ticket-pair">
+        ${t?.ok && html`<div class="wdv2-panel">
+          <div class="wdv2-ptitle"><span>OUTCOMES</span><span class="wdv2-ptitle-right">fees included · taker ${ACCOUNT.takerFee * 100}%, maker ${ACCOUNT.makerFee * 100}%</span></div>
           <table class="data-table outcome-table">
-            <thead><tr><th>path</th><th class="num">USD</th><th class="num">R</th><th class="num">% of $${ACCOUNT.equityUsd}</th></tr></thead>
+            <thead><tr><th>PATH</th><th class="num">USD</th><th class="num">R</th><th class="num">% OF $${ACCOUNT.equityUsd}</th></tr></thead>
             <tbody>
-              <tr><td>Stopped out</td><td class="num neg">${usd(t.usd.stop)}</td><td class="num">−1.00</td><td class="num">${(t.usd.stop / ACCOUNT.equityUsd * 100).toFixed(2)}%</td></tr>
-              <tr><td>TP1, then break-even</td><td class="num ${t.usd.tp1ThenBE >= 0 ? 'pos' : 'neg'}">${usd(t.usd.tp1ThenBE)}</td><td class="num">${t.r.tp1ThenBE.toFixed(2)}</td><td class="num">${(t.usd.tp1ThenBE / ACCOUNT.equityUsd * 100).toFixed(2)}%</td></tr>
-              <tr><td>TP1 and TP2</td><td class="num pos">${usd(t.usd.tp1ThenTp2)}</td><td class="num">${t.r.tp1ThenTp2.toFixed(2)}</td><td class="num">${(t.usd.tp1ThenTp2 / ACCOUNT.equityUsd * 100).toFixed(2)}%</td></tr>
+              <tr><td>Stopped out</td><td class="num neg">${usd(t.usd.stop)}</td><td class="num">−1.00</td><td class="num">${ofAccount(t.usd.stop)}</td></tr>
+              <tr><td>TP1, then break-even</td><td class="num ${t.usd.tp1ThenBE >= 0 ? 'pos' : 'neg'}">${usd(t.usd.tp1ThenBE)}</td><td class="num">${signedNum(t.r.tp1ThenBE)}</td><td class="num">${ofAccount(t.usd.tp1ThenBE)}</td></tr>
+              <tr><td>TP1 and TP2</td><td class="num ${t.usd.tp1ThenTp2 >= 0 ? 'pos' : 'neg'}">${usd(t.usd.tp1ThenTp2)}</td><td class="num">${signedNum(t.r.tp1ThenTp2)}</td><td class="num">${ofAccount(t.usd.tp1ThenTp2)}</td></tr>
             </tbody>
           </table>
+        </div>`}
+        <div class="wdv2-panel">
+          <div class="wdv2-ptitle"><span>SIZE AND LIMITS · ${contract.symbol}</span></div>
           <div class="kv-grid">
-            <span>Stop distance</span><b>${t.stopDistPct.toFixed(2)}%</b>
-            <span>Liquidation (approx., isolated)</span><b class="${t.stopInsideLiquidation ? '' : 'neg'}">${px(t.liquidation)}</b>
-            <span>Next funding</span><b>${Number.isFinite(contract.nextFundingAt) ? html`${new Date(contract.nextFundingAt).toISOString().slice(11, 16)} UTC · ${(contract.funding * 100).toFixed(4)}% · ${fx?.crosses ? usd(fx.usd) : html`<span class="dim">after the close</span>`}` : '—'}</b>
+            <span>Quantity</span><b>${size.qty ? amount(size.qty) : '—'}${size.feasible ? ` (TP1 ${amount(size.tp1Qty)}, TP2 ${amount(size.tp2Qty)}${size.splitExact ? '' : ': the odd step goes to TP1'})` : ''}</b>
+            <span>Notional</span><b>$${size.notional.toFixed(2)}, margin $${size.margin.toFixed(2)}</b>
+            ${t?.ok && html`<span>Stop distance</span><b>${t.stopDistPct.toFixed(2)}%</b>
+            <span>Liquidation, about</span><b class="${t.stopInsideLiquidation ? '' : 'neg'}">${price(t.liquidation)}</b>`}
+            <span>Next funding</span><b>${Number.isFinite(contract.nextFundingAt) ? `${hhmm(contract.nextFundingAt)} UTC, ${(contract.funding * 100).toFixed(4)}%${!fx ? '' : fx.crosses ? `, ${usd(fx.usd)}` : ', after the close'}` : '—'}</b>
+            <span>Contract</span><b class="dim">step ${contract.stepSize}, tick ${contract.tickSize}, minimum $${contract.minNotional}</b>
           </div>
         </div>
+      </div>
+      ${t?.ok && html`
         <div class="wdv2-panel">
-          <div class="wdv2-ptitle">ON BINANCE <button class="btn-ghost btn-xs wdv2-ptitle-right" data-act="copy">⧉ COPY</button></div>
+          <div class="wdv2-ptitle"><span>TYPE INTO BINANCE</span><button class="btn-primary" data-act="copy" data-k="copy">${copied || 'COPY TICKET'}</button></div>
           <ol class="ticket-steps">
             <li>${contract.symbol}: margin mode <b>Isolated</b>, leverage <b>${ACCOUNT.leverage}x</b>.</li>
-            <li>Entry: <b class="${st.side === 'LONG' ? 'long' : 'short'}">${st.side === 'LONG' ? 'BUY' : 'SELL'} ${t.qty}</b> at ${px(t.entry)}.</li>
-            <li>Stop: STOP_MARKET <b>${st.side === 'LONG' ? 'SELL' : 'BUY'} ${t.qty}</b>, trigger ${px(t.sl)}, reduce-only.</li>
-            <li>TP1: LIMIT <b>${st.side === 'LONG' ? 'SELL' : 'BUY'} ${t.tp1Qty}</b> at ${px(t.tp1)}, reduce-only.</li>
-            <li>TP2: LIMIT <b>${st.side === 'LONG' ? 'SELL' : 'BUY'} ${t.tp2Qty}</b> at ${px(t.tp2)}, reduce-only.</li>
-            <li>When TP1 fills: move the stop to <b>${px(t.entry)}</b> for the remaining ${t.tp2Qty}.</li>
-            <li>Flat before the close${closeLabel ? html` (<b>${closeLabel}</b>)` : ''}: market-close whatever is left.</li>
+            <li>Entry: <b class="${st.side === 'LONG' ? 'long' : 'short'}">${buy} ${amount(t.qty)}</b> at <b>${price(t.entry)}</b>.</li>
+            <li>Stop: STOP_MARKET <b>${sell} ${amount(t.qty)}</b>, trigger <b>${price(t.sl)}</b>, reduce-only.</li>
+            <li>TP1: LIMIT <b>${sell} ${amount(t.tp1Qty)}</b> at <b>${price(t.tp1)}</b>, reduce-only.</li>
+            <li>TP2: LIMIT <b>${sell} ${amount(t.tp2Qty)}</b> at <b>${price(t.tp2)}</b>, reduce-only.</li>
+            <li>When TP1 fills: move the stop to <b>${price(t.entry)}</b> for the remaining ${amount(t.tp2Qty)}.</li>
+            <li>Flat before the close${p.closeLabel && html` at <b>${p.closeLabel}</b>`}: market-close whatever is left.</li>
           </ol>
         </div>`}
-      ${warnings.length > 0 && html`<div class="wdv2-panel ticket-warn">${warnings.map(w => html`<div>⚠ ${w}</div>`)}</div>`}
-      <div class="dim small ticket-foot">Planning aid only. The panel places no orders; the numbers are what you type into Binance.</div>`);
-    out.querySelector('[data-act="copy"]')?.addEventListener('click', async (e) => {
-      try { await navigator.clipboard.writeText(ticketText(t, contract, closeLabel)); e.target.textContent = '✓ COPIED'; } catch { e.target.textContent = 'COPY BLOCKED'; }
-    });
+      <div class="ticket-foot">Planning aid only. The panel places no orders: you type these numbers into Binance.</div>`);
   }
 
+  function paint() {
+    const p = plan();
+    paintAnswer(p); paintOut(p);
+    $('[data-last]').textContent = last ? `last ${price(last)}` : '';
+  }
+
+  // Price, funding and limits all come from here. A plan is never filled from an
+  // older read, and an answer for a ticker that is no longer selected is dropped.
   async function loadContract() {
+    const sym = st.symbol;
     try {
-      perps = perps ?? await fetchEquityPerps();
-      contract = perps.get(st.symbol) ?? null;
-      err = contract ? null : `${st.symbol} is not a trading US-equity perp`;
+      const perps = await fetchEquityPerps();
+      if (closed || sym !== st.symbol) return;
+      contract = perps.get(sym) ?? null;
+      err = contract ? null : `${sym} is not a trading US-equity perp`;
       last = contract?.price ?? null;
-      if (!Number.isFinite(st.entry) && last) st.entry = last;
-      if (contract && !Number.isFinite(st.sl)) fill(); else syncInputs();
-    } catch (e) { err = e.message; }
-    paintChips(); paintOut();
+      if (!Number.isFinite(st.entry) && last && !touched) { st.entry = last; fill(); syncInputs(); }
+    } catch (e) {
+      if (closed || sym !== st.symbol) return;
+      err = e.message;
+    }
+    paint();
   }
 
   async function pollLast() {
+    const sym = st.symbol;
     try {
-      const j = await getJSON('/fapi/v1/ticker/price', { symbol: st.symbol });
+      const j = await getJSON('/fapi/v1/ticker/price', { symbol: sym });
+      if (closed || sym !== st.symbol || !contract) return;
       last = parseFloat(j.price);
-      paintChips();
     } catch { /* keep the previous print */ }
+  }
+
+  async function copyTicket() {
+    const p = plan();
+    if (!p.t?.ok) return;
+    try { await navigator.clipboard.writeText(ticketText(p.t, contract, p.closeLabel)); copied = 'COPIED'; } catch { copied = 'COPY BLOCKED'; }
+    if (closed) return;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => { copied = ''; paint(); }, 2000);
+    paint();
   }
 
   root.addEventListener('click', (e) => {
@@ -231,21 +275,30 @@ export function mountOrderTicket(root, { params = [] }) {
     const a = e.target.closest('[data-act]')?.dataset.act;
     if (a === 'last' && last) { st.entry = last; syncInputs(); fill(); }
     if (a === 'fill') fill();
+    if (a === 'copy') copyTicket();
+    if (a === 'retry') { err = null; paint(); loadContract(); }
   });
   root.addEventListener('input', (e) => {
     const k = e.target.dataset.f;
     if (!k || k === 'symbol') return;
     st[k] = k === 'open' ? Math.max(0, Math.min(ACCOUNT.maxPositions, parseInt(e.target.value, 10) || 0)) : num(k);
-    persist(); paintChips(); paintOut();
+    if (['entry', 'sl', 'tp1', 'tp2'].includes(k)) touched = true;
+    persist(); paint();
   });
   field('symbol').addEventListener('change', (e) => {
     st.symbol = e.target.value; st.entry = st.sl = st.tp1 = st.tp2 = null;
-    persist(); syncInputs(); loadContract();
+    contract = null; last = null; err = null; touched = false;
+    persist(); syncInputs(); paint(); loadContract();
   });
+  // Enter in the risk fields fills the levels; leaving the slot field shows the number in force.
+  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ['slPct', 'tp1R', 'tp2R'].includes(e.target.dataset.f)) fill(); });
+  field('open').addEventListener('change', () => setField('open', st.open));
 
   syncInputs();
+  paint();
   loadContract();
-  const timer = setInterval(() => { paintChips(); }, 1000);
+  const timer = setInterval(paint, 1000);
   const poll = setInterval(pollLast, 5000);
-  return () => { clearInterval(timer); clearInterval(poll); };
+  const refresh = setInterval(loadContract, 60_000);
+  return () => { closed = true; clearInterval(timer); clearInterval(poll); clearInterval(refresh); clearTimeout(copiedTimer); };
 }
