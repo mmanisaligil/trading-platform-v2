@@ -16,7 +16,7 @@
 import { html, render, repaint } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
-import { px, ago } from '../lib/format.js';
+import { ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { fetchEquityPerps } from '../../adapters/binance.js';
 import { fetchSnapshots } from '../../adapters/alpaca.js';

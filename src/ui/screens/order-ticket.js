@@ -136,7 +136,7 @@ export function mountOrderTicket(root, { params = [] }) {
     const free = slots(st.open).free;
     if (!contract) return { sv, free };
     const size = planSize({ price: st.entry ?? last, stepSize: contract.stepSize, minNotional: contract.minNotional });
-    const missing = [['entry', 'entry'], ['sl', 'stop loss'], ['tp1', 'TP1'], ['tp2', 'TP2']].filter(([k]) => !Number.isFinite(st[k])).map(([, n]) => n);
+    const missing = [['entry', 'entry'], ['sl', 'stop loss'], ['tp1', 'TP1'], ['tp2', 'TP2']].filter(([k]) => !(st[k] > 0)).map(([, n]) => n);
     const t = missing.length ? null : makeTicket({ side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp2: st.tp2, size, maintPct: contract.maintPct });
     const open = sv.ready && sv.state === 'RTH';
     const closeAt = sv.ready ? (open ? Date.now() + sv.inMs : sv.day?.close ?? null) : null;
