@@ -254,7 +254,7 @@ export function mountPredictive(root, { params = [] }) {
         <span class="${lcls}" title="Squeeze momentum — a lean, not a direction">lean ${arrow} ${lword}</span>
         <button class="act-btn act-detail" data-wd="${sym}" data-k="wd" title="Open ${sym} in Watchdog">WATCHDOG</button>
       </div>
-      ${c.state === 'released' && s2 && html`<div class="pe-released"><span class="pip pip-${s2.pip} st-${s2.status}">${PIP_GLYPH[s2.pip]}</span> S2 on this bar: ${s2.summary}${s2.vetoes.length ? ` — ${s2.vetoes.join('; ')}` : ''}</div>`}
+      ${c.state === 'released' && s2 && html`<div class="pe-s2note"><span class="pip pip-${s2.pip} st-${s2.status}">${PIP_GLYPH[s2.pip]}</span> S2 on this bar: ${s2.summary}${s2.vetoes.length ? ` — ${s2.vetoes.join('; ')}` : ''}</div>`}
       <div class="pe-needs">
         <div class="pe-need ${c.depthOk ? 'ok' : 'bad'}"><span>${c.depthOk ? '✓' : '✕'}</span>V4 range depth ${atrTxt(c.heightAtr)} · needs ≥ ${c.minDepthAtr} ATR (as of this bar)</div>
         <div class="pe-need"><span>·</span>V2 the release bar’s volume must be ≥ ${c.volNeeded}× average · this bar ${Number.isFinite(c.volRatio) ? c.volRatio.toFixed(2) : '—'}×</div>

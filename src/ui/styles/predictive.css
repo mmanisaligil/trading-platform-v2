@@ -15,7 +15,7 @@
 .pe-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 10px; padding: 10px 12px 0; overflow: hidden; }
 .pe-left { overflow: auto; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius2); background: var(--bg1); }
 .pe-right { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 10px; min-width: 0; }
-@media (max-width: 1100px) { .pe-body { grid-template-columns: 1fr; overflow-y: auto; } .pe-left { max-height: 50vh; } .pe-right { overflow: visible; } }
+@media (max-width: 1100px) { .pe-body { display: flex; flex-direction: column; overflow-y: auto; } .pe-left { flex: none; max-height: 50vh; } .pe-right { overflow: visible; } }
 /* A short window (or 200% zoom) scrolls the whole screen instead of squeezing the panels. */
 @media (max-height: 620px) {
   .screen:has(> .pe-body) { overflow-y: auto; }
@@ -39,7 +39,7 @@
 
 .pe-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-family: var(--font-data); font-size: var(--fs-label); }
 .pe-detail-head .act-btn { margin-left: auto; }
-.pe-released { font-size: 13px; color: var(--text2); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+.pe-s2note { font-size: 13px; color: var(--text2); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
 .pe-needs { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
 .pe-need { display: flex; gap: 8px; font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); }
 .pe-need span { width: 10px; flex-shrink: 0; color: var(--text3); }
