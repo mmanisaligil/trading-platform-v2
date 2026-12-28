@@ -33,6 +33,6 @@
     "equity:diag": "node tools/equity-diagnostics.js"
   },
   "devDependencies": {
-    "vite": "^5.4.0"
+    "vite": "^8.4.6"
   }
 }
