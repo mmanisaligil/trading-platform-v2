@@ -9,11 +9,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { loadKlines, checkSeries, readMeta, MARKETS } from './lib/binance.js';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
+import { arg } from './lib/args.js';
 
 const market  = arg('market', 'perp');
 const symbols = arg('symbols', 'BTCUSDT').split(',').map(s => s.trim().toUpperCase());

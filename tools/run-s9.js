@@ -16,11 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_ROOT } from './lib/binance.js';
 import { simulateCarry, summarizeCarry, CARRY_DEFAULTS } from './harness/carry.js';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
+import { arg } from './lib/args.js';
 
 const symbols  = arg('symbols', 'BTCUSDT,ETHUSDT,SOLUSDT').split(',').map(s => s.trim().toUpperCase());
 const from     = arg('from', '2021-01-01');

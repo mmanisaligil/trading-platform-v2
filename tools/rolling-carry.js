@@ -19,14 +19,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_ROOT } from './lib/binance.js';
 import { simulateCarry, CARRY_DEFAULTS } from './harness/carry.js';
+import { arg } from './lib/args.js';
 
 const SETTLE_PER_YEAR = 3 * 365;   // 8h funding
 const DAY = 86400000;
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
 
 const symbols  = arg('symbols', 'BTCUSDT,ETHUSDT,SOLUSDT').split(',').map(s => s.trim().toUpperCase());
 const from     = arg('from', '2021-01-01');

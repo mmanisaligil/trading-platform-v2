@@ -17,11 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { summarize } from './harness/simulator.js';
 import { PAPER_RULE, classifyWindow } from './paper/ledger.js';
-
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
+import { arg } from './lib/args.js';
 
 const file = process.argv[2];
 if (!file || !fs.existsSync(file)) { console.error(`usage: node tools/paper-monitor.js <results.json> [--dir LONG|SHORT] [--months 6]`); process.exit(1); }

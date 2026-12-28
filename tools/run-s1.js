@@ -24,11 +24,7 @@ import { S1 } from '../src/scenarios/s1-trend-continuation.js';
 import { emaArr } from '../src/core/math.js';
 import { evaluate } from '../src/scenarios/contract.js';
 import { s1Geometry } from '../src/scenarios/s1-geometry.js';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
+import { arg } from './lib/args.js';
 
 const symbols = arg('symbols', 'BTCUSDT').split(',').map(s => s.trim().toUpperCase());
 const tf      = arg('tf', '1h');

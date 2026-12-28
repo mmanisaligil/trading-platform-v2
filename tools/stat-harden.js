@@ -30,11 +30,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { arg } from './lib/args.js';
 
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
 const candidateCode = (arg('candidate', 'S2')).toUpperCase();
 const files = process.argv.slice(2).filter(a => a.endsWith('.json') && fs.existsSync(a));
 if (files.length < 2) { console.error('usage: node tools/stat-harden.js --candidate S2 <file1.json> <file2.json> …'); process.exit(1); }

@@ -17,11 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { replay } from './harness/replay.js';
 import { ANALYZE_OPTS } from '../src/config/opts.js';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
+import { arg } from './lib/args.js';
 
 const symbol = arg('symbol', 'BTCUSDT').toUpperCase();
 const tf     = arg('tf', '1h');

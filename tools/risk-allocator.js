@@ -25,8 +25,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { arg } from './lib/args.js';
 
-const arg = (name, fb = null) => { const i = process.argv.indexOf(`--${name}`); return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fb; };
 const files = process.argv.slice(2).filter(a => a.endsWith('.json') && fs.existsSync(a));
 if (files.length < 2) { console.error('usage: node tools/risk-allocator.js <s2.json> <s1.json> [--weights equal|inverse-vol|ratio] [--ratio S2:2,S1:1] [--split DATE]'); process.exit(1); }
 const weightMode = arg('weights', 'inverse-vol');

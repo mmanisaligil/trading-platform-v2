@@ -24,8 +24,8 @@ import { getJSON } from '../src/adapters/binance.js';
 import { isUsEquityPerp, parseEquityPerp, isLeveragedName } from '../src/stocks/instruments.js';
 import { planSize } from '../src/stocks/sizing.js';
 import { loadAssets, EQUITY_DIR } from './lib/alpaca.js';
+import { argRaw as arg } from './lib/args.js';
 
-const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
 const MIN_VOL = Number(arg('min-vol', 2e6));
 const DAYS = Number(arg('days', 14));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));

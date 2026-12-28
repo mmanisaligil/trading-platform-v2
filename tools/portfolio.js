@@ -27,11 +27,7 @@ import path from 'node:path';
 import { summarize } from './harness/simulator.js';
 import { tagTrades } from './harness/regime-layer.js';
 import { loadKlines, intervalMs } from './lib/binance.js';
-
-const arg = (name, fallback = null) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
+import { arg } from './lib/args.js';
 
 const files = process.argv.slice(2).filter(a => a.endsWith('.json') && fs.existsSync(a));
 if (files.length < 2) { console.error(`usage: node tools/portfolio.js <s1.json> <s2.json> [--policy union|regime-gate] [--split DATE] [--label L]`); process.exit(1); }

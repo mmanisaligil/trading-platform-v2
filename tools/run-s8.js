@@ -14,11 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { simulateXSection, summarizeXSection, XS_DEFAULTS } from './harness/xsection.js';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-}
+import { arg } from './lib/args.js';
 
 const DEFAULT_UNIVERSE = [
   'BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','DOGEUSDT',
