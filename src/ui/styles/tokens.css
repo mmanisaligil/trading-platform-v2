@@ -33,10 +33,6 @@
   --cyan2:     #0099cc;
   --orange:    #ff8c00;
   --purple:    #9966ff;
-  --watch:     #ff9900;
-
-  --accent:    #00d4ff;
-  --accent2:   #00f5a0;
 
   /* v0.9 — research status of a scenario (src/scenarios/registry.js) */
   --st-paper:   var(--cyan);

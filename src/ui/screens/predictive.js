@@ -13,7 +13,7 @@
 
 import { html, render } from '../lib/html.js';
 import { createPrefs } from '../lib/prefs.js';
-import { px, utc, ago } from '../lib/format.js';
+import { px, utc } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openOrderFlowStream, fetchDepth, fetchAggTrades } from '../../adapters/binance.js';
 import { CancelledError } from '../../adapters/queue.js';

@@ -105,7 +105,6 @@
 }
 .nav-home:hover { background: rgba(0,212,255,0.1); }
 .nav-sep { color: var(--text4); font-size: 10px; }
-.nav-breadcrumb { font-family: var(--font-data); font-size: 11px; color: var(--text3); letter-spacing: 0.1em; }
 .nav-btn {
   font-family: var(--font-data); font-size: 11px; letter-spacing: 0.1em; color: var(--text3);
   background: none; border: 1px solid transparent; padding: 5px 12px; border-radius: var(--radius);
