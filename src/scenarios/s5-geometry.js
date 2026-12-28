@@ -26,8 +26,8 @@ export const SL_BUFFER_ATR = 0.30;
 // rather than at S1/S2's 1.5.
 export const MIN_REWARD_R = 2.0;
 
-// Same risk floor and reason as the rest of the set.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here: the simulator refuses a fill closer to its stop than
+// `minRiskAtr` (tools/harness/simulator.js), the same for every scenario.
 
 /**
  * s5Geometry(ctx, cfg) → geo | null

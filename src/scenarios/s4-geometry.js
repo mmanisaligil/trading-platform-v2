@@ -32,10 +32,10 @@ export const SL_BUFFER_ATR = 0.15;
 // cases where the opposite pool sits too close to bother.
 export const MIN_REWARD_R = 1.5;
 
-// Same risk floor and reason as the other scenarios: an entry a few basis
-// points from its own stop amplifies per-R loss past what costs survive. A
-// sweep reclaim CAN fill very close to the wick, so the floor bites here.
-export const MIN_RISK_ATR = 0.30;
+// No risk floor here. An entry a few basis points from its own stop amplifies
+// per-R loss past what costs survive, and a sweep reclaim CAN fill very close
+// to the wick. The simulator refuses those fills for every scenario
+// (`minRiskAtr` in tools/harness/simulator.js).
 
 /**
  * s4Geometry(ctx, cfg) → geo | null
