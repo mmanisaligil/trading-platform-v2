@@ -18,8 +18,8 @@
 .nav-hubs { display: inline-flex; gap: 4px; }
 .nav-hub {
   --hc: var(--cyan);
-  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.14em; color: var(--text3);
-  background: none; border: 1px solid var(--border); padding: 4px 9px; border-radius: var(--radius); cursor: pointer;
+  font-family: var(--font-data); font-size: var(--fs-label); letter-spacing: 0.06em; color: var(--text2);
+  background: none; border: 1px solid var(--border-ctl); padding: 4px 9px; border-radius: var(--radius); cursor: pointer;
 }
 .nav-hub:hover { color: var(--text1); }
 .nav-hub.active { color: var(--hc); border-color: var(--hc); }
@@ -28,10 +28,10 @@
 .module-toolbar .toolbar-filters { display: inline-flex; gap: 6px; align-items: center; }
 .module-toolbar .search-box,
 .module-toolbar .filter-sel {
-  font-family: var(--font-data); font-size: 11px; color: var(--text1);
-  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px;
+  font-family: var(--font-data); font-size: var(--fs-data); color: var(--text1);
+  background: var(--bg2); border: 1px solid var(--border-ctl); border-radius: var(--radius); height: 28px; padding: 0 8px;
 }
-.module-toolbar .search-box:focus, .module-toolbar .filter-sel:focus { outline: none; border-color: var(--cyan2); }
+.module-toolbar .search-box::placeholder { color: var(--text3); }
 .table-empty { text-align: center; color: var(--text3); padding: 24px !important; }
 
 .warn { color: var(--yellow); }

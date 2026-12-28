@@ -18,11 +18,14 @@
   --bg4:       #132536;
   --border:    #1a3050;
   --border2:   #243d58;
+  --border-ctl: var(--text4);   /* edge of a control, 3:1 */
 
   --text1:     #d0e8ff;
-  --text2:     #7aa8cc;
-  --text3:     #3a6080;
-  --text4:     #1e3a52;
+  /* Contrast on --bg3, the lightest surface text sits on: text2 8.2:1,
+     text3 4.5:1 (labels), text4 3.2:1 (glyphs and disabled only, never text). */
+  --text2:     #8fbadb;
+  --text3:     #5f89aa;
+  --text4:     #48708f;
 
   --green:     #00f5a0;
   --green2:    #00c97a;
@@ -63,6 +66,11 @@
   --font-ui:    'Rajdhani', system-ui, sans-serif;
   --font-data:  'Share Tech Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
+  /* Type sizes for the shared parts and reworked screens */
+  --fs-label: 11px;   /* labels, tags, table heads */
+  --fs-data:  12px;   /* data, buttons, notes */
+  --fs-answer: 16px;  /* the one line a screen exists for */
+
   --nav-h: 48px;
   --radius: 4px;
   --radius2: 8px;
@@ -79,6 +87,11 @@ html, body {
   overflow: hidden;
 }
 button { font: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 
 @keyframes pulse {
   0%,100% { opacity: 1; }
