@@ -16,6 +16,9 @@ data/
 # Golden master working output — the committed baseline lives in test/golden/
 test/golden/*.actual.json
 
+# Session worktrees live inside the repo folder
+.claude/worktrees/
+
 .DS_Store
 Thumbs.db
 *.log

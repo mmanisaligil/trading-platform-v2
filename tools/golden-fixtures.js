@@ -9,12 +9,23 @@
 // no network. Same inputs → same bytes, forever.
 // ══════════════════════════════════════════════════════════════════
 
+import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-// The older versions sit beside this repo, in trading-platform/legacy/.
-const LEGACY_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../legacy');
+// The older versions sit beside the main checkout, in trading-platform/legacy/.
+// Walk up to find them, so this also works in a worktree (.claude/worktrees/*),
+// which sits deeper than the main checkout.
+function findLegacyDir() {
+  const start = path.dirname(fileURLToPath(import.meta.url));
+  for (let dir = start; ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, 'legacy');
+    if (fs.existsSync(path.join(candidate, 'v0.8/v8.2.0/engine.js'))) return candidate;
+    if (path.dirname(dir) === dir) return path.resolve(start, '../../legacy');
+  }
+}
+const LEGACY_DIR = findLegacyDir();
 
 // Cached kline archive lives outside this repo (it is large and regenerable).
 // Override with GOLDEN_DATA_DIR if it moves.
