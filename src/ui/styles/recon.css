@@ -38,6 +38,7 @@
 .pip-research { color: var(--text2); border: 1px dashed var(--text3); }
 .pip-research.st-retired { color: var(--red); border-color: var(--red2); }
 .pip-subr     { color: var(--text2); border-color: var(--border2); }
+.pip-lowrisk  { color: var(--yellow); border-color: var(--yellow); }
 .pip-vetoed   { color: var(--text3); }
 .pip-nodir    { color: var(--text4); }
 .pip-na       { color: var(--text4); opacity: 0.5; }

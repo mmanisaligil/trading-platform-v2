@@ -19,7 +19,8 @@ import { deepScan } from '../watchdog/deep-scan.js';
 import { buildBoard, focusOf, verdictOf, paperReasons, REGIME_LENS, STAGE } from '../watchdog/board.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT } from '../recon/pips.js';
-import { SCENARIOS } from '../../scenarios/registry.js';
+import { minRiskText } from '../recon/min-risk.js';
+import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
 import { intervalMs } from '../../config/intervals.js';
 
 const TFS = ['15m', '1h', '4h', '1d'];
@@ -208,7 +209,7 @@ export function mountWatchdog(root, { params = [] }) {
         ${b.stage === STAGE.EVALUATED
           ? html`<ul class="vb-vetoes">${b.vetoes.map(v => html`<li class="vv-${v.state}" title="${v.error ? `veto threw: ${v.error} — fails closed` : ''}"><span class="vv-ico">${v.state === 'fired' ? '✕' : '✓'}</span>${v.id} · ${v.label}</li>`)}</ul>`
           : html`<div class="vb-stage">${b.stage === STAGE.DIR_OFF ? `${b.dir} resolved · a direction this scenario does not trade` : STAGE_TEXT[b.stage]}</div>`}
-        ${b.geo && html`<div class="vb-geo">entry ${px(b.geo.entry)} · stop ${px(b.geo.sl)} · target ${px(b.geo.tp2)} · ${b.geo.tp2R.toFixed(2)}R${b.geo.viable ? '' : ' · below floor'}</div>`}
+        ${b.geo && html`<div class="vb-geo">entry ${px(b.geo.entry)} · stop ${px(b.geo.sl)} · target ${px(b.geo.tp2)} · ${b.geo.tp2R.toFixed(2)}R${b.geo.viable ? '' : ' · below floor'}${b.pip.pip === PIP.LOWRISK ? ' · below minimum risk' : ''}</div>`}
         ${b.tiers && html`<details class="vb-tele"><summary>score telemetry · not a gate</summary>
           <div>score ${b.score} · T1 ${b.tiers.t1.toFixed(2)} · T2 ${b.tiers.t2.toFixed(2)} · T3 ${b.tiers.t3.toFixed(2)}</div>
           <div class="dim">${Object.entries(b.buckets ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ')}</div></details>`}
@@ -245,7 +246,7 @@ export function mountWatchdog(root, { params = [] }) {
     const banner = f
       ? html`<div class="wdl-dir-banner ${f.dir === 'LONG' ? 'long' : 'short'} kind-${f.pip.pip}">
           <span class="wdl-dir-arrow">${f.dir === 'LONG' ? '▲' : '▼'}</span><span class="wdl-dir-txt">${f.dir}</span>
-          <span class="wdl-dir-state">${f.code} · ${f.pip.pip === PIP.SIGNAL ? 'PAPER SCENARIO' : f.pip.pip === PIP.RESEARCH ? 'RESEARCH ONLY' : 'BELOW REWARD FLOOR'}</span></div>`
+          <span class="wdl-dir-state">${f.code} · ${f.pip.pip === PIP.SIGNAL ? 'PAPER SCENARIO' : f.pip.pip === PIP.RESEARCH ? 'RESEARCH ONLY' : f.pip.pip === PIP.LOWRISK ? '⊘ BELOW MINIMUM RISK' : 'BELOW REWARD FLOOR'}</span></div>`
       : html`<div class="wdl-dir-banner none"><span class="wdl-dir-txt dim">NO SCENARIO ELIGIBLE ON THIS BAR · levels are structure only</span></div>`;
     render(panel('ladder'), html`
       ${banner}
@@ -277,15 +278,17 @@ export function mountWatchdog(root, { params = [] }) {
     const entryMode = focus.code === 'S1'
       ? `limit ${px(g.anchor)} · maker · waits 5 bars`
       : 'market · next bar open · taker';
-    sub.textContent = `${focus.code} · ${focus.pip.pip === PIP.SIGNAL ? 'paper scenario' : 'research only'}`;
+    sub.textContent = `${focus.code} · ${focus.status === STATUS.PAPER ? 'paper scenario' : 'research only'}`;
+    const lowRisk = minRiskText(focus.pip.minRisk, { onBook: focus.status === STATUS.PAPER });
     const lv = (l, v, s, c = '') => html`<div class="wdlv-item"><div class="wdlv-lbl">${l}</div><div class="wdlv-val ${c}">${v}</div>${s && html`<div class="wdlv-sub">${s}</div>`}</div>`;
     render(panel('levels'), html`
+      ${lowRisk && html`<div class="min-risk-note">⊘ <b>Below the minimum risk.</b> ${focus.code}: ${lowRisk}.</div>`}
       <div class="wd-levels-grid">
         ${lv('PLANNED ENTRY', px(g.entry), entryMode, 'wdlv-entry')}
         ${lv('STOP', px(g.sl), `${signedPct(pctOf(g.sl, g.entry))} · ${(risk / atr).toFixed(2)}× ATR`, 'wdlv-sl')}
         ${lv('TARGET', px(g.tp2), signedPct(pctOf(g.tp2, g.entry)), 'wdlv-tp')}
         ${Number.isFinite(g.tp1) ? lv('TP1 · 50% OFF', px(g.tp1), 'then stop to break-even', 'wdlv-tp') : lv('TP1', '—', 'single target')}
-        ${lv('REWARD : RISK', `${g.tp2R.toFixed(2)}R`, g.viable ? 'clears the floor' : 'below the floor → no trade', g.viable ? 'wdlv-rr-good' : 'wdlv-rr-bad')}
+        ${lv('REWARD : RISK', `${g.tp2R.toFixed(2)}R`, !g.viable ? 'below the floor → no trade' : lowRisk ? 'but below the minimum risk' : 'clears the floor', g.viable && !lowRisk ? 'wdlv-rr-good' : 'wdlv-rr-bad')}
         ${lv('RISK', `${((risk / g.entry) * 100).toFixed(2)}%`, 'of price, to the stop')}
       </div>
       <div class="wdlv-note">Planned from the signal bar’s close by ${focus.code}’s own geometry, the function the backtest and the paper book use. Costs and funding are charged in the simulator, not shown here.</div>`);
@@ -296,7 +299,7 @@ export function mountWatchdog(root, { params = [] }) {
     if (!board) return;
     const v = verdictOf(board, { tf, bookTf: BOOK_TF, inBook: inBook() });
     const ledger = appState.get().ledger.data;
-    const icon = { signal: '●', untested: '⚠', research: '◌', none: '·' }[v.kind];
+    const icon = { signal: '●', untested: '⚠', lowrisk: '⊘', research: '◌', none: '·' }[v.kind];
     const lines = [];
     const add = (ico, text, c = '') => lines.push(html`<div class="wd-vi ${c}"><span class="wd-vi-ico">${ico}</span><span class="wd-vi-txt">${text}</span></div>`);
 
@@ -310,7 +313,11 @@ export function mountWatchdog(root, { params = [] }) {
       const lens = REGIME_LENS[s.code]?.[scan.trend];
       if (lens) add('◇', lens.n ? `backtest lens · ${s.code} in ${scan.trend}: mean ${fmtR(lens.e, 3)}R over ${lens.n} trades · context, never a gate` : `backtest lens · ${s.code} never fired in ${scan.trend}`);
     }
-    for (const line of paperReasons(board)) add('✕', line, 'dim');
+    for (const line of paperReasons(board)) add('✕', line, v.kind === 'lowrisk' ? '' : 'dim');
+    for (const b of board.filter(x => x.status === STATUS.PAPER && x.pip.pip === PIP.LOWRISK)) {
+      const e = tf === BOOK_TF && ledger?.entries?.[`${b.code}:${symbol}:${scan.barOpen}`];
+      if (e) add('◎', html`${b.code} in the paper ledger: <strong>${e.status}</strong>${e.note ? ` · ${e.note}` : ''}`);
+    }
     add(tf === BOOK_TF ? '✓' : '⚠', tf === BOOK_TF ? 'timeframe 4h: the paper book’s' : `timeframe ${tf}: untested, no forward evidence`, tf === BOOK_TF ? 'ok' : 'warn');
     add(inBook() ? '✓' : '⚠', inBook() ? `${symbol} is on the paper book` : `${symbol} is outside the book (nine majors only)`, inBook() ? 'ok' : 'warn');
     const mine = ledger ? Object.values(ledger.entries).filter(e => e.symbol === symbol && (e.status === 'OPEN' || e.status === 'PENDING')) : [];

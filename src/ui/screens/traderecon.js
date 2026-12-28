@@ -19,6 +19,7 @@ import { CancelledError } from '../../adapters/queue.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { scanQueue, scanner as sharedScanner } from '../scan-service.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT, pipTitle } from '../recon/pips.js';
+import { roomText } from '../recon/min-risk.js';
 import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
 
 const TFS = ['15m', '1h', '4h', '1d'];
@@ -130,9 +131,9 @@ export function mountTradeRecon(root) {
         if (f === 'unscanned') return !fresh(u.symbol);
         if (!rec) return false;
         if (f === 'signal') return hasPip(rec, p => p.pip === PIP.SIGNAL);
-        if (f === 'eligible') return hasPip(rec, p => p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH);
+        if (f === 'eligible') return hasPip(rec, p => p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH || p.pip === PIP.LOWRISK);
         if (f === 'vetoed') return hasPip(rec, p => p.pip === PIP.VETOED);
-        return hasPip(rec, p => p.code === f && (p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH || p.pip === PIP.SUBR));
+        return hasPip(rec, p => p.code === f && (p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH || p.pip === PIP.SUBR || p.pip === PIP.LOWRISK));
       });
     }
     const key = {
@@ -203,6 +204,7 @@ export function mountTradeRecon(root) {
       <span class="lg"><span class="pip pip-signal">${PIP_GLYPH.signal}</span>paper signal</span>
       <span class="lg"><span class="pip pip-research st-parked">${PIP_GLYPH.research}</span>eligible · research only</span>
       <span class="lg"><span class="pip pip-subr">${PIP_GLYPH.subr}</span>eligible · below reward floor</span>
+      <span class="lg"><span class="pip pip-lowrisk">${PIP_GLYPH.lowrisk}</span>below minimum risk · paper book refuses it</span>
       <span class="lg"><span class="pip pip-vetoed">${PIP_GLYPH.vetoed}</span>vetoed</span>
       <span class="lg"><span class="pip pip-nodir">${PIP_GLYPH.nodir}</span>no direction</span>
       <span class="lg"><span class="pip pip-na">${PIP_GLYPH.na}</span>tf n/a</span>
@@ -211,20 +213,22 @@ export function mountTradeRecon(root) {
 
   function signalCell(u, rec) {
     if (!rec) return html`<span class="dim">—</span>`;
-    const sigs = rec.pips.filter(p => p.pip === PIP.SIGNAL);
+    // A paper setup below the minimum risk is named here, never as a signal.
+    const sigs = rec.pips.filter(p => p.pip === PIP.SIGNAL || (p.pip === PIP.LOWRISK && p.status === STATUS.PAPER));
     if (!sigs.length) return html`<span class="dim">none</span>`;
     const ledger = appState.get().ledger.data;
     const inBook = bookSet().has(u.symbol);
     return sigs.map(p => {
+      const dir = html`<b>${p.code}</b> <span class="${p.dir === 'LONG' ? 'long' : 'short'}">${p.dir === 'LONG' ? '▲' : '▼'} ${p.dir}</span>`;
+      const e = st.tf === BOOK_TF && inBook ? ledger?.entries?.[`${p.code}:${u.symbol}:${rec.barOpen}`] : null;
+      const logged = e && html`<span class="tag tag-ok" title="This exact signal is in paper/ledger.json">LOGGED · ${e.status}</span>`;
+      // No reward figure here: a tiny risk is what makes it look enormous.
+      if (p.pip === PIP.LOWRISK) return html`<span class="sig-chip">${dir} <span class="tag tag-warn" title="${p.summary}">⊘ BELOW MIN RISK · ${roomText(p.minRisk.roomAtr)} ATR</span>${logged}</span>`;
       let tag;
       if (st.tf !== BOOK_TF) tag = html`<span class="tag tag-warn" title="Only 4h is on the paper book">UNTESTED TF</span>`;
       else if (!inBook) tag = html`<span class="tag tag-warn" title="The paper book trades the nine majors only">OUTSIDE BOOK</span>`;
-      else {
-        const e = ledger?.entries?.[`${p.code}:${u.symbol}:${rec.barOpen}`];
-        tag = e ? html`<span class="tag tag-ok" title="This exact signal is in paper/ledger.json">LOGGED · ${e.status}</span>`
-                : html`<span class="tag" title="Not in the ledger yet — run npm run paper after the bar closes">NOT YET LOGGED</span>`;
-      }
-      return html`<span class="sig-chip"><b>${p.code}</b> <span class="${p.dir === 'LONG' ? 'long' : 'short'}">${p.dir === 'LONG' ? '▲' : '▼'} ${p.dir}</span> ${p.geo.tp2R.toFixed(1)}R ${tag}</span>`;
+      else tag = logged || html`<span class="tag" title="Not in the ledger yet — run npm run paper after the bar closes">NOT YET LOGGED</span>`;
+      return html`<span class="sig-chip">${dir} ${p.geo.tp2R.toFixed(1)}R ${tag}</span>`;
     });
   }
 

@@ -238,6 +238,7 @@ export function mountPredictive(root, { params = [] }) {
         <div class="pe-need ${c.depthOk ? 'ok' : 'bad'}"><span>${c.depthOk ? '✓' : '✕'}</span>V4 range depth ${atrTxt(c.heightAtr)} · needs ≥ ${c.minDepthAtr} ATR (as of this bar)</div>
         <div class="pe-need"><span>·</span>V2 the release bar’s volume must be ≥ ${c.volNeeded}× average · this bar ${Number.isFinite(c.volRatio) ? c.volRatio.toFixed(2) : '—'}×</div>
         <div class="pe-need"><span>·</span>V3 the release close must stay within ${c.maxBeyondAtr} ATR past the edge (zones below)</div>
+        <div class="pe-need"><span>·</span>Minimum risk: a release close less than ${c.minBeyondAtr.toFixed(2)} ATR past the edge leaves under ${c.minRiskAtr.toFixed(2)} ATR to the stop, and the paper book refuses a fill that close</div>
       </div>
       ${ladder.length ? html`<div class="wd-price-ladder">${rows.map(r => r === null
         ? html`<div class="wdl-item wdl-current"><span class="wdl-label">${live != null ? 'LIVE' : 'CLOSE'}</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">${live != null ? 'last trade' : 'evaluated close'}</span></div>`

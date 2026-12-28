@@ -8,7 +8,9 @@
 //   research  eligible, viable, but the scenario is parked or retired
 //   subr      eligible but the geometry is below its reward floor → no trade
 //             (the backtest and the paper book skip these too)
-//   vetoed    a direction resolved and a veto fired — the vetoes are listed
+//   lowrisk   eligible and viable, but the entry sits closer to the stop than
+//             the simulator's minimum risk → the paper book refuses the fill
+//   vetoed   a direction resolved and a veto fired — the vetoes are listed
 //   nodir     no direction resolved, or a direction the scenario does not trade
 //   na        the scenario does not declare this timeframe
 //   missing   required data channel absent
@@ -19,14 +21,15 @@
 
 import { INELIGIBLE } from '../../scenarios/contract.js';
 import { STATUS } from '../../scenarios/registry.js';
+import { entryModeOf, minRiskCheck, minRiskText } from './min-risk.js';
 
 export const PIP = Object.freeze({
-  SIGNAL: 'signal', RESEARCH: 'research', SUBR: 'subr', VETOED: 'vetoed',
+  SIGNAL: 'signal', RESEARCH: 'research', SUBR: 'subr', LOWRISK: 'lowrisk', VETOED: 'vetoed',
   NODIR: 'nodir', NA: 'na', MISSING: 'missing',
 });
 
 export const PIP_GLYPH = Object.freeze({
-  signal: '●', research: '◌', subr: '◔', vetoed: '✕', nodir: '·', na: '—', missing: '?',
+  signal: '●', research: '◌', subr: '◔', lowrisk: '⊘', vetoed: '✕', nodir: '·', na: '—', missing: '?',
 });
 
 export const STATUS_TEXT = Object.freeze({
@@ -45,20 +48,27 @@ export function summarizeGeo(geo) {
 }
 
 /**
- * classifyPip(result, entry) → { code, status, pip, dir, summary, vetoes[], geo }
+ * classifyPip(result, entry) → { code, status, pip, dir, summary, vetoes[], geo, minRisk }
  *   result  one element of evaluateScenarios()
  *   entry   its registry entry ({ code, status, … })
+ *   minRisk is set for eligible, viable setups only (./min-risk.js)
  */
 export function classifyPip(result, entry) {
-  const base = { code: entry.code, status: entry.status, dir: result.dir ?? null, vetoes: [], geo: summarizeGeo(result.geo) };
+  const base = { code: entry.code, status: entry.status, dir: result.dir ?? null, vetoes: [], geo: summarizeGeo(result.geo), minRisk: null };
   const R = (g) => (Number.isFinite(g?.tp2R) ? `${g.tp2R.toFixed(2)}R` : '—');
 
   if (result.eligible) {
     if (!base.geo) return { ...base, pip: PIP.SUBR, summary: `eligible ${base.dir} · no geometry resolved → no trade` };
     if (!base.geo.viable) return { ...base, pip: PIP.SUBR, summary: `eligible ${base.dir} · ${R(base.geo)} to target, below the reward floor → no trade` };
+    const onBook = entry.status === STATUS.PAPER;
+    const minRisk = minRiskCheck(result.geo, entryModeOf(entry.code));
+    if (minRisk.state === 'below') {
+      return { ...base, minRisk, pip: PIP.LOWRISK, summary: `eligible ${base.dir} · ${minRiskText(minRisk, { onBook })}` };
+    }
     return {
       ...base,
-      pip: entry.status === STATUS.PAPER ? PIP.SIGNAL : PIP.RESEARCH,
+      minRisk,
+      pip: onBook ? PIP.SIGNAL : PIP.RESEARCH,
       summary: `eligible ${base.dir} · ${R(base.geo)} to target`,
     };
   }
