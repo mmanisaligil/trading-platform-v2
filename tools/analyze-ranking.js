@@ -14,6 +14,7 @@
 // ══════════════════════════════════════════════════════════════════
 
 import fs from 'node:fs';
+import { mean, spearman } from './lib/stats.js';
 
 const file = process.argv[2];
 if (!file) { console.error('usage: node tools/analyze-ranking.js <results.json>'); process.exit(1); }
@@ -21,39 +22,7 @@ const j = JSON.parse(fs.readFileSync(file, 'utf8'));
 const trades = j.trades.filter(t => t.buckets);
 if (!trades.length) { console.error('No bucket instrumentation in this run.'); process.exit(1); }
 
-const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
-
-/**
- * Spearman rank correlation between a scoring and realized R.
- *
- * Rank correlation, not Pearson: we do not care whether score and R are
- * linearly related, only whether ranking by score orders the outcomes.
- * That is exactly what a gate does — it cuts the ranking somewhere.
- */
-function spearman(xs, ys) {
-  const rank = (a) => {
-    const idx = a.map((v, i) => [v, i]).sort((p, q) => p[0] - q[0]);
-    const r = new Array(a.length);
-    for (let i = 0; i < idx.length;) {
-      let j = i;
-      while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
-      const avg = (i + j) / 2 + 1;              // average rank for ties
-      for (let k = i; k <= j; k++) r[idx[k][1]] = avg;
-      i = j + 1;
-    }
-    return r;
-  };
-  const rx = rank(xs), ry = rank(ys);
-  const mx = mean(rx), my = mean(ry);
-  let num = 0, dx = 0, dy = 0;
-  for (let i = 0; i < rx.length; i++) {
-    num += (rx[i] - mx) * (ry[i] - my);
-    dx += (rx[i] - mx) ** 2;
-    dy += (ry[i] - my) ** 2;
-  }
-  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
-}
 
 // Standard error of Spearman's rho under the null, for n reasonably large.
 const rhoSE = (n) => 1 / Math.sqrt(n - 1);
