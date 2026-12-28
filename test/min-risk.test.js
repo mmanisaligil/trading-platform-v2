@@ -220,6 +220,11 @@ test('book answer: drift leads, an unreadable ledger offers a reload, a failed r
 test('session answer: open, shut and unknown are three different things', () => {
   assert.equal(sessionAnswer({ ready: true, state: 'RTH', text: 'MARKET OPEN' }).head, 'MARKET OPEN');
   assert.equal(sessionAnswer({ ready: true, state: 'CLOSED', text: 'MARKET CLOSED' }).head, 'MARKET CLOSED');
+  for (const [state, text] of [['PRE', 'PRE-MARKET'], ['POST', 'AFTER-HOURS']]) {
+    const a = sessionAnswer({ ready: true, state, text });
+    assert.equal(a.head, text);
+    assert.match(String(a.detail), /regular hours only/);
+  }
   assert.equal(sessionAnswer({ ready: false, error: 'HTTP 503' }).head, 'SESSION UNKNOWN');
   assert.equal(sessionAnswer({ ready: false, error: null }).kind, 'loading');
 });

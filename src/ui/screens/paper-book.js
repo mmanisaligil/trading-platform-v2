@@ -106,7 +106,7 @@ function emptyView(ledger) {
 function view(vm) {
   return html`
     <div class="paper-banner">
-      Rules fixed ${vm.book.start}, before any forward bar printed (<code>${vm.book.protocol}</code>).
+      Book ${vm.book.id}, ${vm.book.symbols.length} majors. Rules fixed ${vm.book.start}, before any forward bar printed (<code>${vm.book.protocol}</code>).
       A sleeve gets its verdict after ${vm.book.windowDays} days <i>and</i> ${vm.book.rule.minTrades} closed trades. Until then its numbers are noise.
     </div>
 
@@ -152,7 +152,7 @@ function sleeveCard(s, vm) {
       <div class="sleeve-top">
         <div class="state-badge ${STATE_CLS[s.st.state] ?? ''}">${s.st.state}</div>
         <div class="sleeve-reading">
-          Reading so far <b>${s.st.reading}</b> · reference ${r(s.reference)} ·
+          Trailing ${vm.book.windowDays}-day reading <b>${s.st.reading}</b> · reference ${r(s.reference)} ·
           WATCH below ${r(s.reference * rule.watchBelowFrac, 3)} · KILL below 0
           <div class="dim">${s.referenceSource}</div>
         </div>
@@ -211,7 +211,7 @@ function closedPanel(vm) {
     <div class="wdv2-panel">
       <div class="wdv2-ptitle"><span>Closed trades · ${vm.closed.length}</span><span class="wdv2-ptitle-right">newest first · the chart's table view</span></div>
       ${vm.closed.length ? html`
-        <div class="table-wrap closed-wrap"><table class="data-table">
+        <div class="table-wrap closed-wrap"><table class="data-table first-fixed">
           <thead><tr><th>EXIT BAR</th><th>SLEEVE</th><th>SYMBOL</th><th>DIR</th><th>EXIT</th><th class="num">BARS</th><th class="num">R AFTER FEES</th><th class="num">FUNDING R</th><th class="num">NET R</th><th>VOL</th><th>TREND</th><th>SIGNAL BAR</th></tr></thead>
           <tbody>${vm.closed.map(e => html`<tr>
             <td>${utc(e.trade.exitTime)}</td><td>${e.sleeve}</td><td>${e.symbol}</td><td class="${e.dir === 'LONG' ? 'long' : 'short'}">${e.dir}</td>

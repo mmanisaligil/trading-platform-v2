@@ -50,6 +50,9 @@
 
 .paper-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 10px; align-items: start; }
 .closed-wrap { max-height: 380px; }
+/* The first column stays in view when a narrow window scrolls the table sideways. */
+.first-fixed :is(th, td):first-child { position: sticky; left: 0; background: var(--bg2); }
+.first-fixed th:first-child, .first-fixed tbody tr:hover td:first-child { background: var(--bg3); }
 
 .integrity { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text2); }
 .integrity .ok   { color: var(--green); }

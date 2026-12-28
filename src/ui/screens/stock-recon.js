@@ -100,6 +100,7 @@ export function mountStockRecon(root, { go }) {
       </table>
     </div>
     <div class="stock-foot">
+      <span>Last close: the last completed session's. Print: age of the tape's last trade on IEX.</span>
       <span>Basis: the perp's last price against the tape's last print. Yellow above ${WIDE_BP} bp while the market is open; when it is shut the tape is old and the basis means little.</span>
       <span>Spread: ask minus bid. Yellow above ${SPREAD_BP} bp.</span>
       <span>Funding settles at 00, 08 and 16 UTC.</span>
@@ -149,7 +150,7 @@ export function mountStockRecon(root, { go }) {
 
   function paintTable() {
     const sv = sessionView(appState.get().market);
-    const live = sv.state === 'RTH';
+    const live = sv.state === 'RTH' && !err.tape;   // an old tape makes the basis meaningless too
     const v = visible();
     if (!v.length) {
       repaint(tbody, html`<tr><td colspan="${COLS.length}" class="table-empty">${rows.length
