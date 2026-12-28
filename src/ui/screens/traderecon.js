@@ -31,6 +31,7 @@ const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'T
 const FILTERS = { all: 'ALL ROWS', signal: 'PAPER SIGNAL', S2: 'S2 ELIGIBLE', S1: 'S1 ELIGIBLE', eligible: 'ANY ELIGIBLE', vetoed: 'VETOED ONLY', unscanned: 'NOT SCANNED' };
 const BATCH = 25;
 const COLS = 10 + SCENARIOS.length;
+const NOT_TAKEN = ['SKIPPED', 'EXPIRED'];   // ledger statuses that never became a position
 const RELOAD_MS = 20_000;                  // a pair list that failed to load is tried again
 const store = createPrefs('ss.recon.prefs.v1');
 
@@ -207,10 +208,12 @@ export function mountTradeRecon(root) {
     });
     $('.recon-result').dataset.kind = res.kind;
     repaint($('[data-rhead]'), html`${res.head}`);
-    const word = { signal: '', refused: 'refused', outside: 'outside the book', untested: 'untested' };
+    // A signal the ledger already settled says so here: SKIPPED means the sleeve held that pair.
+    const status = (s) => s.kind === 'signal' ? loggedStatus(s.code, s.symbol, recOf(s.symbol)?.barOpen) : null;
+    const word = (s) => ({ refused: 'refused', outside: 'outside the book', untested: 'untested' })[s.kind] ?? status(s)?.toLowerCase();
     const setups = res.setups.slice(0, 6);
     repaint($('[data-rbody]'), html`
-      ${setups.map(s => html`<button class="rr-setup is-${s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word[s.kind] && html` · ${word[s.kind]}`}</button>`)}
+      ${setups.map(s => html`<button class="rr-setup is-${NOT_TAKEN.includes(status(s)) ? 'settled' : s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word(s) && html` · ${word(s)}`}</button>`)}
       ${res.setups.length > setups.length && html`<span class="rr-more">and ${res.setups.length - setups.length} more</span>`}
       <span class="rr-detail">${res.detail}</span>
       ${res.action === 'retry' && html`<button class="btn-ghost" data-act="retry" data-k="res:retry">RETRY FAILED</button>`}
@@ -249,17 +252,20 @@ export function mountTradeRecon(root) {
     ]}`);
   }
 
+  /** What the ledger did with this exact setup, or null if it is not logged (or not the book's to log). */
+  const loggedStatus = (code, sym, barOpen) =>
+    (st.tf === BOOK_TF && bookSet().has(sym) && appState.get().ledger.data?.entries?.[`${code}:${sym}:${barOpen}`]?.status) || null;
+
   function signalCell(u, rec) {
     if (!rec) return html`<span class="dim">not scanned</span>`;
     // A paper setup below the minimum risk is named here, never as a signal.
     const sigs = rec.pips.filter(p => p.pip === PIP.SIGNAL || isPaperRefusal(p));
     if (!sigs.length) return html`<span class="dim">none</span>`;
-    const ledger = appState.get().ledger.data;
     const inBook = bookSet().has(u.symbol);
     return sigs.map(p => {
       const dir = html`<b>${p.code}</b> <span class="${p.dir === 'LONG' ? 'long' : 'short'}">${p.dir === 'LONG' ? '▲' : '▼'} ${p.dir}</span>`;
-      const e = st.tf === BOOK_TF && inBook ? ledger?.entries?.[`${p.code}:${u.symbol}:${rec.barOpen}`] : null;
-      const logged = e && html`<span class="tag ${['SKIPPED', 'EXPIRED'].includes(e.status) ? '' : 'tag-ok'}" title="This exact signal is in paper/ledger.json">LOGGED · ${e.status}</span>`;
+      const status = loggedStatus(p.code, u.symbol, rec.barOpen);
+      const logged = status && html`<span class="tag ${NOT_TAKEN.includes(status) ? '' : 'tag-ok'}" title="This exact signal is in paper/ledger.json">LOGGED · ${status}</span>`;
       // No reward figure here: a tiny risk is what makes it look enormous.
       if (p.pip === PIP.LOWRISK) return html`<span class="sig-chip">${dir} <span class="tag tag-warn" title="${p.summary}">⊘ BELOW MIN RISK · ${roomText(p.minRisk.roomAtr)} ATR</span>${logged}</span>`;
       let tag;
@@ -539,8 +545,16 @@ export function mountTradeRecon(root) {
   });
 
   // A repaint between press and release would swallow the click, so it waits.
-  root.addEventListener('pointerdown', () => { held = true; });
-  const release = () => { if (held) setTimeout(() => { held = false; if (!closed) renderSoon(); }, 0); };
+  // Only for the parts that repaint, and never for longer than a second: a native
+  // menu or a release outside the window may not report the pointer going up.
+  let heldTimer = 0;
+  const release = () => { clearTimeout(heldTimer); if (held) heldTimer = setTimeout(() => { held = false; if (!closed) renderSoon(); }, 0); };
+  root.addEventListener('pointerdown', (ev) => {
+    if (!ev.target.closest('[data-head], [data-body], .recon-result')) return;
+    held = true;
+    clearTimeout(heldTimer);
+    heldTimer = setTimeout(release, 1000);
+  });
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
 
