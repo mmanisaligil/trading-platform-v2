@@ -53,6 +53,6 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
 ## Attribution
 
-- Commit trailer: `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`
-- PR bodies end with: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
+- Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code"
+  line.
 - Commit/push only when the user asks.
