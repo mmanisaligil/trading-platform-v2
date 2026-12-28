@@ -47,9 +47,11 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
 ## Handoff hygiene
 
-- Keep `AGENT-HANDOFF.md` short: the current-state block, next actions, and the
-  log of the **current phase** only. When a phase ends, move its log verbatim to
+- Keep `AGENT-HANDOFF.md` short: the current-state block and the log of the
+  **current phase** only. When a phase ends, move its log verbatim to
   `docs/archive/` and start a fresh one.
+- Next actions and open questions go in `docs/ROADMAP.md`, binding decisions in
+  `docs/DECISIONS.md`, and history in `docs/CHRONICLE.md` (never binding).
 
 ## Attribution
 
