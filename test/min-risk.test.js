@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { minRiskCheck, minRiskText, entryModeOf, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
 import { classifyPip, pipTitle, PIP, PIP_GLYPH } from '../src/ui/recon/pips.js';
+import { scanResult } from '../src/ui/recon/result.js';
 import { buildBoard, focusOf, verdictOf, paperReasons } from '../src/ui/watchdog/board.js';
 import { compressionView } from '../src/ui/predictive/compression.js';
 import { simulateTrade, COST_DEFAULTS } from '../tools/harness/simulator.js';
@@ -114,4 +115,51 @@ test('predictive: the nearest release close that leaves the minimum risk comes f
   const c = compressionView({ highs: [104, 104], lows: [100, 100], price: 102, atr: 2, volRatio: 1, squeeze: null });
   assert.equal(c.minRiskAtr, COST_DEFAULTS.minRiskAtr);
   assert.ok(Math.abs(c.minBeyondAtr - (COST_DEFAULTS.minRiskAtr - SL_BUFFER_ATR)) < 1e-12);
+});
+
+// ── TradeRecon's answer line (src/ui/recon/result.js) ─────────────
+const setup = (code, pip, status = 'paper') => ({ code, pip, status, dir: 'LONG' });
+const answer = (pairs, over = {}) => scanResult({
+  loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bar: '12-28 12:00',
+  recOf: (s) => pairs[s]?.pips ? pairs[s] : null, isFresh: (r) => !r.old,
+  inBook: (s) => !s.startsWith('X'), failedOf: (s) => pairs[s]?.failed ?? null, ...over,
+});
+
+test('answer: a refused setup is named, and never makes a paper signal', () => {
+  const r = answer({ AVAX: { pips: [setup('S2', PIP.LOWRISK)] }, BTC: { pips: [] } });
+  assert.equal(r.kind, 'refused');
+  assert.equal(r.head, 'NO PAPER SIGNAL');
+  assert.match(r.detail, /1 setup below the minimum risk/);
+  assert.deepEqual(r.setups, [{ symbol: 'AVAX', code: 'S2', dir: 'LONG', kind: 'refused' }]);
+});
+
+test('answer: only a book pair on the book timeframe, read on this bar, is a paper signal', () => {
+  const sig = { pips: [setup('S1', PIP.SIGNAL)] };
+  assert.equal(answer({ BTC: sig }).head, '1 PAPER SIGNAL');
+  assert.equal(answer({ BTC: sig, ETH: sig }).head, '2 PAPER SIGNALS');
+  assert.equal(answer({ XBTC: sig }).head, 'NO PAPER SIGNAL');
+  assert.equal(answer({ XBTC: sig }).setups[0].kind, 'outside');
+  assert.equal(answer({ BTC: sig }, { tf: '1h' }).head, '1 SETUP · RESEARCH ONLY');
+  const old = answer({ BTC: { ...sig, old: true } });
+  assert.equal(old.kind, 'stale');
+  assert.deepEqual(old.setups, []);
+});
+
+test('answer: "no paper signal" is claimed outright only when every pair was read', () => {
+  const none = { pips: [] };
+  assert.equal(answer({ A: none, B: none }).head, 'NO PAPER SIGNAL');
+  for (const other of [{}, { failed: 'Failed to fetch' }, { pips: [], old: true }]) {
+    assert.equal(answer({ A: none, B: other }).head, 'NO PAPER SIGNAL SO FAR');
+  }
+  assert.equal(answer({ A: none, B: none }, { run: { done: 2, total: 5 } }).head, 'NO PAPER SIGNAL SO FAR');
+  const part = answer({ A: none, B: { failed: 'Failed to fetch' } });
+  assert.match(part.detail, /1 of 2 pairs read .* 1 failed: B/);
+  assert.equal(part.action, 'retry');
+});
+
+test('answer: nothing read is a fault or an open question, never "none"', () => {
+  assert.equal(answer({ A: {} }).kind, 'unscanned');
+  assert.equal(answer({ A: { failed: 'x' } }).kind, 'error');
+  assert.equal(answer({}, { loaded: false }).kind, 'loading');
+  assert.equal(answer({}, { loaded: false, loadError: 'Failed to fetch' }).action, 'reload');
 });
