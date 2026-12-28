@@ -1,0 +1,8 @@
+/* The panel's three typefaces, served from the project so an offline panel keeps
+   its look. Latin subset, from Google Fonts; SIL Open Font License, texts in ../fonts/. */
+@font-face { font-family: 'Orbitron'; font-weight: 400 900; font-display: swap; src: url('../fonts/orbitron-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 400; font-display: swap; src: url('../fonts/rajdhani-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 500; font-display: swap; src: url('../fonts/rajdhani-500-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 600; font-display: swap; src: url('../fonts/rajdhani-600-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 700; font-display: swap; src: url('../fonts/rajdhani-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Share Tech Mono'; font-weight: 400; font-display: swap; src: url('../fonts/share-tech-mono-latin.woff2') format('woff2'); }
