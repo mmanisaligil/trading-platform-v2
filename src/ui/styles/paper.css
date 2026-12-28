@@ -6,22 +6,16 @@
    Neon --cyan (#00d4ff) FAILS the dark lightness band as a data mark, so it
    stays chrome-only. Colour follows the sleeve: S2 → series-1, S1 → series-2.
    ══════════════════════════════════════════════════════════════════ */
-:root {
-  --series-1: #0099cc;   /* S2 core    (= --cyan2)  */
-  --series-2: #9966ff;   /* S1 overlay (= --purple) */
-  --series-3: var(--text2); /* unknown sleeve: neutral until a third hue is validated */
-}
-
 .paper-banner {
   font-size: 13px; color: var(--text2); line-height: 1.5;
-  border: 1px solid rgba(255,208,96,0.3); background: rgba(255,208,96,0.05);
+  border: 1px solid rgb(var(--yellow-rgb) / 0.3); background: rgb(var(--yellow-rgb) / 0.05);
   border-radius: var(--radius2); padding: 8px 14px;
 }
 .paper-banner b { color: var(--text1); }
 .paper-banner code, .integrity code { font-family: var(--font-data); font-size: 11px; color: var(--text2); }
 .pb-tag {
   font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; color: var(--yellow);
-  border: 1px solid rgba(255,208,96,0.45); border-radius: 20px; padding: 1px 8px; margin-right: 8px;
+  border: 1px solid rgb(var(--yellow-rgb) / 0.45); border-radius: 20px; padding: 1px 8px; margin-right: 8px;
 }
 
 /* ── sleeve cards ─────────────────────────────────────────────────── */
@@ -40,10 +34,10 @@
   color: var(--text2); background: var(--bg3); white-space: nowrap;
 }
 .state-badge.sm { font-size: 9px; padding: 2px 8px; }
-.st-collect { color: var(--cyan);   border-color: rgba(0,212,255,0.35);  background: rgba(0,212,255,0.06); }
-.st-go      { color: var(--green);  border-color: rgba(0,245,160,0.45);  background: rgba(0,245,160,0.07); }
-.st-watch   { color: var(--yellow); border-color: rgba(255,208,96,0.45); background: rgba(255,208,96,0.07); }
-.st-kill    { color: var(--red);    border-color: rgba(255,45,85,0.45);  background: rgba(255,45,85,0.07); }
+.st-collect { color: var(--cyan);   border-color: rgb(var(--cyan-rgb) / 0.35);  background: rgb(var(--cyan-rgb) / 0.06); }
+.st-go      { color: var(--green);  border-color: rgb(var(--green-rgb) / 0.45);  background: rgb(var(--green-rgb) / 0.07); }
+.st-watch   { color: var(--yellow); border-color: rgb(var(--yellow-rgb) / 0.45); background: rgb(var(--yellow-rgb) / 0.07); }
+.st-kill    { color: var(--red);    border-color: rgb(var(--red-rgb) / 0.45);  background: rgb(var(--red-rgb) / 0.07); }
 
 .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .stat { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; min-width: 0; }
@@ -91,7 +85,7 @@
 .cr-tip {
   position: absolute; top: 8px; min-width: 180px; max-width: 280px; background: var(--bg1);
   border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 10px;
-  pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,0.5); z-index: 5;
+  pointer-events: none; box-shadow: 0 6px 18px rgb(var(--black-rgb) / 0.5); z-index: 5;
 }
 .cr-tip-head { font-family: var(--font-data); font-size: 10px; color: var(--text3); margin-bottom: 4px; }
 .cr-tip-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-data); }

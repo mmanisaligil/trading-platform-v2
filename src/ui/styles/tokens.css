@@ -29,10 +29,30 @@
   --red:       #ff2d55;
   --red2:      #cc2244;
   --yellow:    #ffd060;
+  --yellow2:   #c09020;
   --cyan:      #00d4ff;
   --cyan2:     #0099cc;
+  --cyan-hot:  #00eeff;   /* primary button, hover */
   --orange:    #ff8c00;
   --purple:    #9966ff;
+
+  /* The same hues as channels, for tints: rgb(var(--cyan-rgb) / 0.08) */
+  --cyan-rgb:   0 212 255;
+  --green-rgb:  0 245 160;
+  --yellow-rgb: 255 208 96;
+  --red-rgb:    255 45 85;
+  --purple-rgb: 153 102 255;
+  --border-rgb: 26 48 80;
+  --white-rgb:  255 255 255;
+  --black-rgb:  0 0 0;
+
+  /* Chart series: colour follows the sleeve (validation notes in paper.css) */
+  --series-1: var(--cyan2);   /* S2 core */
+  --series-2: var(--purple);  /* S1 overlay */
+  --series-3: var(--text2);   /* unknown sleeve: neutral until a third hue is validated */
+
+  /* Landing canvas (read by landing-canvas.js) */
+  --canvas-grid: rgb(10 28 48 / 0.8);
 
   /* v0.9 — research status of a scenario (src/scenarios/registry.js) */
   --st-paper:   var(--cyan);
