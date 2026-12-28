@@ -85,6 +85,3 @@ export const UNIVERSE = Object.freeze([
   { ticker: 'CYPH', perp: 'CYPHUSDT' },         // 2.2M/day · Cypherpunk Technologies Inc. Common Stock
   { ticker: 'PENG', perp: 'PENGUSDT' },         // 2.1M/day · Penguin Solutions, Inc. Common Stock
 ].map(Object.freeze));
-
-export const tickers = () => UNIVERSE.map(u => u.ticker);
-export const perpFor = (ticker) => UNIVERSE.find(u => u.ticker === ticker)?.perp ?? null;
