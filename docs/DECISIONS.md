@@ -54,6 +54,7 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | 2026-09-03 | S5 is parked: its full form can't be backtested. | [S5-FINDINGS](S5-FINDINGS.md), Decision |
 | 2026-09-03 | S6 is parked. | [S6-FINDINGS](S6-FINDINGS.md), Decision |
 | 2026-09-03 | S7 is retired. | [S7-FINDINGS](S7-FINDINGS.md), Decision |
+| 2026-09-03 | S8 (cross-section) and S9 (carry) live beside the scenario contract, each with its own runner. | H1, log "momentum family started" |
 | 2026-09-03 | S8 is not promoted: out of scope for an 18-name universe. | [S8-FINDINGS](S8-FINDINGS.md), Verdict |
 | 2026-09-03 | S9 is not on the paper book. | [PAPER-TEST-PROTOCOL](PAPER-TEST-PROTOCOL.md), What goes on the paper book |
 | 2026-09-03 | S10 is parked and runs with a fixed exit by default. | [S10-FINDINGS](S10-FINDINGS.md) |

@@ -113,7 +113,7 @@ Next: stock P2, which starts with a pre-registration spec.
 - **Committed** the stock track, the rename and the audit on `feat/stock-trading` (six
   commits, `9dd2bb5` to `de4ac3d`). This replaces "Nothing committed" in the two entries
   below.
-- **The user approved the whole audit fix plan.** Five parallel sessions are working on it:
+- **The user approved the whole audit fix plan**, per the coordinating session's brief. Five parallel sessions are working on it:
   toolchain, engine and tools cleanup, project records, missing tests, frontend rework.
 - **Ran the paper book** through the 12:00 UTC bar (day 115), with no drift, and scheduled
   it daily (see Current state).
@@ -124,8 +124,12 @@ Next: stock P2, which starts with a pre-registration spec.
 - **Needs the user's ruling:**
   - Hard rule 2 calls the engine byte-identical to v8.1. `docs/ENGINE-FIXES-v09.md` records
     one deliberate change since (FIX-01), and `golden:verify` compares with
-    `baseline-v09.json`. The same doc and `tools/golden-verify.js` also call the legacy
+    `test/golden/baseline-v09.json`. The same doc and `tools/golden-verify.js` also call the legacy
     engine v8.2.0, not v8.1.
+  - The protocol and the generated report give GO only at or above the reference. The code
+    (`classifyWindow` in `tools/paper/ledger.js`) gives GO from half the reference up. The
+    protocol names no verdict for that middle range. It should be settled before 2027-03-03,
+    and the code is frozen for `paper-v1`.
   - The protocol (A1.5) says to commit the ledger. `AGENTS.md` says only when the user
     asks, and the daily task doesn't.
   - The key files sit in `../keys/` at the user's request, but the `C:\MM` rules keep

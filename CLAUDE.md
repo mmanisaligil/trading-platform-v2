@@ -29,13 +29,12 @@ It has two tracks (two hubs on the landing page):
 Ten scenarios are built (S1–S10). The architecture was designed as score-then-gate;
 the evidence says otherwise — **every tradeable edge is veto + geometry, and the
 score is telemetry** (`docs/S1-SCORING-DECISION.md`, `docs/S4-FINDINGS.md`).
-Backtesting is finished; the project is in its **forward paper-test phase**
-(`docs/PAPER-TEST-PROTOCOL.md`). Nothing trades real capital.
+The project is in its **forward paper-test phase** (`docs/PAPER-TEST-PROTOCOL.md`).
+Nothing trades real capital.
 
 The engine core (`src/core/analyze.js`) was extracted **byte-identical** from the
-prior monolith `engine.js` v8.1. That equivalence is guarded by a golden master.
-Do not change engine output without updating the golden baseline deliberately and
-explaining why.
+prior monolith `engine.js` v8.1, guarded by a golden master. Do not change engine
+output without updating the golden baseline deliberately and explaining why.
 
 ## Layout
 
@@ -140,8 +139,7 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
   - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
   - Predictive Engine (the S2 compression watch plus live order flow: `src/ui/predictive/`;
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
-
-  Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
+  - Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
 - **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
   The stock hub has Stock Recon and the Order Ticket (manual entry; the panel only writes
   the plan). Stock Watchdog and the Stock Paper Book are placeholders until P2.

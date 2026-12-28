@@ -28,7 +28,7 @@ Built on 2026-12-28 from the archived handoffs
 - **Divergence.** Two switched-off engine flags caused most of the live-vs-backtest gap (30.0% of bars alone). The
   higher-timeframe score bucket had never fired with the old data shape ([H-01](H-01-CALIBRATION-LOOP.md)).
 - **FIX-01, a deliberate engine change.** `fvg.priceInFVG` could never be true. The fix changed 22 of 245 golden
-  records, so `baseline-v09.json` became the comparison target ([ENGINE-FIXES-v09](ENGINE-FIXES-v09.md)).
+  records, so `test/golden/baseline-v09.json` became the comparison target ([ENGINE-FIXES-v09](ENGINE-FIXES-v09.md)).
 - **S1, first runs.** No timeframe gave a gate worth committing. On 1h the whole loss was trading cost
   ([S1-R1-FINDINGS](S1-R1-FINDINGS.md)).
 - **Assumed:** a maker entry would most likely rescue 1h.
@@ -103,6 +103,11 @@ Built on 2026-12-28 from the archived handoffs
 - Perp price history isn't adjusted for splits (CRWD showed 4.00 times the tape), and funding reached the 2% cap on
   some names.
 - Stock Recon measured weekend moves against Thursday's close. Fixed the same day.
+
+## 2026-11-12: paper reading
+
+- Day 69 of 180, no drift. S1: 26 closed, +0.219R [−0.931, 1.983]. S2: 5 closed, all losses, −5.4R in total
+  (`paper/REPORT.md` at `9dd2bb5`).
 
 ## 2026-12-28: move, rename, audit
 

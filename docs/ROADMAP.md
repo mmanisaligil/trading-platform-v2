@@ -6,8 +6,9 @@ An item here is a plan, not a decision.
 
 ## 1. Hygiene audit fixes (now)
 
-Findings from [HYGIENE-AUDIT-2026-12-28](HYGIENE-AUDIT-2026-12-28.md). The branches are unmerged, and the split by
-session is read from their titles and briefs. Check each finding again after merging before closing it.
+Findings from [HYGIENE-AUDIT-2026-12-28](HYGIENE-AUDIT-2026-12-28.md). The branches are unmerged. The split by session
+is read from session titles and work in progress; findings 6 and 12 are assumed. Check each finding again after
+merging before closing it.
 
 | Finding | State |
 |---|---|
@@ -30,6 +31,8 @@ After that, fast-forward `master` when the user says so. It is 17 commits behind
   ledger's git history is the evidence that results were recorded under the rules.
 - **Review `paper/REPORT.md` monthly** for drift, funding gaps and replay errors, not for verdicts.
 - **First decision point: 2027-03-03**, and only for a sleeve with at least 20 closed trades.
+- **Settle the GO threshold before then.** The protocol says GO from the reference up; the code says GO from half the
+  reference up. This needs the user's ruling and, if anything changes, a dated amendment.
 - **Check S1's fill rate** against its walk-forward backtest before reading anything into it. Most S1 signals end as
   expired, rejected or skipped.
 

@@ -8,12 +8,12 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
 ## Start / end of every session
 
-- **On start:** read `CLAUDE.md`, then `AGENT-HANDOFF.md`. The handoff is the
-  source of truth for what is in flight, what was just decided, and what is next.
+- **On start:** read `CLAUDE.md`, then `AGENT-HANDOFF.md` (the source of truth for
+  what is in flight), then `docs/ROADMAP.md` (what is next).
 - **On end:** update `AGENT-HANDOFF.md` — append a dated entry (newest first)
-  covering what you did, what you learned, what changed on disk, and the next
-  action. Keep the "Current state" block at the top accurate. This is not
-  optional; the next agent starts from it.
+  covering what you did, what you learned and what changed on disk. Keep the
+  "Current state" block at the top accurate, and update `docs/ROADMAP.md` if the
+  next action changed. This is not optional; the next agent starts from them.
 
 ## How we work here
 
