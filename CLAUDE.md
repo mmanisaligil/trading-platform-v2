@@ -11,6 +11,7 @@ Project instructions for Claude Code working in this repo. Read this first, then
 > **Location:** this repo is `C:\MM\trading-platform\strategy-selector`. The older
 > versions (`../legacy/`), the design and audit documents (`../docs/`) and the key files
 > (`../keys/`, never open them) sit beside it, outside git. Nothing uses `C:\M` any more.
+> The S1 spec that `src/config/tfc.js` cites is in `../docs/`.
 
 ## What this is
 
@@ -28,13 +29,12 @@ It has two tracks (two hubs on the landing page):
 Ten scenarios are built (S1–S10). The architecture was designed as score-then-gate;
 the evidence says otherwise — **every tradeable edge is veto + geometry, and the
 score is telemetry** (`docs/S1-SCORING-DECISION.md`, `docs/S4-FINDINGS.md`).
-Backtesting is finished; the project is in its **forward paper-test phase**
-(`docs/PAPER-TEST-PROTOCOL.md`). Nothing trades real capital.
+The project is in its **forward paper-test phase** (`docs/PAPER-TEST-PROTOCOL.md`).
+Nothing trades real capital.
 
 The engine core (`src/core/analyze.js`) was extracted **byte-identical** from the
-prior monolith `engine.js` v8.1. That equivalence is guarded by a golden master.
-Do not change engine output without updating the golden baseline deliberately and
-explaining why.
+prior monolith `engine.js` v8.1, guarded by a golden master. Do not change engine
+output without updating the golden baseline deliberately and explaining why.
 
 ## Layout
 
@@ -57,7 +57,10 @@ index.html       Vite entry → npm run dev → http://127.0.0.1:5190
 src/legacy/      scoring.js                   — reference, not the live path
 tools/           run-sN.js (per-scenario backtests), fetch-klines.js, fetch-funding.js,
                  walk-forward.js, funding-cost.js, portfolio.js, risk-allocator.js,
-                 stat-harden.js, paper-monitor.js, paper-run.js, golden-*.js, decide-*.js
+                 stat-harden.js, paper-monitor.js, paper-run.js, golden-*.js, decide-*.js,
+                 analyze-ranking.js (does a run's score rank its trades?),
+                 rolling-carry.js (S9 carry by calendar window), measure-divergence.js,
+                 golden-coverage.js (which branches the legacy baseline.json reaches)
 tools/harness/   replay.js, simulator.js, htf-align.js, run-veto-scenario.js,
                  regime-layer.js, carry.js, xsection.js, positioning.js
 tools/paper/     book.js (frozen paper book + fingerprint), engine.js (forward
@@ -68,7 +71,8 @@ tools/           equity-universe.js (prints universe candidates), equity-diagnos
                  vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
 test/            *.test.js + golden/ (byte-compared baseline)
-docs/            findings, protocol, decisions; docs/archive/ for retired handoff logs
+docs/            DECISIONS.md (binding), CHRONICLE.md (history, never binding), ROADMAP.md
+                 (what's next), findings, protocol; docs/archive/ for retired handoff logs
 data/            kline + funding cache, data/equity/ Alpaca cache (git-ignored, regenerable)
 .env             Alpaca keys (git-ignored; template .env.example). Never in the browser.
 results/         backtest output (git-ignored)
@@ -85,6 +89,9 @@ npm run fetch-funding    # rebuild the funding cache
 npm run s1 … s10         # per-scenario backtests (see each tools/run-sN.js header)
 npm run paper            # forward paper book: refresh, recompute, update paper/ledger.json
 npm run dev              # the panel (Vite, 127.0.0.1:5190) — reads paper/ledger.json, never writes it
+npm run build            # production build of the panel → dist/
+npm run preview          # serve that build on 127.0.0.1:5191
+npm run divergence       # live vs v0.8-harness disagreement, by factor (docs/H-01-CALIBRATION-LOOP.md)
 npm run equity:universe  # stock track: print the eligible TradFi-perp universe (candidates only)
 npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/equity-diagnostics.json
 ```
@@ -111,13 +118,10 @@ npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/
 
 ## Where the work stands
 
-Historical testing is exhausted. After walk-forward, honest costs and a
-multiple-testing correction, **no scenario is a confirmed edge**
-(`docs/STAT-HARDENING-FINDINGS.md`): S2 is the least-bad survivor, S1 is a regime
-bet, S9 carry has decayed. The only evidence left that the search did not touch is
-**forward data**. The paper book (S2 core + S1 overlay, 4h, nine majors) runs from
-2026-09-04. Current status is in `paper/REPORT.md`; session state in
-`AGENT-HANDOFF.md`.
+Historical testing is exhausted and **no scenario is a confirmed edge**
+(`docs/STAT-HARDENING-FINDINGS.md`). The only untouched evidence is **forward data**:
+the paper book (S2 core + S1 overlay, 4h, nine majors) runs from 2026-09-04. Status is in
+`paper/REPORT.md`, session state in `AGENT-HANDOFF.md`, next steps in `docs/ROADMAP.md`.
 
 ## The panel (frontend)
 
@@ -129,17 +133,13 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
 - **No score headline.** Scenarios are veto + geometry. A score is telemetry. Parked and
   retired scenarios are displayed as research, never as signals.
 - **Read-only.** There is no order path, and paper data is only ever read from the
-  ledger. Built so far:
-  - shell and landing
-  - Paper Book
+  ledger. Built: shell and landing, Paper Book, and
   - TradeRecon (the scenario scanner: `src/ui/recon/` for pips and the per-bar scan
     cache, `src/adapters/queue.js` for request pacing)
   - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
-  - Predictive Engine (the S2 compression watch plus live order flow:
-    `src/ui/predictive/`; it shares TradeRecon's scan cache through
-    `src/ui/scan-service.js`)
-
-  Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
+  - Predictive Engine (the S2 compression watch plus live order flow: `src/ui/predictive/`;
+    shares TradeRecon's scan cache through `src/ui/scan-service.js`)
+  - Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
 - **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
   The stock hub has Stock Recon and the Order Ticket (manual entry; the panel only writes
   the plan). Stock Watchdog and the Stock Paper Book are placeholders until P2.

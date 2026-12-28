@@ -15,13 +15,14 @@ Archived logs:
 
 ### Git
 - **`feat/stock-trading`** was branched from `feat/paper-book-and-panel` (`a35925b`) on
-  2026-10-11. It holds **uncommitted**:
-  - the stock-track P0/P1 work (below);
-  - the 2026-10-11 and 2026-11-12 `npm run paper` ledger updates (`paper/ledger.json`,
-    `paper/REPORT.md`);
-  - the 2026-12-28 move and rename (see the log), and the hygiene audit.
-- `feat/paper-book-and-panel` is 11 commits ahead of `master`. Fast-forward when the user
-  says so. There's no remote. Commits are user-triggered.
+  2026-10-11. The stock track, the rename, the audit and the paper runs are **committed**
+  there in six commits, `9dd2bb5` to `de4ac3d`.
+- **Five parallel sessions** are fixing the hygiene audit, each on its own branch cut from
+  `feat/stock-trading`. None is merged yet. `docs/ROADMAP.md` lists which branch has what.
+- `master` is 17 commits behind `de4ac3d`. Fast-forward when the user says so. There's no
+  remote. Commits are user-triggered.
+- **A changed `paper/` folder in the main checkout is normal:** the daily paper run
+  updates it and doesn't commit.
 
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,
@@ -31,23 +32,19 @@ Archived logs:
 ### Crypto track: forward paper test (unchanged rules)
 - Book **`paper-v1`**: S2 core plus S1 overlay, 4h, nine majors, from 2026-09-04. See
   `tools/paper/book.js` and `docs/PAPER-TEST-PROTOCOL.md`.
-- **Reading at the 2026-11-12 12:00 UTC bar (day 69 of 180), from `paper/REPORT.md`:**
-  - S1: 26 closed, E +0.219, CI [−0.93, 1.98], WR 19.2%. Two TP2 outliers carry it: LINK
-    +16.1R and XRP +9.1R.
-  - S2: 5 closed, all stop-outs (−5.4R).
+- **Reading at the 2026-12-28 12:00 UTC bar (day 115 of 180), from `paper/REPORT.md` at
+  `de4ac3d`:**
+  - S1: 28 closed, E +0.128, CI [−0.931, 1.723], WR 17.9%, total +3.6R.
+  - S2: 8 closed, all losses, E −1.083, CI [−1.108, −1.059], total −8.7R. One open (LINK
+    SHORT).
   - Both sleeves are **COLLECTING**. The first decision is **2027-03-03**. No drift.
-- **Still pending:** schedule `npm run paper`. The last run was 2026-11-12. Gaps are
-  harmless because the run recomputes from the start.
+- **Scheduled:** Windows task "Trading Platform paper book" runs `npm run paper` in the
+  main checkout daily at 15:10 local time (12:10 UTC). It logs to `results/paper-run.log`,
+  which each run overwrites. It doesn't commit. A missed run is harmless, because each run
+  recomputes from the start.
 
 ### Stock track: P0 and P1 built 2026-10-11 (`docs/STOCKS-PLAN.md`)
-- **User decisions:**
-  - Two hubs (Crypto Trading / Stock Trading).
-  - A new stock strategy: catch early, SL, 50% at TP1, 50% at TP2.
-  - **Intraday only, manual entry** on Binance TradFi perps.
-  - $50 account: **$10 × 3x per ticker, 5 slots**.
-  - Alpaca free tier for data.
-- **Defaults I took:** the stop moves to break-even after TP1; leveraged ETPs and pre-IPO
-  contracts are excluded.
+- **Decisions**, the user's and the agent's defaults: `docs/DECISIONS.md`.
 - **Data layer:**
   - `.env` holds the Alpaca keys. It's git-ignored; the template is `.env.example`.
   - `tools/lib/env.js`.
@@ -94,7 +91,7 @@ Archived logs:
   - **Funding:** the median is 0, but 3.1% of settlements are at least 0.10%, up to the
     2% cap on BNC, MSTR, COIN and CRCL. 16:00 UTC is inside regular hours, so the
     Order Ticket now shows the next settlement and its cost.
-- **Checks:**
+- **Checks (as of the 2026-12-28 move):**
   - `npm test` passes 176/176 (14 new in `test/stocks.test.js`).
   - `golden:verify` is identical at 245/245.
   - `vite build` is clean.
@@ -103,46 +100,40 @@ Archived logs:
   - The only console errors are intermittent `ERR_CONNECTION_RESET`s from fapi. Node sees
     the same resets, so the tools retry.
 
-## Next actions
+## Next actions and open questions
 
-0. **Hygiene audit findings:** `docs/HYGIENE-AUDIT-2026-12-28.md`, nothing fixed yet.
-   Most urgent: the Vite dev server hands out `.env` on Windows (finding 1).
-1. **Commit** (when the user asks), in four commits:
-   - `chore(paper)`: the two ledger runs
-   - `feat(stocks)`: P0 data, session, sizing, universe and proxy
-   - `feat(ui)`: hubs, Stock Recon and the Order Ticket, plus the docs
-   - `chore`: the rename, the `../legacy` paths and the audit
-2. **P2 is stock strategy research. Pre-register before testing**, in a spec doc:
-   - **Candidates:** E1 opening-range breakout, E2 relative-strength pullback, E3 gap
-     continuation.
-   - **Shape:** two-sided, veto + geometry, with the simulator's 50/50 plus break-even exit.
-   - **Data:** fetch SIP 5Min for the 60 tickers, 2016–2026. Mind the size: about 480k
-     bars per ticker with extended hours. Consider keeping RTH plus pre-market only, or a
-     compact format.
-   - **Baselines:** a random-entry null with the same geometry and universe, and
-     buy-and-hold.
-   - **Tests:** walk-forward, the deflated Sharpe counting all trials (crypto included),
-     and the 5-slot account simulation.
-3. **Schedule `npm run paper`.** It needs the user's go-ahead.
-4. **Fees:** confirm the account's actual fee rate for TradFi contracts. The ticket
-   assumes taker 0.05%.
-
-## Open questions / watch-outs
-
-- **Universe selection bias:** today's winners applied to history. Every long-only number
-  is suspect, so use the null.
-- **Recent IPOs** (SPCX, CBRS, CRCL…) have short histories and contribute few trades.
-- **Live price source:** the IEX last print is one exchange. During regular hours the
-  perp itself tracks the tape closely (see the diagnostics), so live signals may read
-  Binance bars.
-- **Binance connection resets:** fapi drops the occasional connection; every long tool
-  needs retries.
-- **Crypto:** the `detectAbsorption` and 1d calibration notes from the previous phase still
-  stand (see the archive).
+In **`docs/ROADMAP.md`**, the only place they are kept. Now: merge the five audit branches.
+Next: stock P2, which starts with a pre-registration spec.
 
 ---
 
 ## Log
+
+### 2026-12-28 (later) — committed, book run and scheduled, audit fixes started
+- **Committed** the stock track, the rename and the audit on `feat/stock-trading` (six
+  commits, `9dd2bb5` to `de4ac3d`). This replaces "Nothing committed" in the two entries
+  below.
+- **The user approved the whole audit fix plan**, per the coordinating session's brief. Five parallel sessions are working on it:
+  toolchain, engine and tools cleanup, project records, missing tests, frontend rework.
+- **Ran the paper book** through the 12:00 UTC bar (day 115), with no drift, and scheduled
+  it daily (see Current state).
+- **Project records (`claude/project-records-c48bd1`), documentation only:**
+  - New: `README.md`, `docs/DECISIONS.md`, `docs/CHRONICLE.md`, `docs/ROADMAP.md`.
+  - `AGENTS.md` no longer asks for commit trailers.
+  - `CLAUDE.md` lists the commands and tools it was missing.
+- **Needs the user's ruling:**
+  - Hard rule 2 calls the engine byte-identical to v8.1. `docs/ENGINE-FIXES-v09.md` records
+    one deliberate change since (FIX-01), and `golden:verify` compares with
+    `test/golden/baseline-v09.json`. The same doc and `tools/golden-verify.js` also call the legacy
+    engine v8.2.0, not v8.1.
+  - The protocol and the generated report give GO only at or above the reference. The code
+    (`classifyWindow` in `tools/paper/ledger.js`) gives GO from half the reference up. The
+    protocol names no verdict for that middle range. It should be settled before 2027-03-03,
+    and the code is frozen for `paper-v1`.
+  - The protocol (A1.5) says to commit the ledger. `AGENTS.md` says only when the user
+    asks, and the daily task doesn't.
+  - The key files sit in `../keys/` at the user's request, but the `C:\MM` rules keep
+    secrets out of there (audit finding 15).
 
 ### 2026-12-28 — moved to C:\MM, renamed, audited
 - **The user renamed the project to Trading Platform.** Strategy Selector stays as the

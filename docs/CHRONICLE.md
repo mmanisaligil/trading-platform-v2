@@ -1,0 +1,118 @@
+# Project chronicle
+
+What happened, what was measured and what was believed at the time. **Descriptive, possibly wrong, never binding.**
+Decisions are in [DECISIONS.md](DECISIONS.md). Don't turn an entry here into a rule without validating it first.
+
+Oldest first. An entry that was later disproven stays, marked **Corrected**, with a link to the correction.
+Add new entries at the end. E[R] is the mean result per trade in units of risk; brackets are 95% intervals.
+
+Built on 2026-12-28 from the archived handoffs
+([research](archive/AGENT-HANDOFF-2026-08-31_to_2026-09-03.md),
+[paper and panel](archive/AGENT-HANDOFF-2026-09-13_to_2026-09-14.md)), the findings docs and `git log`.
+
+## Before this repository
+
+- **Engine v5.0 to v8.1.** Calibration history, including values moved and reverted more than once, is in
+  [ENGINE-CHANGELOG-v5-v8](ENGINE-CHANGELOG-v5-v8.md). One open-gate calibration value was left in the config on
+  several timeframes and had to be found again each time.
+- **The v0.8 audit** estimated that backtest and live disagreed on 25.8% of bars.
+  **Corrected 2026-08-31:** measured one factor at a time, the gap is 34.6% ([H-01](H-01-CALIBRATION-LOOP.md)).
+
+## 2026-08-14: v0.9 starts
+
+- The engine was extracted from the single-file `engine.js` into modules, checked against a golden baseline
+  (`e1440be`, `6fdbc0b`).
+
+## 2026-08-31: harness and S1 calibration
+
+- **Divergence.** Two switched-off engine flags caused most of the live-vs-backtest gap (30.0% of bars alone). The
+  higher-timeframe score bucket had never fired with the old data shape ([H-01](H-01-CALIBRATION-LOOP.md)).
+- **FIX-01, a deliberate engine change.** `fvg.priceInFVG` could never be true. The fix changed 22 of 245 golden
+  records, so `test/golden/baseline-v09.json` became the comparison target ([ENGINE-FIXES-v09](ENGINE-FIXES-v09.md)).
+- **S1, first runs.** No timeframe gave a gate worth committing. On 1h the whole loss was trading cost
+  ([S1-R1-FINDINGS](S1-R1-FINDINGS.md)).
+- **Assumed:** a maker entry would most likely rescue 1h.
+  **Corrected the same day:** 1h got slightly worse, −0.193 to −0.205 ([S1-VALIDATION](S1-VALIDATION.md), section 1).
+- **S1, nine symbols.** 4h LONG with a limit entry gave +0.232R [0.060, 0.438] over 1,192 trades. The composite score
+  didn't rank trades at all ([S1-VALIDATION](S1-VALIDATION.md), sections 3 and 5).
+  **Corrected 2026-09-03:** from 2021 on it is +0.073 and spans zero. The edge was mostly 2020
+  ([WALK-FORWARD-FINDINGS](WALK-FORWARD-FINDINGS.md)).
+
+## 2026-09-02: S1 decided, S2 built
+
+- No percentile gate beat taking every S1 signal ([S1-SCORING-DECISION](S1-SCORING-DECISION.md)).
+- S2 gave +0.241R [0.021, 0.468] over 365 trades on nine symbols, both directions positive. A resting limit entry
+  filled none of about 580 signals ([S2-FINDINGS](S2-FINDINGS.md)).
+
+## 2026-09-03: S3 to S10, then the honest tests
+
+**Scenarios**
+
+- **S3** lost under market entry, with a win rate near 29% against a predicted 60–70%. The idea that illiquid coins
+  would rescue it was tested and refuted ([S3-FINDINGS](S3-FINDINGS.md)). Its score did rank trades on 15m, but not
+  enough to make them profitable ([S3-SCORING-DECISION](S3-SCORING-DECISION.md)).
+- **S4** had the strongest-ranking score of the project. On three majors its best gate looked like +0.17R.
+  **Corrected the same day:** on nine majors the best gate was −0.121R ([S4-FINDINGS](S4-FINDINGS.md)).
+- **S5** could only be tested on funding, because open interest and long/short history is about 30 days. That part
+  showed no edge ([S5-FINDINGS](S5-FINDINGS.md)).
+- **S7** lost on both timeframes ([S7-FINDINGS](S7-FINDINGS.md)).
+- **Assumed:** S6 couldn't be built without an engine change (S7-FINDINGS still says so).
+  **Corrected the same day:** it was built in the scenario layer. 4h gave +0.074R [−0.001, 0.152]; 1h was negative
+  ([S6-FINDINGS](S6-FINDINGS.md)).
+- **S8 to S10** came from the reading that trades with momentum pay and trades against it lose
+  ([S8-S10-DESIGN](S8-S10-DESIGN.md)).
+- **S10** was planned with a trailing exit. **Corrected by its first run:** a fixed target did better, +0.055 against
+  −0.016 on 4h ([S10-FINDINGS](S10-FINDINGS.md)).
+- **S9** looked like the first clean edge: +8.1% a year, and still +0.75% on 2024–2026
+  ([S9-FINDINGS](S9-FINDINGS.md)). **Corrected the same day:** the four most recent one-year windows are negative
+  ([WALK-FORWARD-FINDINGS](WALK-FORWARD-FINDINGS.md)), and a realistic hedge cost gives −1.06% a year
+  ([COST-MODELING-FINDINGS](COST-MODELING-FINDINGS.md)).
+- **S8** was positive but weak, with a Sharpe near 0.2 on 18 names ([S8-FINDINGS](S8-FINDINGS.md)).
+
+**Tests across scenarios**
+
+- **Walk-forward** read S2 as "confirmed out-of-sample": +0.39R [0.07, 0.74] from 2024
+  ([WALK-FORWARD-FINDINGS](WALK-FORWARD-FINDINGS.md)). **Corrected the same day:** S2 doesn't survive the correction
+  for the number of things tried ([STAT-HARDENING-FINDINGS](STAT-HARDENING-FINDINGS.md)).
+- **Assumed:** S1 does best in a trend. **Corrected:** its sideways-market trades did better, 0.127 against 0.063, and
+  the trend gate slightly hurt ([PORTFOLIO-FINDINGS](PORTFOLIO-FINDINGS.md)).
+- **Combining S1 and S2:** weighting by risk beat equal weights, but nothing beat S2 alone. With 32 test months, the
+  ranking is only suggestive ([RISK-ALLOCATOR-FINDINGS](RISK-ALLOCATOR-FINDINGS.md)).
+- **Funding cost** was small for these short holds: −0.006R for S2 and −0.022R for S1 LONG
+  ([COST-MODELING-FINDINGS](COST-MODELING-FINDINGS.md)).
+- **Outcome:** no scenario was a confirmed edge, so the project moved to forward testing.
+
+## 2026-09-13 and 14: paper book and panel
+
+- The paper book was built. Re-run over 2021–2026, its engine matched the backtests trade for trade: S2 328 of 328,
+  S1 1,019 of 1,019.
+- The panel was rebuilt on the v0.9 engine: Paper Book, TradeRecon, Watchdog and Predictive Engine.
+- **TradeRecon showed LIVE on a silent stream**, because it judged the connection and not the data. Binance had moved
+  its streams to `/market` and `/public`. Fixed on the 13th.
+- **Order-flow windows of 1, 5 and 15 minutes showed the same value**, because the feed was seconds old. The screen now
+  flags windows that aren't full.
+- First forward readings: day 10, S1 with nine closed trades at −0.78R on average, S2 with one loss.
+
+## 2026-10-11: stock track
+
+- Binance was found to list 179 US-equity perps. The user chose to start a stock track
+  ([STOCKS-PLAN](STOCKS-PLAN.md)).
+- In regular hours the perp followed the US tape closely (5-minute correlation 0.985). By the open it had already
+  priced the overnight gap, which ruled out a "perp predicts the open" idea
+  ([EQUITY-DIAGNOSTICS](EQUITY-DIAGNOSTICS.md)).
+- Perp price history isn't adjusted for splits (CRWD showed 4.00 times the tape), and funding reached the 2% cap on
+  some names.
+- Stock Recon measured weekend moves against Thursday's close. Fixed the same day.
+
+## 2026-11-12: paper reading
+
+- Day 69 of 180, no drift. S1: 26 closed, +0.219R [−0.931, 1.983]. S2: 5 closed, all losses, −5.4R in total
+  (`paper/REPORT.md` at `9dd2bb5`).
+
+## 2026-12-28: move, rename, audit
+
+- The project moved to `C:\MM\trading-platform` and was renamed Trading Platform.
+- An audit found 16 issues, the most urgent being that the dev server could hand out `.env`
+  ([audit](HYGIENE-AUDIT-2026-12-28.md)). Five parallel sessions started on the fixes.
+- The work done since 2026-09-14 was committed on `feat/stock-trading`, `9dd2bb5` to `de4ac3d`.
+- The paper book ran through the 12:00 UTC bar with no drift: day 115 of 180. A daily Windows task was set up for it.

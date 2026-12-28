@@ -8,12 +8,12 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
 ## Start / end of every session
 
-- **On start:** read `CLAUDE.md`, then `AGENT-HANDOFF.md`. The handoff is the
-  source of truth for what is in flight, what was just decided, and what is next.
+- **On start:** read `CLAUDE.md`, then `AGENT-HANDOFF.md` (the source of truth for
+  what is in flight), then `docs/ROADMAP.md` (what is next).
 - **On end:** update `AGENT-HANDOFF.md` — append a dated entry (newest first)
-  covering what you did, what you learned, what changed on disk, and the next
-  action. Keep the "Current state" block at the top accurate. This is not
-  optional; the next agent starts from it.
+  covering what you did, what you learned and what changed on disk. Keep the
+  "Current state" block at the top accurate, and update `docs/ROADMAP.md` if the
+  next action changed. This is not optional; the next agent starts from them.
 
 ## How we work here
 
@@ -47,12 +47,14 @@ complements `CLAUDE.md` (project facts) and `AGENT-HANDOFF.md` (live state).
 
 ## Handoff hygiene
 
-- Keep `AGENT-HANDOFF.md` short: the current-state block, next actions, and the
-  log of the **current phase** only. When a phase ends, move its log verbatim to
+- Keep `AGENT-HANDOFF.md` short: the current-state block and the log of the
+  **current phase** only. When a phase ends, move its log verbatim to
   `docs/archive/` and start a fresh one.
+- Next actions and open questions go in `docs/ROADMAP.md`, binding decisions in
+  `docs/DECISIONS.md`, and history in `docs/CHRONICLE.md` (never binding).
 
 ## Attribution
 
-- Commit trailer: `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`
-- PR bodies end with: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
+- Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code"
+  line.
 - Commit/push only when the user asks.
