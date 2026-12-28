@@ -25,7 +25,8 @@ const store = createPrefs('ss.ticket.prefs.v1');
 const usd = (v) => (Number.isFinite(v) ? `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toFixed(2)}` : '—');
 const signedNum = (v, d = 2) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(d)}`;
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
-const decimals = (step) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+// Decimals the step really has: 0.01 → 2, 0.25 → 2.
+const decimals = (step) => { let d = 0; while (d < 10 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-9) d++; return d; };
 const toTick = (v, tick) => (Number.isFinite(v) ? Number((Math.round(v / tick) * tick).toFixed(decimals(tick))) : NaN);
 
 /** Prices from a stop distance and R multiples (pure, exported for tests). */
@@ -71,6 +72,9 @@ export function mountOrderTicket(root, { params = [] }) {
     slPct: prefs.slPct ?? 1.0, tp1R: prefs.tp1R ?? 1.0, tp2R: prefs.tp2R ?? 2.0,
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
+  let loadId = 0;        // the newest load: older answers are dropped
+  let lost = false;      // the last load lost its connection: the price poll tries again
+  let refused = false;   // Binance answered with a refusal: asking again by itself can turn a rate limit into a ban
   let contract = null, last = null, err = null, copied = '', copiedTimer = null, closed = false;
   let touched = false;   // the user has edited the levels: a load never fills over them
   const persist = () => store.save({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
@@ -122,7 +126,7 @@ export function mountOrderTicket(root, { params = [] }) {
   }
 
   function fill() {
-    if (!Number.isFinite(st.entry)) return;
+    if (!contract || !Number.isFinite(st.entry)) return;   // no tick size yet: the load fills the levels
     Object.assign(st, levelsFromR({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract?.tickSize ?? 0.01 }));
     syncInputs(); paint();
   }
@@ -164,7 +168,7 @@ export function mountOrderTicket(root, { params = [] }) {
     });
     const name = st.symbol.replace(/USDT$/, '');
     if (!contract) {
-      if (err) say('error', 'CONTRACT NOT READ', `${err}.`, true);
+      if (err) say('error', 'CONTRACT NOT READ', 'Its price, step and limits set the size.', true);
       else say('loading', `LOADING ${name}`, '');
     } else if (!p.size.feasible) say('error', 'CANNOT BE SIZED', `${p.size.reasons.join('. ')}.`);
     else if (p.missing.length) say('plain', 'PLAN NOT COMPLETE', `Missing: ${p.missing.join(', ')}.`);
@@ -179,7 +183,7 @@ export function mountOrderTicket(root, { params = [] }) {
 
   function paintOut(p) {
     const out = $('[data-out]');
-    if (!contract) { repaint(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${err ? 'No ticket without the contract: its price, step and limits set the size.' : 'Loading the contract…'}</div></div>`); return; }
+    if (!contract) { repaint(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${err ? `${err}${lost ? ' — retrying' : ''}` : 'Loading the contract…'}</div></div>`); return; }
     const { size, t, fx } = p;
     const buy = st.side === 'LONG' ? 'BUY' : 'SELL', sell = st.side === 'LONG' ? 'SELL' : 'BUY';
     const ofAccount = (v) => `${signedNum(v / ACCOUNT.equityUsd * 100)}%`;
@@ -235,22 +239,28 @@ export function mountOrderTicket(root, { params = [] }) {
   // Price, funding and limits all come from here. A plan is never filled from an
   // older read, and an answer for a ticker that is no longer selected is dropped.
   async function loadContract() {
-    const sym = st.symbol;
+    const sym = st.symbol, id = ++loadId;
+    lost = false;
     try {
       const perps = await fetchEquityPerps();
-      if (closed || sym !== st.symbol) return;
+      if (closed || id !== loadId) return;
+      refused = false;
       contract = perps.get(sym) ?? null;
       err = contract ? null : `${sym} is not a trading US-equity perp`;
       last = contract?.price ?? null;
       if (!Number.isFinite(st.entry) && last && !touched) { st.entry = last; fill(); syncInputs(); }
     } catch (e) {
-      if (closed || sym !== st.symbol) return;
+      if (closed || id !== loadId) return;
+      lost = e instanceof TypeError;
+      refused = !lost;   // fetch rejects with TypeError when the connection is lost
       err = e.message;
     }
     paint();
   }
 
   async function pollLast() {
+    if (refused) return;
+    if (lost) { loadContract(); return; }
     const sym = st.symbol;
     try {
       const j = await getJSON('/fapi/v1/ticker/price', { symbol: sym });
@@ -276,7 +286,7 @@ export function mountOrderTicket(root, { params = [] }) {
     if (a === 'last' && last) { st.entry = last; syncInputs(); fill(); }
     if (a === 'fill') fill();
     if (a === 'copy') copyTicket();
-    if (a === 'retry') { err = null; paint(); loadContract(); }
+    if (a === 'retry') { err = null; refused = false; paint(); loadContract(); }
   });
   root.addEventListener('input', (e) => {
     const k = e.target.dataset.f;
@@ -299,6 +309,6 @@ export function mountOrderTicket(root, { params = [] }) {
   loadContract();
   const timer = setInterval(paint, 1000);
   const poll = setInterval(pollLast, 5000);
-  const refresh = setInterval(loadContract, 60_000);
+  const refresh = setInterval(() => { if (!refused) loadContract(); }, 60_000);
   return () => { closed = true; clearInterval(timer); clearInterval(poll); clearInterval(refresh); clearTimeout(copiedTimer); };
 }
