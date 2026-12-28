@@ -1,6 +1,7 @@
 import { html, render } from '../lib/html.js';
 import { utcClock, utc } from '../lib/format.js';
-import { MODULES } from '../modules.js';
+import { HUBS, modulesOf } from '../modules.js';
+import { sessionView } from '../stocks/session-view.js';
 import { appState } from '../app-state.js';
 import { startLandingCanvas } from '../landing-canvas.js';
 import { ENGINE_VERSION } from '../version.js';
@@ -15,15 +16,16 @@ export function mountLanding(root, { go }) {
         <span class="title-welcome">WELCOME,</span>
         <span class="title-commander">COMMANDER</span>
       </h1>
-      <div class="landing-subtitle">Scenario Engine · Forward Paper Test in Progress</div>
+      <div class="landing-subtitle">Crypto · Forward Paper Test &nbsp;|&nbsp; Stocks · Research</div>
       <div class="landing-status-bar" data-status></div>
-      <div class="module-grid">
-        ${MODULES.map(m => html`
-          <button class="module-card ${m.ready ? 'is-ready' : 'is-pending'}" style="--mc:${m.color}" data-go="${m.id}">
-            <div class="module-icon">${m.icon}</div>
-            <div class="module-name">${m.name}</div>
-            <div class="module-desc">${m.desc}</div>
-            <div class="module-tag">${m.tag}</div>
+      <div class="module-grid hub-grid">
+        ${HUBS.map(h => html`
+          <button class="module-card hub-card is-ready" style="--mc:${h.color}" data-go="${h.id}">
+            <div class="module-icon">${h.icon}</div>
+            <div class="module-name">${h.name}</div>
+            <div class="module-desc">${h.desc}</div>
+            <div class="hub-modules">${modulesOf(h.id).map(m => html`<span class="${m.ready ? '' : 'dim'}">${m.icon} ${m.name}</span>`)}</div>
+            <div class="module-tag">${h.tag}</div>
             <div class="module-arrow">→</div>
           </button>`)}
       </div>
@@ -39,14 +41,14 @@ export function mountLanding(root, { go }) {
   const paint = (s) => render(statusEl, statusBar(s));
   const unsub = appState.subscribe(paint);
   paint(appState.get());
-  const tick = () => { clockEl.textContent = `${utcClock()} UTC`; };
+  const tick = () => { clockEl.textContent = `${utcClock()} UTC`; paint(appState.get()); };
   tick();
   const clock = setInterval(tick, 1000);
 
   return () => { stopCanvas(); unsub(); clearInterval(clock); };
 }
 
-function statusBar({ exchange, ledger }) {
+function statusBar({ exchange, ledger, market }) {
   const ex = exchange.status === 'online'
     ? ['dot-green', `ONLINE · ${exchange.rttMs}ms`]
     : exchange.status === 'offline' ? ['dot-red', 'OFFLINE'] : ['dot-yellow', 'CONNECTING'];
@@ -58,5 +60,12 @@ function statusBar({ exchange, ledger }) {
     <div class="lsb-divider"></div>
     <div class="lsb-item"><div class="lsb-dot ${lg[0]}"></div><span class="lsb-label">PAPER LEDGER</span><span class="lsb-val">${lg[1]}</span></div>
     <div class="lsb-divider"></div>
-    <div class="lsb-item"><div class="lsb-dot dot-green"></div><span class="lsb-label">ENGINE</span><span class="lsb-val">v${ENGINE_VERSION} · GOLDEN</span></div>`;
+    <div class="lsb-item"><div class="lsb-dot dot-green"></div><span class="lsb-label">ENGINE</span><span class="lsb-val">v${ENGINE_VERSION} · GOLDEN</span></div>
+    <div class="lsb-divider"></div>
+    ${usMarket(market)}`;
+}
+
+function usMarket(market) {
+  const sv = sessionView(market);
+  return html`<div class="lsb-item" title="${sv.error ?? 'Alpaca calendar, through the local proxy'}"><div class="lsb-dot ${sv.cls}"></div><span class="lsb-label">US MARKET</span><span class="lsb-val">${sv.text}</span></div>`;
 }

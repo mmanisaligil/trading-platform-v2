@@ -13,8 +13,9 @@ import './styles/paper.css';
 import './styles/recon.css';
 import './styles/watchdog.css';
 import './styles/predictive.css';
+import './styles/stocks.css';
 
-import { moduleById } from './modules.js';
+import { moduleById, hubById } from './modules.js';
 import { mountNav } from './nav.js';
 import { startPolling } from './app-state.js';
 import { mountLanding } from './screens/landing.js';
@@ -23,8 +24,14 @@ import { mountTradeRecon } from './screens/traderecon.js';
 import { mountWatchdog } from './screens/watchdog.js';
 import { mountPredictive } from './screens/predictive.js';
 import { mountPlaceholder } from './screens/placeholder.js';
+import { mountHub } from './screens/hub.js';
+import { mountStockRecon } from './screens/stock-recon.js';
+import { mountOrderTicket } from './screens/order-ticket.js';
 
-const SCREENS = { paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive };
+const SCREENS = {
+  paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive,
+  stockrecon: mountStockRecon, ticket: mountOrderTicket,
+};
 
 const app = document.getElementById('app');
 const navEl = document.createElement('nav');
@@ -37,18 +44,25 @@ const nav = mountNav(navEl, { go });
 startPolling();
 
 let teardown = null;
-// #/<module>/<param>/<param> — e.g. #/watchdog/BTCUSDT/4h
+// #/<hub> — a hub page (crypto, stocks)
+// #/<module>/<param>/<param> — e.g. #/watchdog/BTCUSDT/4h, #/ticket/NVDAUSDT
 function route() {
   const [id = null, ...params] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  const module = id ? moduleById(id) : null;
+  const hub = id ? hubById(id) : null;
+  const module = id && !hub ? moduleById(id) : null;
   teardown?.();
   screenEl.replaceChildren();
+  if (hub) {
+    nav.setActive({ hub: hub.id });
+    teardown = mountHub(screenEl, { go, hub });
+    return;
+  }
   if (!module) {
-    nav.setActive(null);
+    nav.setActive({});
     teardown = mountLanding(screenEl, { go });
     return;
   }
-  nav.setActive(module.id);
+  nav.setActive({ hub: module.hub, module: module.id });
   const mount = SCREENS[module.id] ?? mountPlaceholder;
   teardown = mount(screenEl, { go, module, params });
 }

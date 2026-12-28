@@ -1,0 +1,74 @@
+/* ══════════════════════════════════════════════════════════════════
+   STOCKS — hubs, the stock hub's screens (Stock Recon, Order Ticket)
+   Same tokens as every other sheet (tokens.css); no new colours.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Hubs: landing cards, hub page, nav switch ───────────────────── */
+.hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 820px; }
+@media (max-width: 700px) { .hub-grid { grid-template-columns: 1fr; } }
+.hub-card { padding: 28px 26px; }
+.hub-card .module-icon { font-size: 28px; }
+.hub-modules {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px;
+  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.08em; color: var(--text2);
+}
+.screen-hub .hub-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; justify-content: center; padding: 32px 16px; }
+.screen-hub .module-grid { align-self: flex-start; }
+
+.nav-hubs { display: inline-flex; gap: 4px; }
+.nav-hub {
+  --hc: var(--cyan);
+  font-family: var(--font-data); font-size: 10px; letter-spacing: 0.14em; color: var(--text3);
+  background: none; border: 1px solid var(--border); padding: 4px 9px; border-radius: var(--radius); cursor: pointer;
+}
+.nav-hub:hover { color: var(--text1); }
+.nav-hub.active { color: var(--hc); border-color: var(--hc); }
+
+/* ── Shared toolbar inputs (TradeRecon and Watchdog use the same classes) ── */
+.module-toolbar .toolbar-filters { display: inline-flex; gap: 6px; align-items: center; }
+.module-toolbar .search-box,
+.module-toolbar .filter-sel {
+  font-family: var(--font-data); font-size: 11px; color: var(--text1);
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px;
+}
+.module-toolbar .search-box:focus, .module-toolbar .filter-sel:focus { outline: none; border-color: var(--cyan2); }
+.table-empty { text-align: center; color: var(--text3); padding: 24px !important; }
+
+.warn { color: var(--yellow); }
+.small { font-size: 10px; }
+.btn-xs { padding: 2px 7px; font-size: 10px; }
+
+/* ── Stock Recon ─────────────────────────────────────────────────── */
+.stock-banner code { color: var(--text1); }
+.stock-table td, .stock-table th { padding: 5px 8px; white-space: nowrap; }
+
+/* ── Order Ticket ────────────────────────────────────────────────── */
+.ticket-body { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 860px) { .ticket-body { grid-template-columns: 1fr; } }
+.ticket-form { display: flex; flex-direction: column; gap: 10px; }
+.ticket-form label { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-data); font-size: 10px; letter-spacing: 0.1em; color: var(--text2); }
+.ticket-form .row { display: flex; gap: 6px; }
+.ticket-form .row input { flex: 1; min-width: 0; }
+.ticket-form input, .ticket-form select {
+  font-family: var(--font-data); font-size: 13px; color: var(--text1);
+  background: var(--bg1); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; width: 100%;
+}
+.ticket-form input:focus, .ticket-form select:focus { outline: none; border-color: var(--yellow); }
+.side-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-toggle [data-side="LONG"].on  { color: var(--green); border-color: var(--green); background: rgba(0,245,160,0.08); }
+.side-toggle [data-side="SHORT"].on { color: var(--red); border-color: var(--red); background: rgba(255,45,85,0.08); }
+.r-fill { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border: 1px dashed var(--border2); border-radius: var(--radius); padding: 8px; }
+.r-fill legend { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; color: var(--text3); padding: 0 4px; }
+.r-fill button { grid-column: 1 / -1; }
+
+.ticket-out { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.kv-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-family: var(--font-data); font-size: 12px; margin-top: 8px; }
+.kv-grid span { color: var(--text3); }
+.kv-grid b { font-weight: 400; color: var(--text1); }
+.outcome-table td, .outcome-table th { padding: 5px 8px; }
+.ticket-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-family: var(--font-data); font-size: 12px; color: var(--text2); }
+.ticket-steps b { color: var(--text1); font-weight: 400; }
+.ticket-steps b.long { color: var(--green); }
+.ticket-steps b.short { color: var(--red); }
+.ticket-warn { border-color: rgba(255,208,96,0.45); color: var(--yellow); font-family: var(--font-data); font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+.ticket-foot { padding: 0 4px; }

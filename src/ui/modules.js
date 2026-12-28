@@ -1,15 +1,31 @@
-// The panel's modules. v0.8's names are kept; what each one shows has been
-// re-derived from the v0.9 findings (see the plan in AGENT-HANDOFF.md).
+// The panel's modules, grouped into two hubs (2026-10-11): CRYPTO TRADING is
+// the v0.9 panel (v0.8's names kept, content re-derived from the v0.9
+// findings); STOCK TRADING is the US-equity track — Alpaca for the tape and
+// history, Binance TradFi perps as the venue, manual entry.
 // `ready: false` modules render a placeholder that states what they will be.
+
+export const HUBS = [
+  {
+    id: 'crypto', icon: '₿', name: 'CRYPTO TRADING', color: 'var(--cyan)',
+    desc: 'Binance USDT-M majors · forward paper book paper-v1 · scenario scanner, deep view, compression watch',
+    tag: 'PAPER TEST · DAY-BY-DAY',
+  },
+  {
+    id: 'stocks', icon: '$', name: 'STOCK TRADING', color: 'var(--green)',
+    desc: 'US equities on Binance TradFi perps · Alpaca tape · intraday, manual entry · $10 × 3x, 5 slots',
+    tag: 'RESEARCH · P0–P1',
+  },
+];
+export const hubById = (id) => HUBS.find(h => h.id === id) ?? null;
 
 export const MODULES = [
   {
-    id: 'paper', icon: '◎', name: 'PAPER BOOK', color: 'var(--yellow)', ready: true,
+    hub: 'crypto', id: 'paper', icon: '◎', name: 'PAPER BOOK', color: 'var(--yellow)', ready: true,
     desc: 'Forward test paper-v1 · S2 core + S1 overlay · sleeve states, positions, closed trades, drift',
     tag: 'LIVE · READ-ONLY LEDGER',
   },
   {
-    id: 'traderecon', icon: '◈', name: 'TRADERECON', color: 'var(--cyan)', ready: true, phase: 3,
+    hub: 'crypto', id: 'traderecon', icon: '◈', name: 'TRADERECON', color: 'var(--cyan)', ready: true, phase: 3,
     desc: 'Scenario scanner · eligibility pips S1–S10 across the USDT-M universe · veto reasons',
     tag: 'LIVE · READ-ONLY',
     plan: [
@@ -20,7 +36,7 @@ export const MODULES = [
     ],
   },
   {
-    id: 'watchdog', icon: '◉', name: 'WATCHDOG', color: 'var(--purple)', ready: true, phase: 4,
+    hub: 'crypto', id: 'watchdog', icon: '◉', name: 'WATCHDOG', color: 'var(--purple)', ready: true, phase: 4,
     desc: 'Scenario deep view · every veto passed or failed · the backtest’s own geometry · regime',
     tag: 'LIVE · READ-ONLY',
     plan: [
@@ -32,7 +48,7 @@ export const MODULES = [
     ],
   },
   {
-    id: 'predictive', icon: '◬', name: 'PREDICTIVE ENGINE', color: 'var(--green)', ready: true, phase: 5,
+    hub: 'crypto', id: 'predictive', icon: '◬', name: 'PREDICTIVE ENGINE', color: 'var(--green)', ready: true, phase: 5,
     desc: 'Compression before release (S2’s precondition) · live microstructure, display only',
     tag: 'LIVE · WATCH LIST',
     plan: [
@@ -42,7 +58,7 @@ export const MODULES = [
     ],
   },
   {
-    id: 'macro', icon: '⬡', name: 'MACRO', color: 'var(--orange)', ready: false, phase: 6,
+    hub: 'crypto', id: 'macro', icon: '⬡', name: 'MACRO', color: 'var(--orange)', ready: false, phase: 6,
     desc: 'DXY · 10Y · curve · Fed · gold · F&G · BTC.D · context only, unvalidated as a signal input',
     tag: 'OPTIONAL',
     plan: [
@@ -50,6 +66,39 @@ export const MODULES = [
       'Shown as context. No scenario reads it, and none has been tested with it.',
     ],
   },
+  {
+    hub: 'stocks', id: 'stockrecon', icon: '▣', name: 'STOCK RECON', color: 'var(--green)', ready: true,
+    desc: 'Universe us-eq-v1 · US session · Binance perp vs the tape · sizing at $10 × 3x',
+    tag: 'LIVE · READ-ONLY',
+  },
+  {
+    hub: 'stocks', id: 'ticket', icon: '✎', name: 'ORDER TICKET', color: 'var(--yellow)', ready: true,
+    desc: 'Manual entry plan · qty per leg · SL, TP1 50%, TP2 50% · dollars at each outcome',
+    tag: 'MANUAL · NO ORDER PATH',
+  },
+  {
+    hub: 'stocks', id: 'stockwatch', icon: '◉', name: 'STOCK WATCHDOG', color: 'var(--purple)', ready: false, phase: 'P3',
+    desc: 'Per-ticker price action · opening range · levels · the strategy verdict',
+    tag: 'AFTER P2',
+    plan: [
+      '5-minute candles from the session open, the opening range, prior-day high/low/close and VWAP.',
+      'Every veto of the stock strategies marked passed or fired, and the geometry (entry, SL, TP1, TP2).',
+      'One click to the Order Ticket with the levels filled in.',
+      'Built after P2 decides which strategies survive the backtest.',
+    ],
+  },
+  {
+    hub: 'stocks', id: 'stockbook', icon: '◎', name: 'STOCK PAPER BOOK', color: 'var(--orange)', ready: false, phase: 'P4',
+    desc: 'Forward paper book paper-eq-v1 · pre-registered · 5-slot account simulation',
+    tag: 'AFTER P2',
+    plan: [
+      'A pre-registered, append-only book like paper-v1, for whatever survives P2.',
+      'Simulates the real account: $10 margin × 3x per position, at most 5 open, flat before the close.',
+      'The horizon is a trade count, not 180 days: intraday strategies produce trades quickly.',
+    ],
+  },
 ];
+
+export const modulesOf = (hub) => MODULES.filter(m => m.hub === hub);
 
 export const moduleById = (id) => MODULES.find(m => m.id === id) ?? null;
