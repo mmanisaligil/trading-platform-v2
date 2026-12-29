@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Panel, HOUR } from '../lab/crypto/panel.js';
 import { FACTS, eventHours, factsOf, fitCut, leaving } from '../lab/crypto/rollout.js';
+import { listed, placeOf } from '../lab/crypto/listed.js';
 import { seeded } from '../tools/lib/significance.js';
 
 const HOUR0 = Date.UTC(2019, 8, 1), at = (h) => HOUR0 + h * HOUR, RULE = { size: 0.1, volume: 1e6 };
 /** Flat at 100 apart from the hours in `moves` (hour → return of that hour). */
-function market(moves, n = 1000) {
-  const c = { sym: 'AUSDT', first: 0, n, paid: new Float64Array(n + 1), funded: new Int32Array(n + 1).fill(-1) };
+const coin = (moves, n = 1000, sym = 'AUSDT') => {
+  const c = { sym, first: 0, n, paid: new Float64Array(n + 1), funded: new Int32Array(n + 1).fill(-1) };
   for (const f of ['o', 'h', 'l', 'c', 'qv', 'trades', 'tb', 'prem']) c[f] = new Float32Array(n).fill(1);
   let p = 100;
-  for (let i = 0; i < n; i++) { c.o[i] = p; p *= 1 + (moves[i] ?? 0); c.c[i] = p; c.qv[i] = 1e6; c.tb[i] = 5e5; }
-  return new Panel([c]);
-}
+  for (let i = 0; i < n; i++) { c.o[i] = p; p *= 1 + (moves[i] ?? 0); c.c[i] = p; c.qv[i] = 2e6; c.tb[i] = 1e6; }
+  return c;
+};
+const market = (moves, n) => new Panel([coin(moves, n)]);
 const events = (p, rule = RULE) => { const out = []; for (let h = 725; h < 990; h++) for (const x of leaving(p.at(at(h)), rule)) out.push([h, x.side]); return out; };
 
 test('rollout: a rise is sold exactly when it is 24 hours old, a fall is bought', () => {
@@ -30,6 +32,15 @@ test('rollout: small moves, quiet coins and young coins are left out', () => {
   assert.deepEqual(events(market({ 800: 0.2 }), { size: 0.1, volume: 1e9 }), []);
   const young = market({ 600: 0.2 });
   assert.deepEqual(leaving(young.at(at(624)), RULE), []);
+});
+
+test('listed: only coins among the ten largest gainers or losers are traded', () => {
+  const crowd = (k, move) => Array.from({ length: k }, (_, i) => coin({ 805: move }, 1000, `B${i}USDT`)), decide = (coins) => listed()(new Panel(coins).at(at(824))).filter(x => x.key === 'AUSDT');
+  assert.deepEqual(decide([coin({ 800: 0.2 }), ...crowd(9, 0.3)]).map(x => x.side), [-1]);
+  assert.deepEqual(decide([coin({ 800: 0.2 }), ...crowd(10, 0.3)]), []);
+  assert.deepEqual(decide([coin({ 800: -0.2 }), ...crowd(10, 0.3)]).map(x => x.side), [1]);   // the gainers don't push it off the losers' list
+  assert.deepEqual(decide([coin({ 800: -0.2 }), ...crowd(10, -0.3)]), []);
+  assert.equal(placeOf(new Map([['A', 0.1], ['B', 0.2], ['C', 0.1]]), 'A', true), 2);
 });
 
 test('rollout: the shortlist of hours holds every event', () => {
