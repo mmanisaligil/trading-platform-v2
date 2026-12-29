@@ -77,22 +77,17 @@ export const MODULES = [
     tag: 'MANUAL · NO ORDER PATH',
   },
   {
-    hub: 'stocks', id: 'stockwatch', icon: '◉', name: 'STOCK WATCHDOG', color: 'var(--purple)', ready: false, phase: 'P3',
-    desc: 'Per-ticker price action · opening range · levels · the strategy verdict',
-    tag: 'AFTER P2',
-    plan: [
-      '5-minute candles from the session open, the opening range, prior-day high/low/close and VWAP.',
-      'Every veto of the stock strategies marked passed or fired, and the geometry (entry, SL, TP1, TP2).',
-      'One click to the Order Ticket with the levels filled in.',
-      'Built after P2 decides which strategies survive the backtest.',
-    ],
+    hub: 'stocks', id: 'stockwatch', icon: '◉', name: 'STOCK WATCHDOG', color: 'var(--purple)', ready: true,
+    desc: 'One ticker, one session · candles and levels · every setup rule passed or failed',
+    tag: 'RESEARCH · READ-ONLY',
   },
   {
     hub: 'stocks', id: 'stockbook', icon: '◎', name: 'STOCK PAPER BOOK', color: 'var(--orange)', ready: false, phase: 'P4',
     desc: 'Forward paper book paper-eq-v1 · pre-registered · 5-slot account simulation',
-    tag: 'AFTER P2',
+    tag: 'NO SETUP HAS PASSED YET',
     plan: [
-      'A pre-registered, append-only book like paper-v1, for whatever survives P2.',
+      'A pre-registered, append-only book like paper-v1. It starts when a stock setup passes its registered test.',
+      'E1, E2 and E3 did not pass (docs/STOCKS-P2-FINDINGS.md), so there is nothing to track yet.',
       'Simulates the real account: $10 margin × 3x per position, at most 5 open, flat before the close.',
       'The horizon is a trade count, not 180 days: intraday strategies produce trades quickly.',
     ],

@@ -14,6 +14,7 @@ import './styles/recon.css';
 import './styles/watchdog.css';
 import './styles/predictive.css';
 import './styles/stocks.css';
+import './styles/stock-watchdog.css';
 
 import { moduleById, hubById } from './modules.js';
 import { mountNav } from './nav.js';
@@ -27,10 +28,11 @@ import { mountPlaceholder } from './screens/placeholder.js';
 import { mountHub } from './screens/hub.js';
 import { mountStockRecon } from './screens/stock-recon.js';
 import { mountOrderTicket } from './screens/order-ticket.js';
+import { mountStockWatchdog } from './screens/stock-watchdog.js';
 
 const SCREENS = {
   paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive,
-  stockrecon: mountStockRecon, ticket: mountOrderTicket,
+  stockrecon: mountStockRecon, ticket: mountOrderTicket, stockwatch: mountStockWatchdog,
 };
 
 const app = document.getElementById('app');
