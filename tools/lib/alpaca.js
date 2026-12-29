@@ -58,9 +58,10 @@ function headers() {
 export async function getJSON(url, { retries = 5 } = {}) {
   const h = headers();
   for (let attempt = 0; ; attempt++) {
-    const wait = lastReq + MIN_GAP_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    lastReq = Date.now();
+    // Reserve the slot before waiting, so parallel callers queue up instead of firing together.
+    const at = Math.max(Date.now(), lastReq + MIN_GAP_MS);
+    lastReq = at;
+    if (at > Date.now()) await sleep(at - Date.now());
     let res;
     try {
       res = await fetch(url, { headers: h, signal: AbortSignal.timeout(30_000) });

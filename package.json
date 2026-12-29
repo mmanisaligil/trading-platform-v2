@@ -30,7 +30,11 @@
     "s10": "node tools/run-s10.js",
     "fetch-funding": "node tools/fetch-funding.js",
     "paper": "node tools/paper-run.js",
+    "stat:strict": "node tools/stat-strict.js",
     "equity:universe": "node tools/equity-universe.js",
+    "equity:history": "node tools/equity-history.js",
+    "equity:spread": "node tools/equity-spread.js",
+    "equity:p2": "node tools/equity-p2.js",
     "equity:diag": "node tools/equity-diagnostics.js"
   },
   "devDependencies": {

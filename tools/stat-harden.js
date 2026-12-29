@@ -31,39 +31,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { arg } from './lib/args.js';
+import { moments, normalCdf, expectedMaxZ } from './lib/significance.js';
 
 const candidateCode = (arg('candidate', 'S2')).toUpperCase();
 const files = process.argv.slice(2).filter(a => a.endsWith('.json') && fs.existsSync(a));
 if (files.length < 2) { console.error('usage: node tools/stat-harden.js --candidate S2 <file1.json> <file2.json> …'); process.exit(1); }
 
-const EULER = 0.5772156649015329;
-
-// ── numerics ───────────────────────────────────────────────────────
-const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-function moments(a) {
-  const n = a.length, m = mean(a);
-  let s2 = 0, s3 = 0, s4 = 0;
-  for (const x of a) { const d = x - m; s2 += d * d; s3 += d * d * d; s4 += d * d * d * d; }
-  const varr = s2 / n, sd = Math.sqrt(varr);
-  return { n, mean: m, sd, skew: sd > 0 ? (s3 / n) / sd ** 3 : 0, kurt: sd > 0 ? (s4 / n) / sd ** 4 : 3 };
-}
-function erf(x) {
-  const t = 1 / (1 + 0.3275911 * Math.abs(x));
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return x >= 0 ? y : -y;
-}
-const normalCdf = x => 0.5 * (1 + erf(x / Math.SQRT2));
-function normalInv(p) {
-  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
-  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
-  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
-  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
-  const plow = 0.02425, phigh = 1 - plow;
-  let q, r;
-  if (p < plow) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
-  if (p <= phigh) { q = p - 0.5; r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
-  q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
-}
 // one-sided bootstrap p-value: P(resample mean ≤ 0). Seeded xorshift (matches simulator.js).
 function bootstrapP(values, iters = 5000, seed = 12345) {
   const n = values.length; if (n < 2) return null;
@@ -100,10 +73,8 @@ const sharpes = trials.map(t => t.sharpe);
 const varSR = moments(sharpes).sd ** 2;                       // dispersion of trial Sharpes
 const sdSR = Math.sqrt(varSR);
 
-function expectedMaxSharpe(nTrials) {
-  // Bailey & López de Prado: SR0 = sd(SR)·[(1-γ)·Z⁻¹(1-1/N) + γ·Z⁻¹(1-1/(N·e))]
-  return sdSR * ((1 - EULER) * normalInv(1 - 1 / nTrials) + EULER * normalInv(1 - 1 / (nTrials * Math.E)));
-}
+// Bailey & López de Prado: SR0 = sd(SR) · E[max of N standard normals]
+const expectedMaxSharpe = (nTrials) => sdSR * expectedMaxZ(nTrials);
 function dsr(SR, m, nTrials) {
   const SR0 = expectedMaxSharpe(nTrials);
   const denom = Math.sqrt(1 - m.skew * SR + ((m.kurt - 1) / 4) * SR * SR);

@@ -28,9 +28,9 @@ US equities are where the effect is documented.
 |---|---|---|
 | **P0 Foundations** | `.env` keys and a read-only Alpaca proxy on the Vite server (keys never reach the browser); `tools/lib/alpaca.js` (SIP bars, calendar, assets, cache under `data/equity/`); the US session model (`src/markets/us-session.js`, from Alpaca's calendar: DST and early closes); Binance TradFi equity contracts (`src/stocks/instruments.js`); sizing and order ticket (`src/stocks/sizing.js`); research universe **us-eq-v1** (60 tickers, frozen in `src/stocks/universe.js`) | **done 2026-10-11** |
 | **P1 Diagnostics** | `tools/equity-diagnostics.js`: perp vs tape tracking (regular hours and pre-market), the open, liquidity, funding | **done 2026-10-11** → `EQUITY-DIAGNOSTICS.md` |
-| **P2 Strategy research** | Pre-registered candidates (written before testing): **E1** opening-range breakout, **E2** relative-strength pullback, **E3** gap continuation. Veto + geometry, two-sided, the 50/50 + break-even exit already in `tools/harness/simulator.js`. 2016–2026 SIP history, real costs, walk-forward, deflated Sharpe counting **every** trial (including the crypto search), the 5-slot constraint simulated, and a **random-entry null with the same geometry on the same universe** | next |
-| **P3 UI** | Stock Recon, Order Ticket (**done in P0**); Stock Watchdog (after P2) | partial |
-| **P4 Forward paper** | `paper-eq-v1`: pre-registered, append-only, account-faithful (5 slots, $10 × 3x, flat by the close). Horizon is a trade count. | after P2 |
+| **P2 Strategy research** | Pre-registered candidates (written before testing): **E1** opening-range breakout, **E2** relative-strength pullback, **E3** gap continuation. Veto + geometry, two-sided, the 50/50 + break-even exit already in `tools/harness/simulator.js`. 2016–2026 SIP history, real costs, walk-forward, deflated Sharpe counting **every** trial (including the crypto search), the 5-slot constraint simulated, and a **random-entry null with the same geometry on the same universe** | **done 2026-12-28: none passes** → `STOCKS-P2-FINDINGS.md` |
+| **P3 UI** | Stock Recon, Order Ticket (**done in P0**); Stock Watchdog (**done 2026-12-28**) | **done** |
+| **P4 Forward paper** | `paper-eq-v1`: pre-registered, append-only, account-faithful (5 slots, $10 × 3x, flat by the close). Horizon is a trade count. | **blocked**: needs a candidate that passes |
 | **P5 Real $50** | The user's decision, after P2 and P4. Manual entry. | — |
 
 ## Rules carried over from the crypto track

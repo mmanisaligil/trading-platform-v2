@@ -92,3 +92,42 @@ from noise. The harness refusing to certify its own favourite is the system work
 - The **negative** scenarios are robustly negative — the correction is not simply
   destroying all signal; it is separating strong anti-edges (clear) from a marginal
   positive (S2/S6) that cannot be distinguished from selection noise.
+
+
+---
+
+## Follow-up, 2026-12-28: the three stricter tests
+
+`npm run stat:strict -- <files>` (`tools/stat-strict.js`), on the same eight result files. The settings were written
+into the tool before its first run. **The verdict stands: S2 is an unconfirmed hypothesis.**
+
+**1 · Block bootstrap.** Whole calendar blocks are resampled, not single trades, because longs in several coins on the
+same day are not separate evidence. One-sided p for mean R above zero:
+
+| | mean R | single trades (above) | 1 week | 4 weeks | 13 weeks |
+|---|--:|--:|--:|--:|--:|
+| **S2** | +0.230 | 0.025 | 0.027 | 0.028 | 0.013 |
+| S6 | +0.074 | 0.027 | 0.087 | 0.100 | 0.060 |
+| S1 | +0.073 | 0.136 | 0.187 | 0.203 | 0.203 |
+| S10 | +0.055 | 0.163 | 0.252 | 0.265 | 0.188 |
+
+- **S6 is no longer level with S2.** Its 0.027 came from counting trades that move together as separate.
+- **S2 hardly changes.** Its best value, 0.013 times 8 scenarios, is 0.10: still not significant after paying for the
+  search. With 13-week blocks there are only about 23 blocks, so that column is the least reliable.
+
+**2 · Equity-curve deflated Sharpe.** Weekly R, empty weeks counted as zero. S2's weekly Sharpe is 0.107 (0.78 a year).
+Deflated by the spread of the family it scores 0.003 at 8 trials, against a pass mark of 0.95. That spread (0.177) is
+wide mostly because S4 is so bad, which makes this version harsh. *Worked out by hand afterwards, so not a registered
+test:* with only the spread pure chance gives (1/√295 = 0.058), the 8-trial score is about 0.65. It fails either way.
+
+**3 · Purged cross-validation of the choice.** The time from 2021 to 2026 was cut into ten equal parts. In each of 252
+half-and-half splits, the best scenario on one half was scored on the other.
+
+- S2 was picked in 226 of 252. The pick made money on the other half in 93%, on average +0.25R.
+- **What this supports:** choosing S2 over the other seven was not a fluke of one period.
+- **What it can't show:** that S2 has an edge. All ten parts were known when S2 was designed, and the roughly 40
+  configurations tried on the way aren't in the family.
+- S2's gains sit in the later half: three of the first five parts are negative, and the last five are all between +0.30R
+  and +0.78R. The forward book so far has 8 closed S2 trades, all losses.
+
+Results are after fees and slippage and before funding.
