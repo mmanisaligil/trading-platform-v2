@@ -4,6 +4,7 @@ import { Mornings, BARS, OPEN, CLOSE, ENTRY } from '../lab/stocks/mornings.js';
 import { StockPanel } from '../lab/stocks/panel.js';
 import { balanced, example, fitBoth, peerMean, peersOf, ranks } from '../lab/stocks/model.js';
 import { held } from '../lab/stocks/weekly.js';
+import { curve } from '../lab/stocks/index.js';
 import { sessionOf, worth } from '../lab/stocks/drift.js';
 import { scramble } from '../lab/core/clock.js';
 import { seeded } from '../tools/lib/significance.js';
@@ -112,4 +113,14 @@ test('model: a planted effect is found, noise is not', () => {
   };
   assert.ok(earned(0.02) > 0.003);
   assert.ok(Math.abs(earned(0)) < 0.0012);
+});
+
+test('index: the futures mix moves from the nearest contract to the next one', () => {
+  const dates = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2020, 0, 1) + i * DAY).toISOString().slice(0, 10)), future = (e, level) => ({ expiry: dates[e], days: dates.slice(0, e + 1).map(d => [d, level]) });
+  const rows = curve([future(5, 10), future(25, 11), future(45, 12), future(59, 13)], dates), on = (i) => rows.find(r => r.date === dates[i]);
+  assert.equal(rows[0].date, dates[5]);                   // an expired future must lie behind, to know where the period began
+  assert.equal(on(5).w, 1); assert.equal(on(24).w, 0);     // the day before the expiry nothing is left in it
+  assert.deepEqual([on(10).f1, on(10).f2], [11, 12]);
+  assert.deepEqual([on(25).f1, on(25).f2], [12, 13]);
+  assert.ok(Math.abs(on(15).w - 9 / 19) < 1e-12);
 });
