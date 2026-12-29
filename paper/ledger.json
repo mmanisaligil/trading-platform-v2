@@ -68,8 +68,8 @@
   },
   "acceptedChanges": []
  },
- "updatedAt": "2026-12-28T18:35:59.720Z",
- "asOf": 1798459200000,
+ "updatedAt": "2026-12-29T16:53:15.538Z",
+ "asOf": 1798545600000,
  "runs": [
   {
    "at": "2026-09-13T18:46:22.252Z",
@@ -117,6 +117,12 @@
    "at": "2026-12-28T18:35:59.720Z",
    "asOf": 1798459200000,
    "events": 25,
+   "drift": 0
+  },
+  {
+   "at": "2026-12-29T16:53:15.538Z",
+   "asOf": 1798545600000,
+   "events": 1,
    "drift": 0
   }
  ],
@@ -620,22 +626,22 @@
     "vol": "LOW",
     "trend": "BEAR"
    },
-   "status": "OPEN",
+   "status": "CLOSED",
    "note": null,
    "trade": {
     "entryTime": 1798444800000,
     "entry": 7.4575081999999995,
-    "exitTime": 1798459200000,
-    "exit": 7.464,
-    "reason": "MARK",
-    "bars": 1,
-    "R": -0.0785,
-    "fundingR": 0,
-    "settlements": 0,
-    "netR": -0.0785
+    "exitTime": 1798502400000,
+    "exit": 7.635309452585697,
+    "reason": "SL",
+    "bars": 4,
+    "R": -1.0425,
+    "fundingR": 0.0029,
+    "settlements": 1,
+    "netR": -1.0396
    },
    "firstSeenAt": "2026-12-28T18:35:59.720Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S2:AVAXUSDT:1790668800000": {
    "id": "S2:AVAXUSDT:1790668800000",
@@ -1254,7 +1260,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1790150400000": {
    "id": "S1:BTCUSDT:1790150400000",
@@ -1279,7 +1285,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1790280000000": {
    "id": "S1:BTCUSDT:1790280000000",
@@ -1415,7 +1421,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1790899200000": {
    "id": "S1:BTCUSDT:1790899200000",
@@ -1601,7 +1607,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791000000000": {
    "id": "S1:BTCUSDT:1791000000000",
@@ -1626,7 +1632,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791014400000": {
    "id": "S1:BTCUSDT:1791014400000",
@@ -1651,7 +1657,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791028800000": {
    "id": "S1:BTCUSDT:1791028800000",
@@ -1676,7 +1682,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791043200000": {
    "id": "S1:BTCUSDT:1791043200000",
@@ -1701,7 +1707,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791057600000": {
    "id": "S1:BTCUSDT:1791057600000",
@@ -1726,7 +1732,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791072000000": {
    "id": "S1:BTCUSDT:1791072000000",
@@ -1751,7 +1757,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791086400000": {
    "id": "S1:BTCUSDT:1791086400000",
@@ -1951,7 +1957,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791201600000": {
    "id": "S1:BTCUSDT:1791201600000",
@@ -1976,7 +1982,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791216000000": {
    "id": "S1:BTCUSDT:1791216000000",
@@ -2001,7 +2007,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791230400000": {
    "id": "S1:BTCUSDT:1791230400000",
@@ -2026,7 +2032,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791244800000": {
    "id": "S1:BTCUSDT:1791244800000",
@@ -2051,7 +2057,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791259200000": {
    "id": "S1:BTCUSDT:1791259200000",
@@ -2076,7 +2082,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1791273600000": {
    "id": "S1:BTCUSDT:1791273600000",
@@ -2126,7 +2132,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BTCUSDT:1792584000000": {
    "id": "S1:BTCUSDT:1792584000000",
@@ -2262,7 +2268,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-11-12T17:31:00.676Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1788480000000": {
    "id": "S1:ETHUSDT:1788480000000",
@@ -2398,7 +2404,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789185600000": {
    "id": "S1:ETHUSDT:1789185600000",
@@ -2484,7 +2490,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789228800000": {
    "id": "S1:ETHUSDT:1789228800000",
@@ -2509,7 +2515,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789243200000": {
    "id": "S1:ETHUSDT:1789243200000",
@@ -2534,7 +2540,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789257600000": {
    "id": "S1:ETHUSDT:1789257600000",
@@ -2559,7 +2565,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789272000000": {
    "id": "S1:ETHUSDT:1789272000000",
@@ -2584,7 +2590,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789329600000": {
    "id": "S1:ETHUSDT:1789329600000",
@@ -2609,7 +2615,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-14T16:30:07.967Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1789819200000": {
    "id": "S1:ETHUSDT:1789819200000",
@@ -3395,7 +3401,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-12-28T18:35:59.720Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1798257600000": {
    "id": "S1:ETHUSDT:1798257600000",
@@ -3531,7 +3537,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-12-28T18:35:59.720Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1798329600000": {
    "id": "S1:ETHUSDT:1798329600000",
@@ -3556,7 +3562,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-12-28T18:35:59.720Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ETHUSDT:1798344000000": {
    "id": "S1:ETHUSDT:1798344000000",
@@ -3681,7 +3687,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-12-28T18:35:59.720Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1788480000000": {
    "id": "S1:SOLUSDT:1788480000000",
@@ -3892,7 +3898,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1788782400000": {
    "id": "S1:SOLUSDT:1788782400000",
@@ -3917,7 +3923,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1789819200000": {
    "id": "S1:SOLUSDT:1789819200000",
@@ -4678,7 +4684,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1790913600000": {
    "id": "S1:SOLUSDT:1790913600000",
@@ -4839,7 +4845,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791014400000": {
    "id": "S1:SOLUSDT:1791014400000",
@@ -4864,7 +4870,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791028800000": {
    "id": "S1:SOLUSDT:1791028800000",
@@ -4889,7 +4895,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791043200000": {
    "id": "S1:SOLUSDT:1791043200000",
@@ -4914,7 +4920,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791057600000": {
    "id": "S1:SOLUSDT:1791057600000",
@@ -4939,7 +4945,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791072000000": {
    "id": "S1:SOLUSDT:1791072000000",
@@ -4964,7 +4970,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791086400000": {
    "id": "S1:SOLUSDT:1791086400000",
@@ -4989,7 +4995,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791100800000": {
    "id": "S1:SOLUSDT:1791100800000",
@@ -5014,7 +5020,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791115200000": {
    "id": "S1:SOLUSDT:1791115200000",
@@ -5064,7 +5070,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791144000000": {
    "id": "S1:SOLUSDT:1791144000000",
@@ -5089,7 +5095,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791158400000": {
    "id": "S1:SOLUSDT:1791158400000",
@@ -5114,7 +5120,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791172800000": {
    "id": "S1:SOLUSDT:1791172800000",
@@ -5139,7 +5145,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791187200000": {
    "id": "S1:SOLUSDT:1791187200000",
@@ -5164,7 +5170,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:SOLUSDT:1791201600000": {
    "id": "S1:SOLUSDT:1791201600000",
@@ -5189,7 +5195,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788480000000": {
    "id": "S1:BNBUSDT:1788480000000",
@@ -5475,7 +5481,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788724800000": {
    "id": "S1:BNBUSDT:1788724800000",
@@ -5500,7 +5506,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788739200000": {
    "id": "S1:BNBUSDT:1788739200000",
@@ -5525,7 +5531,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788753600000": {
    "id": "S1:BNBUSDT:1788753600000",
@@ -5550,7 +5556,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788768000000": {
    "id": "S1:BNBUSDT:1788768000000",
@@ -5575,7 +5581,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1788840000000": {
    "id": "S1:BNBUSDT:1788840000000",
@@ -6683,7 +6689,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1791302400000": {
    "id": "S1:BNBUSDT:1791302400000",
@@ -6708,7 +6714,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:BNBUSDT:1792584000000": {
    "id": "S1:BNBUSDT:1792584000000",
@@ -7169,7 +7175,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789891200000": {
    "id": "S1:XRPUSDT:1789891200000",
@@ -7194,7 +7200,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789905600000": {
    "id": "S1:XRPUSDT:1789905600000",
@@ -7219,7 +7225,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789920000000": {
    "id": "S1:XRPUSDT:1789920000000",
@@ -7244,7 +7250,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789934400000": {
    "id": "S1:XRPUSDT:1789934400000",
@@ -7269,7 +7275,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789948800000": {
    "id": "S1:XRPUSDT:1789948800000",
@@ -7294,7 +7300,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1789963200000": {
    "id": "S1:XRPUSDT:1789963200000",
@@ -7319,7 +7325,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:XRPUSDT:1790035200000": {
    "id": "S1:XRPUSDT:1790035200000",
@@ -7930,7 +7936,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788724800000": {
    "id": "S1:ADAUSDT:1788724800000",
@@ -7980,7 +7986,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788753600000": {
    "id": "S1:ADAUSDT:1788753600000",
@@ -8005,7 +8011,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788768000000": {
    "id": "S1:ADAUSDT:1788768000000",
@@ -8091,7 +8097,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788825600000": {
    "id": "S1:ADAUSDT:1788825600000",
@@ -8116,7 +8122,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788840000000": {
    "id": "S1:ADAUSDT:1788840000000",
@@ -8141,7 +8147,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788854400000": {
    "id": "S1:ADAUSDT:1788854400000",
@@ -8166,7 +8172,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788868800000": {
    "id": "S1:ADAUSDT:1788868800000",
@@ -8241,7 +8247,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788926400000": {
    "id": "S1:ADAUSDT:1788926400000",
@@ -8266,7 +8272,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1788940800000": {
    "id": "S1:ADAUSDT:1788940800000",
@@ -8291,7 +8297,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1789790400000": {
    "id": "S1:ADAUSDT:1789790400000",
@@ -9152,7 +9158,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:ADAUSDT:1791187200000": {
    "id": "S1:ADAUSDT:1791187200000",
@@ -9838,7 +9844,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1788926400000": {
    "id": "S1:LINKUSDT:1788926400000",
@@ -9863,7 +9869,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789761600000": {
    "id": "S1:LINKUSDT:1789761600000",
@@ -9974,7 +9980,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789891200000": {
    "id": "S1:LINKUSDT:1789891200000",
@@ -9999,7 +10005,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789905600000": {
    "id": "S1:LINKUSDT:1789905600000",
@@ -10024,7 +10030,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789920000000": {
    "id": "S1:LINKUSDT:1789920000000",
@@ -10049,7 +10055,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789934400000": {
    "id": "S1:LINKUSDT:1789934400000",
@@ -10074,7 +10080,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789948800000": {
    "id": "S1:LINKUSDT:1789948800000",
@@ -10099,7 +10105,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789963200000": {
    "id": "S1:LINKUSDT:1789963200000",
@@ -10124,7 +10130,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1789992000000": {
    "id": "S1:LINKUSDT:1789992000000",
@@ -10249,7 +10255,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790064000000": {
    "id": "S1:LINKUSDT:1790064000000",
@@ -10274,7 +10280,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790092800000": {
    "id": "S1:LINKUSDT:1790092800000",
@@ -10299,7 +10305,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790107200000": {
    "id": "S1:LINKUSDT:1790107200000",
@@ -10324,7 +10330,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790121600000": {
    "id": "S1:LINKUSDT:1790121600000",
@@ -10349,7 +10355,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790136000000": {
    "id": "S1:LINKUSDT:1790136000000",
@@ -10374,7 +10380,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:LINKUSDT:1790308800000": {
    "id": "S1:LINKUSDT:1790308800000",
@@ -11460,7 +11466,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1788897600000": {
    "id": "S1:AVAXUSDT:1788897600000",
@@ -11485,7 +11491,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1788912000000": {
    "id": "S1:AVAXUSDT:1788912000000",
@@ -11510,7 +11516,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1788926400000": {
    "id": "S1:AVAXUSDT:1788926400000",
@@ -11535,7 +11541,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1788940800000": {
    "id": "S1:AVAXUSDT:1788940800000",
@@ -11560,7 +11566,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1788955200000": {
    "id": "S1:AVAXUSDT:1788955200000",
@@ -11585,7 +11591,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790020800000": {
    "id": "S1:AVAXUSDT:1790020800000",
@@ -11796,7 +11802,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790150400000": {
    "id": "S1:AVAXUSDT:1790150400000",
@@ -11821,7 +11827,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790380800000": {
    "id": "S1:AVAXUSDT:1790380800000",
@@ -12007,7 +12013,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790481600000": {
    "id": "S1:AVAXUSDT:1790481600000",
@@ -12143,7 +12149,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790553600000": {
    "id": "S1:AVAXUSDT:1790553600000",
@@ -12354,7 +12360,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790755200000": {
    "id": "S1:AVAXUSDT:1790755200000",
@@ -12379,7 +12385,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790769600000": {
    "id": "S1:AVAXUSDT:1790769600000",
@@ -12404,7 +12410,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:AVAXUSDT:1790784000000": {
    "id": "S1:AVAXUSDT:1790784000000",
@@ -12665,7 +12671,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788681600000": {
    "id": "S1:DOGEUSDT:1788681600000",
@@ -12690,7 +12696,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788696000000": {
    "id": "S1:DOGEUSDT:1788696000000",
@@ -12715,7 +12721,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788710400000": {
    "id": "S1:DOGEUSDT:1788710400000",
@@ -12740,7 +12746,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788724800000": {
    "id": "S1:DOGEUSDT:1788724800000",
@@ -12765,7 +12771,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788739200000": {
    "id": "S1:DOGEUSDT:1788739200000",
@@ -12790,7 +12796,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788753600000": {
    "id": "S1:DOGEUSDT:1788753600000",
@@ -12815,7 +12821,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788768000000": {
    "id": "S1:DOGEUSDT:1788768000000",
@@ -12840,7 +12846,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788782400000": {
    "id": "S1:DOGEUSDT:1788782400000",
@@ -12865,7 +12871,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788796800000": {
    "id": "S1:DOGEUSDT:1788796800000",
@@ -12915,7 +12921,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788825600000": {
    "id": "S1:DOGEUSDT:1788825600000",
@@ -12940,7 +12946,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788840000000": {
    "id": "S1:DOGEUSDT:1788840000000",
@@ -12965,7 +12971,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788854400000": {
    "id": "S1:DOGEUSDT:1788854400000",
@@ -12990,7 +12996,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788868800000": {
    "id": "S1:DOGEUSDT:1788868800000",
@@ -13040,7 +13046,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788897600000": {
    "id": "S1:DOGEUSDT:1788897600000",
@@ -13065,7 +13071,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788912000000": {
    "id": "S1:DOGEUSDT:1788912000000",
@@ -13090,7 +13096,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-09-13T18:46:22.252Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1788926400000": {
    "id": "S1:DOGEUSDT:1788926400000",
@@ -13426,7 +13432,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790323200000": {
    "id": "S1:DOGEUSDT:1790323200000",
@@ -13576,7 +13582,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790409600000": {
    "id": "S1:DOGEUSDT:1790409600000",
@@ -13601,7 +13607,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790424000000": {
    "id": "S1:DOGEUSDT:1790424000000",
@@ -13626,7 +13632,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790438400000": {
    "id": "S1:DOGEUSDT:1790438400000",
@@ -13651,7 +13657,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790452800000": {
    "id": "S1:DOGEUSDT:1790452800000",
@@ -13676,7 +13682,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790467200000": {
    "id": "S1:DOGEUSDT:1790467200000",
@@ -13701,7 +13707,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790481600000": {
    "id": "S1:DOGEUSDT:1790481600000",
@@ -13776,7 +13782,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790524800000": {
    "id": "S1:DOGEUSDT:1790524800000",
@@ -13801,7 +13807,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   },
   "S1:DOGEUSDT:1790539200000": {
    "id": "S1:DOGEUSDT:1790539200000",
@@ -13826,7 +13832,7 @@
    "note": "position-open",
    "trade": null,
    "firstSeenAt": "2026-10-11T11:06:27.200Z",
-   "updatedAt": "2026-12-28T18:35:59.720Z"
+   "updatedAt": "2026-12-29T16:53:15.538Z"
   }
  },
  "events": [
@@ -17027,6 +17033,12 @@
    "id": "S1:ETHUSDT:1798401600000",
    "from": null,
    "to": "SKIPPED"
+  },
+  {
+   "at": "2026-12-29T16:53:15.538Z",
+   "id": "S2:LINKUSDT:1798430400000",
+   "from": "OPEN",
+   "to": "CLOSED"
   }
  ],
  "drift": []
