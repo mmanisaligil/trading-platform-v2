@@ -112,6 +112,17 @@ periods, and two later papers report that it lost its strength from 2025 on.
 rest. That fitted the explanation perfectly and was about five standard errors from zero. In the second period it was gone. A good
 story and a strong first period prove little.
 
+## Round 8: where being tiny helps (research only, nothing tested)
+
+Codex and Grok looked separately for trades that large firms can't do. Neither expects a repeatable edge with our means.
+
+- **Buyback and exchange offers that accept holders of fewer than 100 shares in full** are the one real privilege. Codex rebuilt two of
+  them for a $2,000 account: about $297 (Cummins/Atmus, 2024) and $100 (Lennar/Millrose, 2025) after a $38 fee. Both are
+  selected winners, and there are perhaps one to nine usable offers a year. That is a watchlist to follow by hand. It can't be proven by a
+  test, and the list of past offers sits at the SEC, which we can't query yet.
+- **Price gaps between two share classes of one company, and sudden selling on a coin's spot market,** could be tested. Codex
+  puts the chance of passing below 1% each and the gain, if they worked, at $24 and $10 a year. Not worth a counted test.
+
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
 The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
