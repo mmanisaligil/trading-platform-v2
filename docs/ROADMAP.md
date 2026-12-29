@@ -4,6 +4,9 @@ The one current list of planned work and open questions. Updated 2026-12-28. Liv
 [AGENT-HANDOFF.md](../AGENT-HANDOFF.md); what is already decided is in [DECISIONS.md](DECISIONS.md).
 An item here is a plan, not a decision.
 
+**Approved 2026-12-29:** [REBUILD-PLAN](REBUILD-PLAN.md), a new research core with separate stock and crypto engines and macro
+data. It leads the work and wins over sections 3 and 4 below. First comes a research round on an AI prediction layer.
+
 ## 1. Hygiene audit fixes (now)
 
 Findings from [HYGIENE-AUDIT-2026-12-28](HYGIENE-AUDIT-2026-12-28.md). Four of the five branches are merged into
@@ -48,7 +51,11 @@ them for too little reward (159 in the ledger).
   reference up. This needs the user's ruling and, if anything changes, a dated amendment.
 - **S1's fill rate matches its backtest** (checked 2026-12-28). Of the limit orders that could rest, 28 of 53 filled
   (53%), against 1,034 of 1,933 (53%) in the walk-forward run. The high share of expired, rejected and skipped signals
-  is normal for S1: 95% on paper, 93% in the backtest.
+  is normal for S1: 95% on paper, 93% in the backtest. *Corrected 2026-12-29:* both counts include orders the risk rule
+  refuses; without them the backtest filled 67%.
+- **S1's backtest mean of +0.073R is too high.** The simulator uses later fills to decide which orders were free. With one
+  real order at a time it is +0.041R or +0.033R. None of the 28 closed paper trades is affected. The code is frozen, so a
+  fix belongs in a new book ([master report](research/2026-12-29/MASTER-REPORT.md)).
 
 ## 3. Stocks: no strategy yet
 
@@ -56,6 +63,9 @@ them for too little reward (159 in the ledger).
 and shows each setup with its failed verdict. The plan is in [STOCKS-PLAN](STOCKS-PLAN.md).
 
 - **The forward book `paper-eq-v1` (P4) and real money (P5) are blocked** until a candidate passes.
+- **Six new ideas were researched on 2026-12-29**, three for stocks and three for crypto. The report recommended dropping
+  the stock ones; the user kept the stock track. Nothing is registered
+  ([master report](research/2026-12-29/MASTER-REPORT.md)).
 - **The next idea is the user's choice.** E3 (gap continuation) is the only lead: it beats random entries by 0.075R a
   trade and pays 0.099R in costs. A cheaper entry would need its own registration, and counts as new trials. The
   holdout from 2025 on is still closed.

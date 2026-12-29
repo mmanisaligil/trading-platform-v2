@@ -130,3 +130,15 @@ Built on 2026-12-28 from the archived handoffs
   once trades that move together were counted as one ([STAT-HARDENING-FINDINGS](STAT-HARDENING-FINDINGS.md)).
 - S1's limit orders filled at 53% on paper, the same as in its backtest.
 - Stock Watchdog was built.
+
+## 2026-12-29: back to the drawing board
+
+- Six research jobs ran at the user's request: Codex on new strategies and on why the current ones fail, Grok on posts from
+  X, each for crypto and stocks. The review is in [MASTER-REPORT](research/2026-12-29/MASTER-REPORT.md).
+- Measured: with one real order at a time, S1's backtest mean is +0.041R or +0.033R instead of +0.073R. S9 is +4.52% a year
+  instead of +8.13%, and −1.25% since June 2024. The stock account replay had no margin check. All three were recalculated
+  with separate code. Nothing was fixed yet.
+- Two feasibility checks, counts only: stock shock reversal has too few dates (357 of 563 needed). Funding costs leave room
+  for a weekly Ethereum momentum test (median 56 bp, limit 186).
+- The 2026-12-28 note that S1's fill rate is 53% used a denominator that includes orders the risk rule refuses. Without
+  them the backtest filled 67%.

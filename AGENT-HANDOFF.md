@@ -21,7 +21,9 @@ Archived logs:
   toolchain, cleanup, records, tests. `claude/frontend-rework-648864` is **finished and not merged**
   (last commit `b204793`). The user approved its TradeRecon; the other reworked screens follow
   that pattern and the user hasn't seen them. How to merge: `docs/ROADMAP.md`, section 1.
-- **The newest log entry is committed** (2026-12-29, at the user's request).
+- **Start with `docs/REBUILD-PLAN.md`**, approved 2026-12-29: a new core in `lab/` with separate stock and crypto engines.
+  Its background is `docs/research/2026-12-29/MASTER-REPORT.md`, which found faults in the S1 and S9 backtests and in the
+  stock account replay; none is fixed.
 - `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
   user-triggered.
 - **A changed `paper/` folder in the main checkout is normal:** the daily paper run
