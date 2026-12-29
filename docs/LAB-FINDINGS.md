@@ -46,6 +46,7 @@ T7 was the best result of the night and still failed. It had already shrunk from
 | Test | Period | Net | Error | Verdict |
 |---|---|---|---|---|
 | T12 Thirty largest coins, each follows its own 28-day trend, weekly | 2020–23 | +117.0 bp a week | 55 | fail: holding the same coins earned as much |
+| T14 Model on 21 inputs ranks 1,000 US stocks for five sessions, 50 long and 50 short | 2019–21 | +2.0 bp a week (+10.2 before costs) | 20 | fail |
 
 ## Round 4
 
@@ -53,6 +54,8 @@ T7 was the best result of the night and still failed. It had already shrunk from
 |---|---|---|---|---|
 | T15 Coin bought and its contract sold wherever funding pays, up to 20 coins, weekly | 2020–23 | +15.0 bp a week on all the money | 7 | passed the first period (beat Treasury bills by 11.4, p 0.04) |
 | T15, second period | 2024–Aug 2026 | −1.5 | 4 | **fail**: 10 bp a week behind Treasury bills |
+
+| T16 Drift for 20 sessions after a jump of 3 deviations on 3 times the usual volume, 2,000 US stocks | 2016–21 | −3.1 bp a day (−2.0 before costs) | 2.2 | fail: there is no drift |
 
 By year T15 earned 14, 40, −1, 6, 12, −8 and −12 bp a week (2020 to 2026). The payment for lending money to crypto buyers was
 real and has been competed away. T7 and T15 agree on that from two sides.
