@@ -1,8 +1,8 @@
 // ══════════════════════════════════════════════════════════════════
 // LAB · ALL US STOCKS, DAILY      (node-only)
 //
-// Daily bars of every listed US stock from data/equity/daily (fetch-daily.js),
-// delisted ones included, so a rule meets the stocks of its own day. A company that
+// Daily bars of every listed US stock from data/equity/daily (find-tickers.js, fetch-daily.js),
+// also those that were bought or went bankrupt, so a rule meets the stocks of its own day. A company that
 // changed its ticker is listed under both; on days when two tickers carry the same
 // bar, only the first counts. The view
 // keeps the World's promise: session i is known at its close, and a view can only
@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import { SEALED } from '../core/sealed.js';
 import { usCalendar } from '../macro/sessions.js';
+import { NOT_STOCKS } from './not-stocks.js';
 
 const DIR = 'data/equity/daily', FIELDS = ['o', 'h', 'l', 'c', 'v'];
 // Funds are recognised by name. A few will slip through; they carry little own movement.
@@ -27,7 +28,7 @@ export class StockPanel {
     const all = [];
     for (const f of fs.readdirSync(DIR)) {
       const sym = f.slice(0, -4), b = fs.readFileSync(`${DIR}/${f}`);
-      if (b.byteLength < 48 * 61 || (!funds && FUND.test(names.get(sym) ?? ''))) continue;
+      if (b.byteLength < 48 * 61 || (!funds && (NOT_STOCKS.has(sym) || FUND.test(names.get(sym) ?? '')))) continue;
       const raw = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), n = { sym, title: names.get(sym) ?? '' };
       for (const k of FIELDS) n[k] = new Float64Array(D).fill(NaN);
       for (let r = 0; r < raw.length; r += 6) {

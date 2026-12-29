@@ -86,5 +86,5 @@ export function load() {
 
 export const theories = [
   { id: 'T16', round: 4, title: 'Drift for 20 sessions after a jump of 3 deviations on 3 times the usual volume', market: 'stocks', block: 63,
-    files: rulesOf(['lab/stocks/drift.js', 'lab/stocks/weekly.js', 'lab/stocks/model.js', 'lab/stocks/panel.js']), load },
+    files: rulesOf(['lab/stocks/drift.js', 'lab/stocks/weekly.js', 'lab/stocks/model.js', 'lab/stocks/panel.js', 'lab/stocks/not-stocks.js']), load },
 ];

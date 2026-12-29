@@ -111,5 +111,5 @@ export function load() {
 
 export const theories = [
   { id: 'T14', round: 3, title: 'Stocks ranked for five sessions by a model on 21 inputs, 50 long and 50 short', market: 'stocks', block: 13,
-    files: rulesOf(['lab/stocks/weekly.js', 'lab/stocks/model.js', 'lab/stocks/panel.js']), load },
+    files: rulesOf(['lab/stocks/weekly.js', 'lab/stocks/model.js', 'lab/stocks/panel.js', 'lab/stocks/not-stocks.js']), load },
 ];

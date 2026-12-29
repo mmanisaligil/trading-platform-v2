@@ -105,5 +105,5 @@ export const load = () => { const w = theMornings(); return { world: w, times: w
 
 export const theories = [
   { id: 'T13', round: 3, title: 'Stocks ranked at 10:00 by a model on 19 inputs, held from 10:05 to the close, 20 long and 20 short', market: 'stocks', block: 63,
-    files: rulesOf(['lab/stocks/morning.js', 'lab/stocks/mornings.js', 'lab/stocks/model.js', 'lab/stocks/panel.js']), load },
+    files: rulesOf(['lab/stocks/morning.js', 'lab/stocks/mornings.js', 'lab/stocks/model.js', 'lab/stocks/panel.js', 'lab/stocks/not-stocks.js']), load },
 ];
