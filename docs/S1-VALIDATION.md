@@ -1,5 +1,9 @@
 # S1 · the three validation items
 
+> **Correction 2026-12-29.** S1's average was recorded as +0.073R a trade. An order that never fills must still hold its
+> slot, because nobody knows that in advance. Corrected: **+0.041R** (1,002 trades, orders wait 5 bars) or **+0.033R**
+> (987 trades, 6 bars). `node lab/proof.js` reproduces both.
+
 > **Update 2026-09-02 — items 2, 3 and 4 of the closing list are now RESOLVED**
 > in [S1-SCORING-DECISION.md](./S1-SCORING-DECISION.md): S1 is **veto-only**
 > (no score gates it — the gate never beats taking every eligible signal) and

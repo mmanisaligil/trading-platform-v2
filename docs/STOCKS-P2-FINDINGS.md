@@ -6,6 +6,10 @@ before any strategy had seen real data). Tool: `npm run equity:p2 -- --slippage 
 **None of the three candidates passes. There is no stock strategy to trade or to forward-test yet.** The holdout
 (2025-01-01 to 2026-12-24) was not opened and stays usable for a new idea.
 
+> **Correction 2026-12-29.** The $50 account replay had no margin check and freed a slot one bar too early. With both
+> fixed, the account ends at **$9.74 (E1), $9.86 (E2) and $33.66 (E3)**. All three still lose, so the verdict stands.
+> `node lab/proof.js` reproduces the figures.
+
 ## Result
 
 Research sample 2016-01-04 to 2024-12-31, 60 tickers, after fees and 3 bp slippage. R is the planned risk of one trade.

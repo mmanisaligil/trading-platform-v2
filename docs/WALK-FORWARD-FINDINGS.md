@@ -1,5 +1,9 @@
 # Walk-Forward / Out-of-Sample — findings
 
+> **Correction 2026-12-29.** Two inputs were too high. S9 is +4.52% a year instead of +8.1% (−1.25% since June 2024).
+> S1 averages +0.041R or +0.033R a trade instead of +0.073R, because an unfilled order must hold its slot. See the
+> [master report](research/2026-12-29/MASTER-REPORT.md).
+
 **Date:** 2026-09-03
 S9's carry result forced the question onto everything: an in-sample edge (+11%/yr)
 collapsed out-of-sample (+0.75%). `tools/walk-forward.js` asks it of every scenario —

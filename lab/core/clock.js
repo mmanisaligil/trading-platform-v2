@@ -73,15 +73,16 @@ export const scramble = (rand) => (row) => Object.fromEntries(Object.entries(row
   [k, typeof v === 'number' && k !== 'known' && k !== 'at' && k !== 't' ? v * (0.5 + rand()) : v]));
 
 /**
- * futureLeaks({ world, decide, times, cuts, rand }) → the decisions that changed although only later data did.
- * decide(view) returns anything JSON can hold. An empty list is a pass.
+ * futureLeaks({ world, make, times, cuts, rand }) → the decisions that changed although only later data did.
+ * make(world) returns decide(view), so a rule that keeps a cache or fits a model builds it anew from each world.
+ * decide returns anything JSON can hold. An empty list is a pass.
  */
-export function futureLeaks({ world, decide, times, cuts, rand }) {
-  const base = times.map(t => JSON.stringify(decide(world.at(t)) ?? null)), leaks = [];
+export function futureLeaks({ world, make, times, cuts, rand }) {
+  const decide = make(world), base = times.map(t => JSON.stringify(decide(world.at(t)) ?? null)), leaks = [];
   for (const cut of cuts) {
-    const other = world.withFutureChanged(cut, scramble(rand));
+    const other = world.withFutureChanged(cut, scramble(rand)), again = make(other);
     times.forEach((t, i) => {
-      if (t <= cut && JSON.stringify(decide(other.at(t)) ?? null) !== base[i]) leaks.push({ cut, t });
+      if (t <= cut && JSON.stringify(again(other.at(t)) ?? null) !== base[i]) leaks.push({ cut, t });
     });
   }
   return leaks;

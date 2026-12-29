@@ -1,0 +1,41 @@
+// ══════════════════════════════════════════════════════════════════
+// LAB · COMMANDS
+//
+//   node lab/cli.js count <id> …     bets, dates and leak check; no result is shown
+//   node lab/cli.js lock <id> …      hash the rules and count the test, for good
+//   node lab/cli.js find <id> …      first period of locked theories
+//   node lab/cli.js confirm <id> …   second period, once every locked theory had its first
+//   node lab/cli.js list             the test list
+// ══════════════════════════════════════════════════════════════════
+
+import { TestList } from './core/register.js';
+import { runFind, runConfirm, betsIn, leakCheck } from './core/run.js';
+import { PERIODS } from './core/sealed.js';
+import { theories as shock } from './stocks/shock.js';
+import { theories as stockMacro } from './stocks/macro.js';
+import { theories as cryptoMacro } from './crypto/macro.js';
+
+const all = [...shock, ...stockMacro, ...cryptoMacro];
+const list = new TestList('lab/tests.jsonl');
+const [cmd, ...ids] = process.argv.slice(2);
+
+function count(t) {
+  const loaded = t.load(), decide = loaded.make(loaded.world), periods = t.periods ?? PERIODS[t.market], sizes = {};
+  for (const [k, range] of Object.entries(periods)) {
+    const b = betsIn(loaded, decide, range);
+    sizes[k] = { bets: b.length, dates: new Set(b.map(x => x.t)).size, longs: b.filter(x => x.side > 0).length };
+  }
+  return { sizes, leaks: leakCheck(loaded, periods.find).length };
+}
+
+if (cmd === 'list') for (const r of list.read()) console.log(r.at.slice(0, 16), r.event.padEnd(8), r.id, r.title ?? r.text ?? `${r.pass ? 'PASS' : 'fail'} ${JSON.stringify(r.result)}`);
+else for (const id of ids) {
+  const t = all.find(x => x.id === id);
+  if (!t) throw new Error(`no theory ${id}`);
+  if (cmd === 'count') console.log(id, JSON.stringify(count(t)));
+  else if (cmd === 'lock') console.log(id, list.lock(t).hash, '· tests so far', list.tests);
+  else if (cmd === 'find' || cmd === 'confirm') {
+    const r = (cmd === 'find' ? runFind : runConfirm)(t, list);
+    console.log(id, cmd, r.pass ? 'PASS' : 'FAIL', JSON.stringify(r.result));
+  } else throw new Error('commands: count, lock, find, confirm, list');
+}

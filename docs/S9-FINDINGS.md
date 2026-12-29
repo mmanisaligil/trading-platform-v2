@@ -1,5 +1,10 @@
 # S9 · Funding Carry — findings
 
+> **Correction 2026-12-29.** The yearly returns below are too high. The code counted a funding payment before the rate
+> could be known, and gave extra weight to settlements that only one coin had. Recalculated at 0.50% cost, 2021 to
+> 2026-09-03: **+4.52% a year instead of +8.13%**, and **−1.25% a year since June 2024**. Source:
+> [master report](research/2026-12-29/MASTER-REPORT.md). The figures below stay as they were first published.
+
 **Date:** 2026-09-03
 S9 is the second momentum-family scenario and the first that is **not a directional
 kline signal** — it is a delta-neutral **carry**: hold the funding-receiving side

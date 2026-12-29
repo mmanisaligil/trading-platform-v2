@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { World, futureLeaks } from '../lab/core/clock.js';
 import { runAccount, fundingPaid } from '../lab/core/account.js';
-import { byDate, meanTest, verdict } from '../lab/core/judge.js';
+import { byDate, meanTest, mergeOverlaps, verdict } from '../lab/core/judge.js';
 import { TestList } from '../lab/core/register.js';
 import { seeded } from '../tools/lib/significance.js';
 
@@ -39,7 +39,7 @@ test('change the future: an honest rule passes, and only later rows change', () 
   const w = new World({ sealedFrom: SEAL }).add('p', prices(noise(seeded(3), 300)));
   const times = Array.from({ length: 250 }, (_, i) => (i + 30) * DAY), cuts = [60, 120, 200].map(d => d * DAY);
   const honest = (v) => Math.sign(v.last('p').c - v.tail('p', 11)[0].c);
-  assert.deepEqual(futureLeaks({ world: w, decide: honest, times, cuts, rand: seeded(5) }), []);
+  assert.deepEqual(futureLeaks({ world: w, make: () => honest, times, cuts, rand: seeded(5) }), []);
   const other = w.withFutureChanged(60 * DAY, (r) => ({ ...r, c: r.c * 2 }));
   assert.equal(other.at(60 * DAY).last('p').c, w.at(60 * DAY).last('p').c);
   assert.notEqual(other.at(61 * DAY).last('p').c, w.at(61 * DAY).last('p').c);
@@ -47,11 +47,8 @@ test('change the future: an honest rule passes, and only later rows change', () 
 
 test('change the future: a value used before it was known shows up as a leak', () => {
   const w = new World({ sealedFrom: SEAL }).add('p', prices(noise(seeded(8), 200)));
-  let current = w;
-  const spy = { withFutureChanged: (...a) => (current = w.withFutureChanged(...a)), at: (t) => w.at(t) };
-  const decide = (v) => current.at(v.now + DAY).last('p').c;      // reads tomorrow's bar
-  const world = { at: spy.at, withFutureChanged: (...a) => { spy.withFutureChanged(...a); return { at: (t) => current.at(t) }; } };
-  const leaks = futureLeaks({ world, decide, times: [58, 59, 60].map(d => d * DAY), cuts: [60 * DAY], rand: seeded(1) });
+  const make = (world) => (v) => world.at(v.now + DAY).last('p').c;      // reads tomorrow's bar
+  const leaks = futureLeaks({ world: w, make, times: [58, 59, 60].map(d => d * DAY), cuts: [60 * DAY], rand: seeded(1) });
   assert.deepEqual(leaks.map(l => l.t / DAY), [60]);
 });
 
@@ -97,6 +94,16 @@ test('judge: names on one date count as one observation, and a loser never passe
   assert.throws(() => byDate([{ t: 1, side: NaN, ret: 0, cost: 0 }]), /bad bet/);
   const losers = Array.from({ length: 200 }, (_, t) => ({ t, side: 1, ret: -0.01 + (t % 3) * 0.001, cost: 0 }));
   assert.equal(verdict({ find: losers, confirm: null }, { tests: 1, confirms: 1, sided: 2 }).find.pass, false);
+});
+
+test('judge: overlapping holds become one date, holds that only touch stay apart', () => {
+  const b = (t, start, end) => ({ t, start, end, side: 1, ret: 0, cost: 0 });
+  assert.deepEqual(mergeOverlaps([b(1, 1, 5), b(3, 3, 8), b(7, 8, 9), b(8, 9, 10)]).map(x => x.t), [1, 1, 7, 8]);
+});
+
+test('judge: resamples that miss the only bad day count as extreme', () => {
+  const x = [...Array(19).fill(0.01), -0.18];             // 19 small gains and one loss that nearly undoes them
+  assert.ok(meanTest(x, { iters: 4000 }).p > 0.3);
 });
 
 test('account: a resting order that never fills still holds its slot', () => {
