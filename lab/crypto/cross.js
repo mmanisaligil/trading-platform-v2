@@ -27,6 +27,12 @@
 // T11  A model weighs 14 facts about each coin: the average ranking of a logistic regression
 //      and boosted trees, refitted every quarter on all earlier weeks, first after one year.
 //      It predicts whether a coin beats the middle coin next week. Weekly, fifths.
+//
+// Round 3
+// T12  Trend in the 30 largest coins, each on its own: long after a rise over 28 days, short
+//      after a fall. Weights by calmness (1 ÷ daily volatility over 30 days), all sizes add up
+//      to 1. Reason: money follows moves slowly. Weekly. Unlike the books above it may be all
+//      long or all short, so it must also beat holding the same 30 coins.
 // ══════════════════════════════════════════════════════════════════
 
 import { fitLogistic, fitTrees } from '../core/learn.js';
@@ -62,7 +68,7 @@ export function book(rows, share) {
 }
 
 /** Turns a weighting rule into a theory's load(): one bet per date, costs on the change of weights. */
-export function asBook(rule, step) {
+export function asBook(rule, step, benchmark = null) {
   return () => {
     const world = thePanel(), times = [];
     for (let t = START; t + step + HOUR < world.until; t += step) times.push(t);
@@ -79,7 +85,8 @@ export function asBook(rule, step) {
       const old = new Map(last.rows.map(x => [x.sym, { fee: x.fee, w: x.w * (1 + x.r) / (1 + last.ret) }])), target = new Map(next.rows.map(x => [x.sym, x]));
       let cost = 0;
       for (const sym of new Set([...old.keys(), ...target.keys()])) cost += Math.abs((target.get(sym)?.w ?? 0) - (old.get(sym)?.w ?? 0)) * (target.get(sym) ?? old.get(sym)).fee;
-      return { ret, cost, start: t + HOUR, end: t + HOUR + step };
+      const base = benchmark ? run(benchmark(world.at(t)), t + HOUR).ret : undefined;
+      return { ret, cost, start: t + HOUR, end: t + HOUR + step, ...(benchmark ? { base } : {}) };
     };
     return { world, times, make, outcome };
   };
@@ -166,6 +173,14 @@ const model = (world) => {
   };
 };
 
+const largest = (view) => universe(view).sort((a, b) => b.adv - a.adv).slice(0, 30).map(x => ({ ...x, calm: 1 / view.vol(x.c, 30 * D), up: Math.sign(view.move(x.c, 28 * D)) })).filter(x => Number.isFinite(x.calm) && Number.isFinite(x.up));
+const sized = (rows, side) => {
+  const total = rows.reduce((s, x) => s + x.calm, 0);
+  return Object.fromEntries(rows.map(x => [x.c.sym, { w: side(x) * x.calm / total, fee: x.adv >= 1e8 ? 0.0008 : 0.0012 }]));
+};
+const trend = () => (view) => { const rows = largest(view); return rows.length ? sized(rows, x => x.up) : null; };
+const hold = (view) => sized(largest(view), () => 1);
+
 const base = { round: 2, market: 'crypto', periods: PERIODS.crypto, files: rulesOf(['lab/crypto/cross.js', 'lab/crypto/panel.js', 'lab/crypto/not-coins.js', 'lab/core/learn.js']) };
 export const theories = [
   { ...base, id: 'T7', title: 'All coins, weekly: low premium long, high premium short', block: 4, load: asBook(premium, WEEK) },
@@ -173,4 +188,5 @@ export const theories = [
   { ...base, id: 'T9', title: 'All coins, daily: reversal of moves on unusually low volume', block: 10, load: asBook(quietReversal, DAY) },
   { ...base, id: 'T10', title: 'All coins, weekly: calm coins long, wild coins short', block: 8, load: asBook(calm, WEEK) },
   { ...base, id: 'T11', title: 'All coins, weekly: model on 14 facts', block: 4, load: asBook(model, WEEK) },
+  { ...base, id: 'T12', round: 3, title: 'Thirty largest coins, weekly: each follows its own 28-day trend, must beat holding them', block: 8, load: asBook(trend, WEEK, hold) },
 ];
