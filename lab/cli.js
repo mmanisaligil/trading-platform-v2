@@ -12,11 +12,13 @@ import { TestList } from './core/register.js';
 import { runFind, runConfirm, betsIn, leakCheck } from './core/run.js';
 import { PERIODS } from './core/sealed.js';
 import { theories as shock } from './stocks/shock.js';
+import { theories as morning } from './stocks/morning.js';
+import { theories as weekly } from './stocks/weekly.js';
 import { theories as stockMacro } from './stocks/macro.js';
 import { theories as cryptoMacro } from './crypto/macro.js';
 import { theories as cross } from './crypto/cross.js';
 
-const all = [...shock, ...stockMacro, ...cryptoMacro, ...cross];
+const all = [...shock, ...morning, ...weekly, ...stockMacro, ...cryptoMacro, ...cross];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 
