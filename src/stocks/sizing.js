@@ -32,8 +32,13 @@ export const ACCOUNT = Object.freeze({
 });
 
 const EPS = 1e-9;
-const decimalsOf = (step) => Math.max(0, Math.ceil(-Math.log10(step) - EPS));
-const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(decimalsOf(step)));
+/** Decimals a step is written with: 0.01 → 2, 0.25 → 2, 1e-7 → 7. Not log10(step), which gives 0.25 only one. */
+const decimalsOf = (step) => {
+  const [digits, exp = 0] = String(step).split('e');
+  return Math.max(0, (digits.split('.')[1]?.length ?? 0) - Number(exp));
+};
+/** The nearest multiple of an exchange step or tick, without float residue. */
+export const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(decimalsOf(step)));
 
 /**
  * planSize({ price, stepSize, minNotional, account }) →
@@ -77,8 +82,10 @@ export function ticket({ side, entry, sl, tp1, tp2, size, account = ACCOUNT, mai
   const errors = [];
   const isLong = side === 'LONG';
   if (!['LONG', 'SHORT'].includes(side)) errors.push('side must be LONG or SHORT');
+  const priced = [entry, sl, tp1, tp2].every(v => Number.isFinite(v) && v > 0);
   const ordered = isLong ? sl < entry && entry < tp1 && tp1 <= tp2 : sl > entry && entry > tp1 && tp1 >= tp2;
-  if (!ordered) errors.push(isLong ? 'LONG needs SL < entry < TP1 ≤ TP2' : 'SHORT needs SL > entry > TP1 ≥ TP2');
+  if (!priced) errors.push('entry, SL, TP1 and TP2 must all be prices above zero');
+  else if (!ordered) errors.push(isLong ? 'LONG needs SL < entry < TP1 ≤ TP2' : 'SHORT needs SL > entry > TP1 ≥ TP2');
   if (!size?.feasible) errors.push(...(size?.reasons ?? ['no size']));
   if (errors.length) return { ok: false, errors };
 

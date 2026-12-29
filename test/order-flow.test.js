@@ -12,7 +12,7 @@
 
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { planSize, ticket, ACCOUNT } from '../src/stocks/sizing.js';
+import { planSize, roundTo, ticket, ACCOUNT } from '../src/stocks/sizing.js';
 import { levelsFromR, fundingExposure, ticketText, mountOrderTicket } from '../src/ui/screens/order-ticket.js';
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -185,10 +185,9 @@ test('funding: a settlement at the bell counts, and an unknown close counts as i
   near(fundingExposure({ ...base, closeAt: 2000, rate: -0.001 }).usd, 0.03);      // a negative rate pays the long
 });
 
-// ── Bugs found while writing these tests ──────────────────────────
-// Each asserts the RIGHT behaviour, so it fails until the source is fixed.
+// ── Regressions: four bugs found by these tests, fixed 2026-12-28 ──
 
-test('BUG: a level at or below zero is not a price', { todo: 'ticket() only checks the order of the levels, so SHORT TP2 0 or LONG SL 0 / null passes' }, () => {
+test('a level at or below zero is not a price', () => {
   const size = planSize({ price: 100 });
   const accepted = [
     { side: 'SHORT', sl: 101, tp1: 99, tp2: 0 }, { side: 'SHORT', sl: 101, tp1: 99, tp2: -10 },
@@ -197,12 +196,13 @@ test('BUG: a level at or below zero is not a price', { todo: 'ticket() only chec
   assert.deepEqual(accepted, []);
 });
 
-test('BUG: a step or tick that is not a power of ten is rounded off its own grid', { todo: 'decimals are taken from log10(step): 0.25 gets one decimal, so 99.25 becomes 99.3 and 1.25 becomes 1.3' }, () => {
+test('a step or tick that is not a power of ten keeps its own grid', () => {
   assert.equal(levelsFromR({ side: 'LONG', entry: 100.25, slPct: 1, tp1R: 1, tp2R: 2, tick: 0.25 }).sl, 99.25);
   assert.equal(planSize({ price: 24, stepSize: 0.25 }).qty, 1.25);
+  assert.deepEqual([roundTo(3.7e-7, 1e-7), roundTo(1.125, 0.125), roundTo(17, 5), roundTo(0.29, 0.01)], [4e-7, 1.125, 15, 0.29]);
 });
 
-// The two below drive the mounted form through the smallest stand-in for the
+// The tests below drive the mounted form through the smallest stand-in for the
 // DOM it needs. They rely on its data-f / data-act hooks; if those are renamed,
 // update `form()` — the behaviour asserted is about prices, not markup.
 function form() {
@@ -214,7 +214,7 @@ function form() {
   const root = { querySelector: el, querySelectorAll: () => [], addEventListener(t, fn) { on[t] = fn; } };
   const field = (k) => el(`[data-f="${k}"]`);
   return {
-    root, value: (k) => field(k).value,
+    root, value: (k) => field(k).value, out: () => el('[data-out]').innerHTML,
     choose: (symbol) => field('symbol').listeners.change({ target: { value: symbol } }),
     press: (act) => on.click({ target: { closest: (s) => (s === '[data-act]' ? { dataset: { act } } : null) } }),
   };
@@ -225,14 +225,22 @@ const flush = async () => { for (let i = 0; i < 5; i++) await new Promise(r => s
 async function mounted(t, run) {
   const prices = { NVDAUSDT: 200, AAPLUSDT: 300 };
   const held = [];
-  let hold = false;
+  const heldLoads = [];
+  let hold = false, holdLoads = false, failLoads = null, loads = 0;
   const reply = (body) => ({ ok: true, status: 200, json: async () => body, headers: { get: () => null } });
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     const u = new URL(url), all = (f) => Object.entries(prices).map(([symbol, p]) => ({ symbol, ...f(String(p)) }));
     switch (u.pathname) {
       case '/fapi/v1/exchangeInfo': return reply({ symbols: Object.keys(prices).map(symbol => ({ symbol, baseAsset: symbol.replace('USDT', ''), quoteAsset: 'USDT', status: 'TRADING', contractType: 'TRADIFI_PERPETUAL', underlyingType: 'EQUITY', filters: [] })) });
-      case '/fapi/v1/ticker/24hr': return reply(all(lastPrice => ({ lastPrice })));
+      case '/fapi/v1/ticker/24hr': {
+        loads++;
+        if (failLoads === 'offline') throw new TypeError('Failed to fetch');
+        if (failLoads) return { ok: false, status: failLoads, headers: { get: (h) => (h === 'retry-after' ? '0' : null) } };
+        const body = all(lastPrice => ({ lastPrice }));
+        if (holdLoads) await new Promise(r => heldLoads.push(r));
+        return reply(body);
+      }
       case '/fapi/v1/premiumIndex': return reply(all(markPrice => ({ markPrice, lastFundingRate: '0' })));
       case '/fapi/v1/ticker/bookTicker': return reply(all(bidPrice => ({ bidPrice, askPrice: bidPrice })));
       case '/fapi/v1/ticker/price': {
@@ -249,10 +257,12 @@ async function mounted(t, run) {
   t.after(() => { unmount(); mock.timers.reset(); globalThis.fetch = realFetch; });
   await flush();
   assert.equal(f.value('entry'), '200', 'the form should open on the contract price');
-  await run({ ...f, prices, holdPolls: () => { hold = true; }, release: async () => { hold = false; held.splice(0).forEach(r => r()); await flush(); }, poll: async () => { mock.timers.tick(5000); await flush(); } });
+  await run({ ...f, prices, loads: () => loads, failLoads: (how) => { failLoads = how; }, holdLoads: () => { holdLoads = true; },
+    releaseLoads: async () => { holdLoads = false; for (const r of heldLoads.splice(0).reverse()) { r(); await flush(); } },
+    holdPolls: () => { hold = true; }, release: async () => { hold = false; held.splice(0).forEach(r => r()); await flush(); }, poll: async () => { mock.timers.tick(5000); await flush(); } });
 }
 
-test('BUG: switching ticker while a price poll is out must not price it with the old ticker', { todo: 'pollLast() stores its answer without checking the symbol is still selected' }, (t) => mounted(t, async (f) => {
+test('switching ticker while a price poll is out does not price it with the old ticker', (t) => mounted(t, async (f) => {
   f.holdPolls();
   await f.poll();                                       // the NVDA price is requested…
   f.choose('AAPLUSDT'); await flush();
@@ -262,8 +272,44 @@ test('BUG: switching ticker while a price poll is out must not price it with the
   assert.equal(f.value('entry'), '300', 'USE LAST put another ticker\'s price into the entry');
 }));
 
-test('BUG: switching ticker prefills the entry from the price at the time the screen opened', { todo: 'loadContract() reuses the first fetchEquityPerps() snapshot for as long as the screen is mounted' }, (t) => mounted(t, async (f) => {
+test('switching ticker prefills the entry from the price now, not when the screen opened', (t) => mounted(t, async (f) => {
   f.prices.AAPLUSDT = 306;                              // an hour later AAPL is 2% higher
   f.choose('AAPLUSDT'); await flush();
   assert.equal(f.value('entry'), '306');
+}));
+
+test('while a new ticker loads, the old contract is gone and its answers are dropped', (t) => mounted(t, async (f) => {
+  f.holdLoads();
+  f.choose('AAPLUSDT'); await flush();
+  assert.match(f.out(), /Loading the contract/);
+  assert.doesNotMatch(f.out(), /NVDAUSDT/, 'the old ticker\'s ticket is still on screen');
+  f.press('last'); f.press('fill');
+  assert.deepEqual([f.value('entry'), f.value('sl')], ['', '']);
+
+  f.prices.NVDAUSDT = 210;
+  f.choose('NVDAUSDT'); await flush();                  // back again before AAPL has answered
+  await f.releaseLoads();                               // newest first: AAPL's late answer must not win
+  assert.equal(f.value('entry'), '210');
+  assert.match(f.out(), /NVDAUSDT/);
+}));
+
+test('a lost connection shows the error instead of the previous ticket, then recovers by itself', (t) => mounted(t, async (f) => {
+  f.failLoads('offline');
+  f.choose('AAPLUSDT'); await flush();
+  assert.match(f.out(), /Failed to fetch — retrying/);
+  assert.doesNotMatch(f.out(), /NVDAUSDT/, 'the previous ticket is still on screen');
+  f.failLoads(null);
+  await f.poll();
+  assert.equal(f.value('entry'), '300');
+  assert.match(f.out(), /AAPLUSDT/);
+}));
+
+test('a refusal by Binance is not retried by the poll', (t) => mounted(t, async (f) => {
+  f.failLoads(418);                                     // 429 takes the same path after getJSON's own backoff
+  f.choose('AAPLUSDT');
+  for (let i = 0; i < 40 && !/HTTP 418/.test(f.out()); i++) await new Promise(r => setTimeout(r, 10));
+  assert.match(f.out(), /HTTP 418/);
+  const before = f.loads();
+  await f.poll(); await f.poll();
+  assert.equal(f.loads(), before, 'the all-market calls were repeated while Binance was refusing');
 }));

@@ -16,15 +16,14 @@ import { px } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { getJSON, fetchEquityPerps } from '../../adapters/binance.js';
 import { UNIVERSE } from '../../stocks/universe.js';
-import { ACCOUNT, planSize, ticket as makeTicket, slots } from '../../stocks/sizing.js';
+import { ACCOUNT, planSize, roundTo, ticket as makeTicket, slots } from '../../stocks/sizing.js';
 import { sessionView, longCountdown } from '../stocks/session-view.js';
 
 const PREFS_KEY = 'ss.ticket.prefs.v1';
 const loadPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } };
 const savePrefs = (p) => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } };
 const usd = (v) => (Number.isFinite(v) ? `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toFixed(2)}` : '—');
-const decimals = (step) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
-const toTick = (v, tick) => (Number.isFinite(v) ? Number((Math.round(v / tick) * tick).toFixed(decimals(tick))) : NaN);
+const toTick = (v, tick) => (Number.isFinite(v) ? roundTo(v, tick) : NaN);
 
 /** Prices from a stop distance and R multiples (pure, exported for tests). */
 export function levelsFromR({ side, entry, slPct, tp1R, tp2R, tick = 0.01 }) {
@@ -69,7 +68,9 @@ export function mountOrderTicket(root, { params = [] }) {
     slPct: prefs.slPct ?? 1.0, tp1R: prefs.tp1R ?? 1.0, tp2R: prefs.tp2R ?? 2.0,
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
-  let contract = null, last = null, perps = null, err = null;
+  let contract = null, last = null, err = null;
+  let loadId = 0;                                         // the newest load; older answers are dropped
+  let retry = false;                                      // the last load lost its connection
   const persist = () => savePrefs({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
 
   root.className = 'screen';
@@ -121,8 +122,8 @@ export function mountOrderTicket(root, { params = [] }) {
   }
 
   function fill() {
-    if (!Number.isFinite(st.entry)) return;
-    Object.assign(st, levelsFromR({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract?.tickSize ?? 0.01 }));
+    if (!contract || !Number.isFinite(st.entry)) return;  // no tick size yet; the load fills the levels
+    Object.assign(st, levelsFromR({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract.tickSize }));
     syncInputs(); paintOut();
   }
 
@@ -206,21 +207,36 @@ export function mountOrderTicket(root, { params = [] }) {
     });
   }
 
+  /** Fetched on every ticker change: a kept snapshot would prefill the entry with an old price. */
   async function loadContract() {
+    const id = ++loadId;
+    retry = false;
+    contract = last = err = null;                         // never show one ticker's contract under another
+    paintChips(); paintOut();
     try {
-      perps = perps ?? await fetchEquityPerps();
+      const perps = await fetchEquityPerps();
+      if (id !== loadId) return;
       contract = perps.get(st.symbol) ?? null;
       err = contract ? null : `${st.symbol} is not a trading US-equity perp`;
       last = contract?.price ?? null;
       if (!Number.isFinite(st.entry) && last) st.entry = last;
       if (contract && !Number.isFinite(st.sl)) fill(); else syncInputs();
-    } catch (e) { err = e.message; }
+    } catch (e) {
+      if (id !== loadId) return;
+      // Only a lost connection (fetch rejects with TypeError) retries by itself. Binance refusing
+      // (429/418) must not: asking again every 5 s is how a rate limit becomes an IP ban.
+      retry = e instanceof TypeError;
+      err = retry ? `${e.message} — retrying` : `${e.message} — choose the ticker again to retry`;
+    }
     paintChips(); paintOut();
   }
 
   async function pollLast() {
+    if (retry) { loadContract(); return; }
+    const id = loadId;
     try {
       const j = await getJSON('/fapi/v1/ticker/price', { symbol: st.symbol });
+      if (id !== loadId) return;                          // the ticker changed while this was out
       last = parseFloat(j.price);
       paintChips();
     } catch { /* keep the previous print */ }
@@ -248,5 +264,5 @@ export function mountOrderTicket(root, { params = [] }) {
   loadContract();
   const timer = setInterval(() => { paintChips(); }, 1000);
   const poll = setInterval(pollLast, 5000);
-  return () => { clearInterval(timer); clearInterval(poll); };
+  return () => { loadId++; clearInterval(timer); clearInterval(poll); };
 }
