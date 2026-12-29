@@ -29,6 +29,7 @@ import { simulateTrade, summarize, COST_DEFAULTS } from './simulator.js';
 import { emaArr } from '../../src/core/math.js';
 import { evaluate } from '../../src/scenarios/contract.js';
 
+const NO_COSTS = { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 };   // --costs none
 const AVAILABLE = new Set(['klines', 'htfKlines']);
 const QV = 7;
 
@@ -156,7 +157,7 @@ export async function runVetoScenario(spec) {
     const simOpts = {
       exitMode, entryMode,
       ...(e21Series ? { e21: e21Series } : {}),
-      ...(grossOnly ? { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 } : {}),
+      ...(grossOnly ? NO_COSTS : {}),
     };
 
     for (const s of signals) {
@@ -283,13 +284,14 @@ export async function runVetoScenario(spec) {
   console.log(Object.entries(reasonTotals).map(([k, v]) => `${k} ${v}`).join(' · '));
   console.log(`veto firings: ${Object.entries(vetoTotals).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
 
-  const outPath = path.join('results', `${code.toLowerCase()}_${label}_${symbols.join('-')}_${tf}_${from}.json`);
+  // A gross run gets its own file: it must never replace the real result it is compared with.
+  const outPath = path.join('results', `${code.toLowerCase()}_${label}${grossOnly ? '-gross' : ''}_${symbols.join('-')}_${tf}_${from}.json`);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, JSON.stringify({
     generatedAt: new Date().toISOString(),
     label, symbols, tf, from, to: to ?? 'now',
     exitMode, entryMode,
-    costs: { ...COST_DEFAULTS, exitMode },
+    costs: { ...COST_DEFAULTS, ...(grossOnly ? NO_COSTS : {}), exitMode },
     scenario: { id: scenario.id, signalModel: scenario.signalModel, denominators: scenario.denominators, tierConfig: scenario.tierConfig },
     perSymbol,
     overall: all,

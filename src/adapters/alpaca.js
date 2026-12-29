@@ -17,8 +17,9 @@ async function getJSON(path, params = {}) {
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(`${BASE}${path}${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
   if (res.status === 404) throw new Error('Alpaca proxy not available — run the panel with `npm run dev`');
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`[alpaca] ${path} HTTP ${res.status}${body.message ? `: ${body.message}` : ''}`);
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`[alpaca] ${path} HTTP ${res.status}${body?.message ? `: ${body.message}` : ''}`);
+  if (body === null) throw new Error(`[alpaca] ${path} answered with something other than JSON`);
   return body;
 }
 
@@ -54,4 +55,22 @@ export async function fetchSnapshots(tickers, feed = 'iex') {
     }
   }
   return out;
+}
+
+/**
+ * fetchIntradayBars(tickers, startMs, endMs) → Map(ticker → Float64Array of [t, o, h, l, c, v] per bar)
+ * 5-minute IEX bars, split-adjusted, ascending: the shape src/stocks/days.js reads.
+ */
+export async function fetchIntradayBars(tickers, startMs, endMs = Date.now()) {
+  const rows = new Map(tickers.map(t => [t, []]));
+  let token = null;
+  do {
+    const j = await getJSON('/data/v2/stocks/bars', {
+      symbols: tickers.join(','), timeframe: '5Min', feed: 'iex', adjustment: 'split', sort: 'asc', limit: 10_000,
+      start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(), ...(token ? { page_token: token } : {}),
+    });
+    for (const [t, bars] of Object.entries(j.bars ?? {})) for (const b of bars) rows.get(t)?.push(Date.parse(b.t), b.o, b.h, b.l, b.c, b.v);
+    token = j.next_page_token;
+  } while (token);
+  return new Map([...rows].map(([t, flat]) => [t, Float64Array.from(flat)]));
 }

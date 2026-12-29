@@ -292,7 +292,7 @@ test('alpaca snapshots: batches of 100, unknown tickers left out, missing parts 
   assert.equal(calls.length, 0);
 });
 
-test('BUG: a 200 page that is not JSON must be an error, not an empty answer', { todo: 'alpaca getJSON() turns an unreadable body into {}; a static host that serves index.html for unknown paths then shows no data and no reason' }, async () => {
+test('a 200 page that is not JSON is an error, not an empty answer', async () => {
   respond = () => reply('<!doctype html>');
   await assert.rejects(A.fetchSnapshots(['NVDA']));
 });

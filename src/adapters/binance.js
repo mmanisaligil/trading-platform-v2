@@ -36,7 +36,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 // browser is allowed to read the header (CORS may hide it; then this stays 0
 // and the scan queue falls back to fixed pacing).
 let lastWeight = { weight: 0, at: 0 };
-export const usedWeight = () => (Date.now() - lastWeight.at < 60_000 ? lastWeight.weight : 0);
+const minuteOf = (ms) => Math.floor(ms / 60_000);         // Binance resets the count on the clock minute
+export const usedWeight = () => (minuteOf(Date.now()) === minuteOf(lastWeight.at) ? lastWeight.weight : 0);
 
 /** GET a public fapi endpoint. Honors 429/418 back-off; throws on anything else non-OK. */
 export async function getJSON(path, params = {}, { retries = 3 } = {}) {

@@ -229,13 +229,13 @@ test('over the weight ceiling nothing is sent for the rest of the minute; under 
   assert.ok(calls[0].at < under.minuteTurns);
 });
 
-test('BUG: the pause should end when the minute turns, but lasts up to a minute longer', { todo: 'usedWeight() keeps last minute\'s reading for 60 s, so the queue waits a second minute' }, async () => {
+test('the pause ends when the minute turns', async () => {
   const { minuteTurns, pending } = await scanOverBudget('W3', 1900);
   await settle(pending);
   assert.ok(calls[0].at - minuteTurns < 1000, `first request ${(calls[0].at - minuteTurns) / 1000} s after the minute turned`);
 });
 
-test('GAP: two screens scanning the same pair at once should share the requests', { todo: 'the scanner caches finished scans only; scans in flight are not shared' }, async () => {
+test('two screens scanning the same pair at once share the requests', async () => {
   reset({ latencyMs: 500 });
   await settle(Promise.all([scanner.scan('SHAREUSDT', '4h'), scanner.scan('SHAREUSDT', '4h')]));
   assert.equal(calls.length, 2);

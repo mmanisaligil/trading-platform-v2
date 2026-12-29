@@ -29,14 +29,20 @@ export function lastClosedOpen(tf, now = Date.now()) {
  */
 export function createScanner({ queue }) {
   const cache = new Map();                       // `${symbol}|${tf}` → newest record
+  const inFlight = new Map();                    // `${symbol}|${tf}|${barOpen}` → the scan already running
 
   const isFresh = (rec, now = Date.now()) => !!rec && rec.barOpen === lastClosedOpen(rec.tf, now);
 
-  async function scan(symbol, tf, { force = false } = {}) {
-    const key = `${symbol}|${tf}`;
-    const have = cache.get(key);
-    if (!force && isFresh(have)) return { rec: have, cached: true };
+  /** Two screens asking for the same pair on the same bar share one scan. */
+  function scan(symbol, tf, { force = false } = {}) {
+    const have = cache.get(`${symbol}|${tf}`);
+    if (!force && isFresh(have)) return Promise.resolve({ rec: have, cached: true });
+    const key = `${symbol}|${tf}|${lastClosedOpen(tf)}`;
+    if (!inFlight.has(key)) inFlight.set(key, run(symbol, tf).finally(() => inFlight.delete(key)));
+    return inFlight.get(key);
+  }
 
+  async function run(symbol, tf) {
     const htfTf = htfIntervalFor(tf);
     const [klines, htfKlines] = await Promise.all([
       queue.push(() => fetchClosedKlines(symbol, tf, barsNeeded(tf))),
@@ -57,7 +63,7 @@ export function createScanner({ queue }) {
       // S2's precondition on this bar — the Predictive Engine's watch list.
       compression: compressionView(state.d),
     };
-    cache.set(key, rec);
+    cache.set(`${symbol}|${tf}`, rec);
     return { rec, cached: false };
   }
 

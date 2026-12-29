@@ -97,6 +97,7 @@ afterEach(() => { mock.restoreAll(); process.argv = argv; fs.rmSync(path.join(tm
 
 /** Run the CLI in-process → { exit, out, err, file } (exit is null when it finished normally). */
 async function cli(flags, spec = {}) {
+  fs.rmSync(path.join(tmp, 'results'), { recursive: true, force: true });
   const out = [], err = [];
   mock.method(console, 'log', (...a) => out.push(a.join(' ')));
   mock.method(console, 'error', (...a) => err.push(a.join(' ')));
@@ -108,7 +109,7 @@ async function cli(flags, spec = {}) {
   finally { mock.restoreAll(); }
   const dir = path.join(tmp, 'results'), files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
   assert.ok(files.length <= 1);
-  return { exit, out: out.join('\n'), err: err.join('\n'), file: files.length ? JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8')) : null };
+  return { exit, out: out.join('\n'), err: err.join('\n'), name: files[0] ?? null, file: files.length ? JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8')) : null };
 }
 
 cache('MAINUSDT_1d', series({
@@ -206,7 +207,10 @@ test('runner: an unknown entry or exit model is refused before anything runs', a
   }
 });
 
-test('BUG: a --costs none run must say so in its results file', { todo: 'the file always records COST_DEFAULTS, and a gross run overwrites the real one under the same name (run-s1.js too)' }, async () => {
-  const { file } = await cli(['--symbols', 'MAINUSDT', '--costs', 'none']);
-  assert.equal(file.costs.takerFeePct, 0);
+test('a --costs none run says so in its results file, and in its name', async () => {
+  const real = await cli(['--symbols', 'MAINUSDT']);
+  const gross = await cli(['--symbols', 'MAINUSDT', '--costs', 'none']);
+  assert.deepEqual([gross.file.costs.takerFeePct, gross.file.costs.makerFeePct, gross.file.costs.slippagePct], [0, 0, 0]);
+  assert.ok(real.file.costs.takerFeePct > 0);
+  assert.notEqual(gross.name, real.name, 'a gross run must not overwrite the real one');
 });

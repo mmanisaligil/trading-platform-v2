@@ -49,6 +49,7 @@ if (!['fixed', 'trail'].includes(exitMode)) {
   process.exit(1);
 }
 
+const NO_COSTS = { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 };   // --costs none
 const AVAILABLE = new Set(['klines', 'htfKlines']);
 const QV = 7;
 
@@ -132,7 +133,7 @@ for (const symbol of symbols) {
   const simOpts = {
     exitMode, entryMode,
     ...(e21Series ? { e21: e21Series } : {}),
-    ...(grossOnly ? { takerFeePct: 0, makerFeePct: 0, slippagePct: 0 } : {}),
+    ...(grossOnly ? NO_COSTS : {}),
   };
 
   for (const s of signals) {
@@ -297,13 +298,14 @@ if (candidate) {
 }
 console.log(`\nNothing was written to config. Promoting a gate is a separate, deliberate act.\n`);
 
-const outPath = path.join('results', `s1_${label}_${symbols.join('-')}_${tf}_${from}.json`);
+// A gross run gets its own file: it must never replace the real result it is compared with.
+const outPath = path.join('results', `s1_${label}${grossOnly ? '-gross' : ''}_${symbols.join('-')}_${tf}_${from}.json`);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify({
   generatedAt: new Date().toISOString(),
   label, symbols, tf, from, to: to ?? 'now',
   exitMode,
-  costs: { ...COST_DEFAULTS, exitMode },
+  costs: { ...COST_DEFAULTS, ...(grossOnly ? NO_COSTS : {}), exitMode },
   scenario: { id: S1.id, denominators: S1.denominators, tierConfig: S1.tierConfig, gates: S1.gates },
   perSymbol, bands, cumulative,
   overall: all,
