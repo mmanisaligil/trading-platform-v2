@@ -46,3 +46,20 @@ T7 was the best result of the night and still failed. It had already shrunk from
 | Test | Period | Net | Error | Verdict |
 |---|---|---|---|---|
 | T12 Thirty largest coins, each follows its own 28-day trend, weekly | 2020–23 | +117.0 bp a week | 55 | fail: holding the same coins earned as much |
+
+## Round 4
+
+| Test | Period | Net | Error | Verdict |
+|---|---|---|---|---|
+| T15 Coin bought and its contract sold wherever funding pays, up to 20 coins, weekly | 2020–23 | +15.0 bp a week on all the money | 7 | passed the first period (beat Treasury bills by 11.4, p 0.04) |
+| T15, second period | 2024–Aug 2026 | −1.5 | 4 | **fail**: 10 bp a week behind Treasury bills |
+
+By year T15 earned 14, 40, −1, 6, 12, −8 and −12 bp a week (2020 to 2026). The payment for lending money to crypto buyers was
+real and has been competed away. T7 and T15 agree on that from two sides.
+
+## A fault in our own stock data, found by the third review (2026-12-29)
+
+The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
+bought or went bankrupt: Twitter, Activision, Celgene, Silicon Valley Bank, First Republic, Bed Bath & Beyond. Their prices
+are still served. `lab/stocks/find-tickers.js` therefore asks for every possible ticker. T1a, T1b and T1c ran on the
+incomplete list; they failed, and they are run again for information only.
