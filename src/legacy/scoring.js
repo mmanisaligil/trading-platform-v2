@@ -212,7 +212,7 @@ export function classifySetup(d, cfg, htfData) {
       }
 
       return { id: setup.id, label: setup.label, boost: setup.boost, resolvedCfg };
-    } catch (e) {
+    } catch {
       continue;
     }
   }
@@ -292,11 +292,11 @@ export function determineSignalState(score, cfg, extended, adxChop, preSignal) {
 
 // ── SCORE SIGNAL ──────────────────────────────────────────────────
 export function scoreSignal(d, cfg, htfData, funding, oiData=null, lsData=null) {
-  const { e21, e200, aboveE200, rsi:r, macd:m, bb:b, stoch,
+  const { aboveE200, rsi:r, macd:m, bb:b, stoch,
           volRatio, volConfL, volConfS, bullEMA, bearEMA,
           pctChg, distFromE21, pat, adx, poc, bos,
           macdSlope, emaVelocity, momentum,
-          swingStruct, choch, fvg, premDisc,
+          choch, fvg, premDisc,
           rsiDiv, squeeze, crossEvents, wyckoff, cvd,
           absorption } = d;
   const price = d.price;

@@ -66,8 +66,6 @@ export function simulateXSection(symbols, opts = {}) {
   const { times, close } = loadUniverse(symbols, cfg.tf, cfg.market);
   const fromMs = cfg.from ? Date.parse(`${cfg.from}T00:00:00Z`) : -Infinity;
 
-  // index each symbol's series against the master timeline for O(1) lookups
-  const idxAt = times.map(() => null);   // placeholder; we look up by Map directly
   const L = cfg.lookback, H = cfg.hold, k = cfg.k;
   const rebalances = [];
 

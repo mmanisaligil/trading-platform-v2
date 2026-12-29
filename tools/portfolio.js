@@ -95,7 +95,6 @@ function keep(t) {
 const book = allTrades.filter(keep).sort((a, b) => a.openTime - b.openTime);
 
 // ── Compare: each sleeve alone vs the combined book, in/out of sample ─
-const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const seg = (ts) => ({ full: ts, train: ts.filter(t => t.openTime < splitMs), test: ts.filter(t => t.openTime >= splitMs) });
 const line = (tag, ts) => {
   const s = summarize(ts);
@@ -113,8 +112,8 @@ for (const s of sleeves) {
 }
 console.log(`\n── COMBINED BOOK · policy=${policy} ─────────────────────────`);
 const g = seg(book);
-const cFull = line('combined full', g.full);
-const cTrain = g.train.length ? line(`combined train`, g.train) : null;
+line('combined full', g.full);
+if (g.train.length) line(`combined train`, g.train);
 const cTest  = g.test.length  ? line(`combined test`, g.test)  : null;
 
 // ── Verdict ───────────────────────────────────────────────────────

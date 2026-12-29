@@ -61,11 +61,10 @@ console.log(`span ${iso(trades[0].openTime)} → ${iso(trades[trades.length - 1]
 console.log(`\n── TRAIN vs TEST (split ${split}) ───────────────────────────`);
 const train = trades.filter(t => t.openTime < splitMs);
 const test  = trades.filter(t => t.openTime >= splitMs);
-const full = row('full', trades);
+row('full', trades);
 const tr = train.length ? row(`train (< ${split})`, train) : null;
 const te = test.length  ? row(`test  (≥ ${split})`, test)  : null;
 if (tr && te) {
-  const holds = te.ci95 && (full.ci95?.lo > 0 ? te.ci95.lo > 0 : full.ci95?.hi < 0 ? te.ci95.hi < 0 : true);
   const drop = +(tr.expectancyR - te.expectancyR).toFixed(3);
   console.log(`\n→ test E[R] ${te.expectancyR} vs train ${tr.expectancyR} (Δ ${drop >= 0 ? '−' : '+'}${Math.abs(drop)}R). ` +
     (te.ci95?.lo > 0 ? `Edge SURVIVES out-of-sample.`
