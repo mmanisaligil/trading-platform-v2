@@ -69,8 +69,11 @@ export class World {
 }
 
 /** Multiply every number in a row (except its times) by a random factor: a different future. */
-export const scramble = (rand) => (row) => Object.fromEntries(Object.entries(row).map(([k, v]) =>
-  [k, typeof v === 'number' && k !== 'known' && k !== 'at' && k !== 't' ? v * (0.5 + rand()) : v]));
+export const scramble = (rand) => {
+  const factor = () => 0.5 + rand();
+  const change = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === 'number' && k !== 'known' && k !== 'at' && k !== 't' ? v * factor() : v]));
+  return Object.assign(change, { factor });                // panels with typed arrays use the factor directly
+};
 
 /**
  * futureLeaks({ world, make, times, cuts, rand }) → the decisions that changed although only later data did.

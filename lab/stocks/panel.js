@@ -2,7 +2,9 @@
 // LAB · ALL US STOCKS, DAILY      (node-only)
 //
 // Daily bars of every listed US stock from data/equity/daily (fetch-daily.js),
-// delisted ones included, so a rule meets the stocks of its own day. The view
+// delisted ones included, so a rule meets the stocks of its own day. A company that
+// changed its ticker is listed under both; on days when two tickers carry the same
+// bar, only the first counts. The view
 // keeps the World's promise: session i is known at its close, and a view can only
 // read sessions that have closed.
 // ══════════════════════════════════════════════════════════════════
@@ -32,10 +34,13 @@ export class StockPanel {
         const i = at.get(new Date(raw[r] + 12 * 36e5).toISOString().slice(0, 10));
         if (i !== undefined) FIELDS.forEach((k, j) => { n[k][i] = raw[r + 1 + j]; });
       }
+      if (!fs.existsSync(`data/equity/dollars/${f}`)) continue;             // never averaged $15 million a day
+      const db = fs.readFileSync(`data/equity/dollars/${f}`), dollars = new Float64Array(db.buffer.slice(db.byteOffset, db.byteOffset + db.byteLength)), day = new Float64Array(D).fill(NaN);
+      for (let r = 0; r < dollars.length; r += 2) { const i = at.get(new Date(dollars[r] + 12 * 36e5).toISOString().slice(0, 10)); if (i !== undefined) day[i] = dollars[r + 1]; }
       n.dv = new Float64Array(D).fill(NaN);                // average dollar volume of the last 60 sessions, all of them present
       let sum = 0, have = 0;
       for (let i = 0; i < D; i++) {
-        const x = n.c[i] * n.v[i], y = i >= 60 ? n.c[i - 60] * n.v[i - 60] : NaN;
+        const x = day[i], y = i >= 60 ? day[i - 60] : NaN;
         if (x > 0) { sum += x; have++; }
         if (y > 0) { sum -= y; have--; }
         if (have === 60) n.dv[i] = sum / 60;
@@ -43,7 +48,15 @@ export class StockPanel {
       all.push(n);
     }
     const keep = new Set();
-    for (let i = 60; i < D; i++) for (const n of all.filter(n => n.dv[i] > 0).sort((a, b) => b.dv[i] - a.dv[i]).slice(0, top)) keep.add(n);
+    for (let i = 60; i < D; i++) {
+      const bars = new Set();
+      for (const n of all) {
+        if (!(n.dv[i] > 0)) continue;
+        const bar = `${n.v[i]} ${(n.o[i] / n.c[i]).toFixed(6)}`;
+        if (bars.has(bar)) n.dv[i] = NaN; else bars.add(bar);
+      }
+      for (const n of all.filter(n => n.dv[i] > 0).sort((a, b) => b.dv[i] - a.dv[i]).slice(0, top)) keep.add(n);
+    }
     return new StockPanel(days, [...keep]);
   }
 

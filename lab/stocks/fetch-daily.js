@@ -3,6 +3,7 @@
 //
 //   data/equity/ext/<T>.bin      SPY and QQQ, 5-minute bars with extended hours
 //   data/equity/daily/<T>.bin    daily bars of every US stock Alpaca knows, delisted ones included
+//   data/equity/dollars/<T>.bin  Float64 [t, close × volume], split-adjusted only, which is the true dollar volume
 //   data/equity/all-assets.json  their names and status
 //
 // Rows are Float64 [t, o, h, l, c, v]. Everything is requested up to 2024-12-31
@@ -18,6 +19,7 @@ const save = (file, rows) => fs.writeFileSync(file, Buffer.from(Float64Array.fro
 
 fs.mkdirSync('data/equity/ext', { recursive: true });
 fs.mkdirSync('data/equity/daily', { recursive: true });
+fs.mkdirSync('data/equity/dollars', { recursive: true });
 for (const t of ['SPY', 'QQQ']) {
   if (fs.existsSync(`data/equity/ext/${t}.bin`)) continue;
   const rows = await fetchBars({ symbol: t, timeframe: '5Min', startMs: START, endMs: END });
@@ -31,22 +33,34 @@ if (!fs.existsSync('data/equity/all-assets.json')) {
   fs.writeFileSync('data/equity/all-assets.json', JSON.stringify(rows.map(a => ({ symbol: a.symbol, name: a.name, exchange: a.exchange, status: a.status }))));
 }
 const assets = JSON.parse(fs.readFileSync('data/equity/all-assets.json', 'utf8'));
-// Plain tickers on the listed exchanges: no over-the-counter names, units, warrants or preferred shares.
-const symbols = [...new Set(assets.filter(a => a.exchange !== 'OTC' && /^[A-Z]{1,5}$/.test(a.symbol)).map(a => a.symbol))].sort();
-const todo = symbols.filter(s => !fs.existsSync(`data/equity/daily/${s}.bin`));
-console.log(symbols.length, 'tickers,', todo.length, 'to fetch');
+// Plain tickers on the listed exchanges: no over-the-counter names, units, warrants or preferred shares. A and B classes stay.
+const symbols = [...new Set(assets.filter(a => a.exchange !== 'OTC' && /^[A-Z]{1,5}(\.[AB])?$/.test(a.symbol)).map(a => a.symbol))].sort();
 const SIZE = 150;
-for (let i = 0; i < todo.length; i += SIZE) {
+async function fetchAll(symbols, dir, adjustment, shape) {
+ const todo = symbols.filter(s => !fs.existsSync(`${dir}/${s}.bin`));
+ console.log(dir, symbols.length, 'tickers,', todo.length, 'to fetch');
+ for (let i = 0; i < todo.length; i += SIZE) {
   const group = todo.slice(i, i + SIZE), rows = new Map(group.map(s => [s, []]));
   let token = null;
   do {
-    const q = new URLSearchParams({ symbols: group.join(','), timeframe: '1Day', start: new Date(START).toISOString(), end: new Date(END).toISOString(), limit: '10000', feed: 'sip', adjustment: 'all', sort: 'asc' });
+    const q = new URLSearchParams({ symbols: group.join(','), timeframe: '1Day', start: new Date(START).toISOString(), end: new Date(END).toISOString(), limit: '10000', feed: 'sip', adjustment, sort: 'asc' });
     if (token) q.set('page_token', token);
     const j = await getJSON(`${DATA_HOST}/v2/stocks/bars?${q}`);
-    for (const [s, bars] of Object.entries(j.bars ?? {})) for (const b of bars) rows.get(s).push([Date.parse(b.t), b.o, b.h, b.l, b.c, b.v]);
+    for (const [s, bars] of Object.entries(j.bars ?? {})) for (const b of bars) rows.get(s).push(shape(b));
     token = j.next_page_token;
   } while (token);
-  for (const [s, r] of rows) save(`data/equity/daily/${s}.bin`, r);
+  for (const [s, r] of rows) save(`${dir}/${s}.bin`, r);
   if ((i / SIZE) % 5 === 0) console.log(i + group.length, 'of', todo.length);
+ }
 }
+await fetchAll(symbols, 'data/equity/daily', 'all', b => [Date.parse(b.t), b.o, b.h, b.l, b.c, b.v]);
+// Dividend-adjusted prices would put later dividends into earlier rankings, so dollar volume comes from its own request,
+// for every stock that ever averaged more than $15 million a day over a quarter.
+const busy = symbols.filter(s => {
+  const b = fs.readFileSync(`data/equity/daily/${s}.bin`), a = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), n = a.length / 6;
+  let sum = 0;
+  for (let i = 0; i < n; i++) { sum += a[i * 6 + 4] * a[i * 6 + 5]; if (i >= 60) sum -= a[(i - 60) * 6 + 4] * a[(i - 60) * 6 + 5]; if (i >= 59 && sum / 60 > 1.5e7) return true; }
+  return false;
+});
+await fetchAll(busy, 'data/equity/dollars', 'split', b => [Date.parse(b.t), b.c * b.v]);
 console.log('finished');

@@ -14,8 +14,9 @@ import { PERIODS } from './core/sealed.js';
 import { theories as shock } from './stocks/shock.js';
 import { theories as stockMacro } from './stocks/macro.js';
 import { theories as cryptoMacro } from './crypto/macro.js';
+import { theories as cross } from './crypto/cross.js';
 
-const all = [...shock, ...stockMacro, ...cryptoMacro];
+const all = [...shock, ...stockMacro, ...cryptoMacro, ...cross];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 

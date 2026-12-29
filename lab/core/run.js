@@ -41,9 +41,10 @@ export function betsIn(loaded, decide, [from, to]) {
   return mergeOverlaps(bets);
 }
 
+/** The comparison uses only dates on which both rules have bets. */
 function versus(bets, rivalBets) {
   const net = new Map(byDate(rivalBets).map(d => [d.t, d.net]));
-  return bets.map(b => ({ ...b, skill: b.side * b.ret - Math.abs(b.side) * b.cost - (net.get(b.t) ?? 0) }));
+  return bets.filter(b => net.has(b.t)).map(b => ({ ...b, skill: b.side * b.ret - Math.abs(b.side) * b.cost - net.get(b.t) }));
 }
 
 /** Sixty moments and three cuts spread over the first period. */
