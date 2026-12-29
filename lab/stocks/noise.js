@@ -82,22 +82,25 @@ export const breakout = (sym) => () => (view) => {
 };
 
 /** One half hour on the money of the account. The number of shares is fixed at the day's opening price. */
-export function outcomeOf(world, sym) {
+export function outcomeOf(world, sym, fee = () => FEE) {
   const at = new Map(world.days.map((d, i) => [d.date, i]));
   const fill = (i, m) => { for (let k = m; k < MINUTES; k++) { const p = world.value(sym, i, k, OPEN); if (p > 0) return p; } return NaN; };
   const closing = (i) => { for (let k = MINUTES - 1; k >= 0; k--) { const p = world.value(sym, i, k, CLOSE); if (p > 0) return p; } return NaN; };
   return (t, { now, before, size }) => {
     const i = at.get(new Date(t).toISOString().slice(0, 10)), d = world.days[i], m = (t - d.open) / MINUTE, open = fill(i, 0), last = m === LAST_MARK;
     const a = fill(i, m + WAIT), b = last ? closing(i) : fill(i, m + STEP + WAIT);
-    return { ret: now * size * (b - a) / open, cost: FEE * size * (Math.abs(now - before) * a + (last ? Math.abs(now) * b : 0)) / open, start: t + WAIT * MINUTE, end: last ? d.close : t + (STEP + WAIT) * MINUTE };
+    return { ret: now * size * (b - a) / open, cost: fee(open) * size * (Math.abs(now - before) * a + (last ? Math.abs(now) * b : 0)) / open, start: t + WAIT * MINUTE, end: last ? d.close : t + (STEP + WAIT) * MINUTE };
   };
 }
+
+/** Every decision moment: 10:00, 10:30 … 15:30 of full sessions. */
+export const marksOf = (world) => world.days.filter(full).flatMap(d => Array.from({ length: LAST_MARK / STEP }, (_, k) => d.open + (k + 1) * STEP * MINUTE));
 
 const worlds = new Map();
 const theFund = (sym) => { if (!worlds.has(sym)) worlds.set(sym, Funds.load([sym])); return worlds.get(sym); };
 export const loadFor = (sym) => () => {
-  const world = theFund(sym), times = world.days.filter(full).flatMap(d => Array.from({ length: LAST_MARK / STEP }, (_, k) => d.open + (k + 1) * STEP * MINUTE));
-  return { world, times, make: breakout(sym), outcome: outcomeOf(world, sym) };
+  const world = theFund(sym);
+  return { world, times: marksOf(world), make: breakout(sym), outcome: outcomeOf(world, sym) };
 };
 
 export const theories = [

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOSE, FIELDS, Funds, MINUTE, MINUTES } from '../lab/stocks/funds.js';
 import { breakout, direction, outcomeOf, sizeOf } from '../lab/stocks/noise.js';
+import { basket, basketOutcome, feeAt } from '../lab/stocks/noise-six.js';
 
 const DAY = 864e5, T0 = Date.UTC(2020, 0, 1, 14, 30);
 /** path(i, m) is the price when minute m of session i starts; its close is the start of the next minute. */
@@ -47,6 +48,14 @@ test('noise: a half hour is paid from one minute after the decision to one minut
   near(a.ret, 2 * 0.3 / 100, 1e-6); near(a.cost, 2 * 2 * 5e-5 * 1.0061, 1e-8);
   const end = pay(at(18, 360), { now: 1, before: 1, size: 1 });
   near(end.ret, 0.29 / 100, 1e-6); near(end.cost, 5e-5 * 1.039, 1e-8);
+});
+
+test('noise: a basket shares the money, and a fund without a signal stays idle', () => {
+  const up = market((i, m) => (i < 18 ? usual(i, m) : 102 + 0.02 * m)), quiet = market(usual), w = new Funds(up.days, { A: up.bars.SPY, B: quiet.bars.SPY });
+  const [bet] = basket(['A', 'B'])()(w.at(at(18, 60))), one = outcomeOf(w, 'A', feeAt)(at(18, 60), bet.parts[0]), both = basketOutcome(w, ['A', 'B'])(at(18, 60), bet);
+  assert.deepEqual(bet.parts.map(p => p.key), ['A']);
+  near(both.ret, one.ret / 2, 1e-9); near(both.cost, one.cost / 2, 1e-9);
+  near(feeAt(100), 7e-5, 1e-9); near(feeAt(500), 5e-5, 1e-9);
 });
 
 test('noise: no decision on shortened days, and none between the half hours', () => {
