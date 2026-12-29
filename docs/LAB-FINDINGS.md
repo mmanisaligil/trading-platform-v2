@@ -68,6 +68,32 @@ real and has been competed away. T7 and T15 agree on that from two sides.
 | T18b S&P 500 around the turn of the month | 1980–2015 | +36.6 bp a month | 10 | passed the first period (21.8 better than average days, p 0.02) |
 | T18b, second period | 2016–24 | +19.4 | 15 | **fail**: 0.3 bp better than average days |
 
+## Round 6: when a big hour leaves the 24-hour change
+
+Exchange screens rank coins by their change over 24 hours. When an hour with a huge rise is a day old, it drops out and the
+shown gain shrinks although nobody has traded. Codex found a public study that claims people react to it.
+
+| Test | Period | Before costs | Net | Error | Verdict |
+|---|---|---|---|---|---|
+| T19 One hour against a move of 10% as it leaves, busy coins only | 2020–23 | +58.8 bp an event | +42.8 | 8 | passed the first period |
+| T19, second period | 2024–Aug 2026 | +19.9 | +3.9 | 10 | **fail** |
+| T20 From 5% on, a ridge model picks the events | 2021–23 | +29.0 | +11.7 | 4 | passed the first period |
+| T20, second period | 2024–Aug 2026 | +11.3 | −6.9 | 4 | **fail** |
+
+**This is the clearest effect of the project, and it still doesn't pay.** Checks on the first period only:
+
+- The same bet was entered at every age from 1 to 48 hours. Only hour 24 pays (58.7 ± 8.3 before costs). Hours 23 and 25 give 5.5
+  and 6.1. Longs and shorts earn the same.
+- It needs no speed: entering 2 minutes late gives 54.7, 10 minutes late 56.7.
+- Limit orders don't help. They save about 13 bp of cost and lose about 15 bp of gain, because they fill when the price moves
+  the wrong way. Sizing by risk doesn't help either.
+
+T19 by year, net: 65, 52, 43, 28, 3, −16, 26 bp an event (2020 to 2026). It is still positive before costs (p 0.02 in the second
+period), about a third of its old size and close to the cost of trading it. The study's authors chose their numbers on
+2022–2026, so our second period was not untouched for this rule.
+
+Grok and Codex each put the chance of a tradable model between one hour and three days at 1 to 2%, before we ran it.
+
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
 The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
