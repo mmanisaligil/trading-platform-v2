@@ -12,6 +12,7 @@
 //            A stock that is halted then leaves at its next opening within 20 sessions. One that
 //            never trades again leaves at its last price; if it had lost half its value in 60
 //            sessions it went bankrupt rather than being bought, and a long position loses everything.
+//            A model learns from a halted stock only what was known when the model was fitted.
 // Inputs     twenty-one, as ranks among that date's stocks (see INPUTS)
 // Model      ridge regression and boosted trees, ranks averaged; refitted each quarter on all
 //            earlier dates, first after 104. Target: return beyond the date's average, cut at
@@ -20,7 +21,7 @@
 //            50 names a side, equal money.
 // Cost       5 bp on every dollar traded (10 for a round trip), on the gap between the old
 //            holding, after its price moves, and the new weight; 1% a year for borrowing.
-// The judge resamples whole quarters (13 weeks), because each model lives for a quarter.
+// The judge resamples a quarter's length (13 weeks) at a time, because each model lives for a quarter.
 //
 // This one holds overnight. The user's rule for real stock trades is intraday only, so a
 // pass would need that rule to change.
@@ -58,9 +59,9 @@ export function factsAt(view, peers) {
   return { syms: rows.map(x => x.name.sym), beta: rows.map(x => x.beta), x: INPUTS.map((_, j) => ranks(raw.map(q => q[j]))) };
 }
 
-/** Open to open over `step` sessions from i, as the header says; null when it never opened. */
-export function held(panel, i, sym, long = false, step = STEP) {
-  const n = panel.byName.get(sym), from = n.o[i], last = Math.min(i + step + 20, n.o.length - 1);
+/** Open to open over `step` sessions from i, as the header says; null when it never opened. No session after `until` is read. */
+export function held(panel, i, sym, long = false, step = STEP, until = Infinity) {
+  const n = panel.byName.get(sym), from = n.o[i], last = Math.min(i + step + 20, n.o.length - 1, until);
   if (!(from > 0)) return null;
   for (let k = i + step; k <= last; k++) if (n.o[k] > 0) return n.o[k] / from - 1;
   for (let k = i + step - 1; k >= i; k--) if (n.c[k] > 0) return long && n.c[k] < 0.5 * n.c[Math.max(0, k - 60)] ? -1 : n.c[k] / from - 1;
@@ -72,10 +73,10 @@ const make = (panel) => {
   const peersOn = memo(block => { const v = view(block * 20), rows = describe(v, v.liquid(TOP), 64); return rows.length ? peersOf(rows) : null; });    // renewed every 20 sessions
   const facts = memo(i => (i >= NEED ? factsAt(view(i), peersOn(Math.floor(i / 20))) : null));
   const model = memo(start => {
-    const past = [];
+    const past = [], until = days.findLastIndex(d => d.open < start);
     for (let i = 0; i + STEP < days.length && days[i + STEP].open < start; i += STEP) {
       const f = facts(i);
-      if (f) past.push(example(f.x, f.syms.map(s => held(panel, i, s) ?? NaN), 0.2));
+      if (f) past.push(example(f.x, f.syms.map(s => held(panel, i, s, false, STEP, until) ?? NaN), 0.2));
     }
     return past.length >= FIRST_FIT ? fitBoth(past) : null;
   });

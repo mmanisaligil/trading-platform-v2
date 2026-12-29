@@ -19,14 +19,14 @@
 // Cost       10 bp for the 1,000 busiest and 20 for the rest, 2 for SPY, and 1% a year for
 //            borrowing a stock that is sold short
 // Book       each session's jumps get a twentieth of the money, split equally among them; a
-//            session without jumps leaves its part idle. The judge sees one return a session and
+//            session without jumps leaves its part idle, and so does a stock that never opens. The judge sees one return a session and
 //            resamples 63 sessions at a time, three times the holding period.
 //
 // It holds overnight, against the user's present rule for real stock trades.
 // ══════════════════════════════════════════════════════════════════
 
+import fs from 'node:fs';
 import { rulesOf } from '../core/run.js';
-import { sessions } from '../macro/sessions.js';
 import { StockPanel } from './panel.js';
 import { held } from './weekly.js';
 import { describe, memo, spread, sum } from './model.js';
@@ -65,7 +65,7 @@ export function worth(panel, sym, j, k, long) {
 export function sessionOf(panel, spy, i, parts) {
   let ret = 0, cost = 0;
   for (const { from, bets } of parts) {
-    const real = bets.filter(b => panel.byName.get(b.sym).o[from] > 0), w = 1 / HOLD / real.length;
+    const real = bets.filter(b => panel.byName.get(b.sym).o[from] > 0), w = 1 / HOLD / bets.length;
     for (const { sym, side, busy } of real) {
       ret += w * side * (worth(panel, sym, from, i + 1, side > 0) - worth(panel, sym, from, i, side > 0) - (spy[i + 1] - spy[i]) / spy[from]);
       if (from === i) cost += w * ((busy ? 0.0010 : 0.0020) + 0.0002 + (side < 0 ? (0.01 * HOLD) / 252 : 0));
@@ -77,9 +77,11 @@ export function sessionOf(panel, spy, i, parts) {
 let panel = null;
 export function load() {
   const p = (panel ??= StockPanel.load({ top: TOP })), index = new Map(p.days.map((d, i) => [d.open - BEFORE, i]));
-  const opens = new Map(sessions('SPY').map(s => [s.date, s.o])), spy = p.days.map(d => opens.get(d.date));
+  const b = fs.readFileSync('data/equity/daily/SPY.bin'), a = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), opens = new Map();
+  for (let r = 0; r < a.length; r += 6) opens.set(new Date(a[r] + 12 * 36e5).toISOString().slice(0, 10), a[r + 1]);      // with dividends, like the stocks
+  const spy = p.days.map(d => opens.get(d.date));
   const outcome = (t, bet) => { const i = index.get(t); return { ...sessionOf(p, spy, i, bet.parts), start: p.days[i].open, end: p.days[i + 1].open }; };
-  return { world: p, times: p.days.slice(0, -HOLD).map(d => d.open - BEFORE), make, outcome };
+  return { world: p, times: p.days.slice(0, -1).map(d => d.open - BEFORE), make, outcome };
 }
 
 export const theories = [

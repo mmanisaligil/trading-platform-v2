@@ -20,7 +20,7 @@
 //            stocks; stock contracts at a crypto exchange 10 to 16.
 // A stock without a trade between 10:05 and 10:10 is not bought and costs nothing. One that was
 // bought and has no closing price leaves at its last morning price and pays the cost.
-// The judge resamples whole quarters (63 sessions), because each model lives for a quarter.
+// The judge resamples a quarter's length (63 sessions) at a time, because each model lives for a quarter.
 // ══════════════════════════════════════════════════════════════════
 
 import { rulesOf } from '../core/run.js';

@@ -19,10 +19,11 @@
 //      day of the month and are invested at once.
 //      Position  S&P 500 from the close before the last session of a month to the close of the
 //                third session of the next one: four sessions
-//      Clock     the exchange calendar is public; decided one hour before the entry
+//      Clock     the exchange calendar is public; decided at eleven that morning
 //      Cost      3 bp a round trip
 //      Must beat four average days of the five years before.
 //
+// Cboe's files have no settlements from January to May 2013; the last trade of the day stands in.
 // First period up to 2015 (T17 from 2006, T18 from 1980), second 2016 to 2024. Prices leave
 // out dividends, which T18's comparison leaves out as well. The judge resamples 63 sessions
 // (T17) and 12 months (T18) at a time. Both hold overnight.
@@ -84,11 +85,11 @@ function loadInsurance() {
 function loadTurn() {
   const spx = read('spx'), price = spx.map(r => r[1]), known = spx.map(r => at(r[0])), entry = [];
   for (let i = 1; i + 4 < spx.length; i++) if (spx[i + 1][0].slice(0, 7) !== spx[i + 2]?.[0].slice(0, 7)) entry.push(i);      // i + 1 is the last session of its month
-  const calendar = new Map(entry.map(i => [known[i] - 80 * 60_000, i]));      // 15:00 New York time; when exchanges close early, still before the close
+  const calendar = new Map(entry.map(i => [known[i] - 320 * 60_000, i]));      // 11:00 New York time, before any early close
   const world = new World({ sealedFrom: SEALED.stocks }).add('day', spx.map(([date, c], i) => ({ known: known[i], date, c })));
   const make = () => (view) => {
     const d = view.tail('day', 5 * YEAR + 1);
-    return calendar.has(view.now) && d.length > 5 * YEAR ? [{ key: 'SPX', side: 1, usual: Math.log(d.at(-1).c / d[0].c) / (5 * YEAR) }] : [];
+    return calendar.has(view.now) && d.length > 5 * YEAR ? [{ key: 'SPX', side: 1, usual: d.slice(1).reduce((s, r, k) => s + r.c / d[k].c - 1, 0) / (5 * YEAR) }] : [];
   };
   const outcome = (t, bet) => { const i = calendar.get(t); return { ret: price[i + 4] / price[i] - 1, cost: 0.0003, start: known[i], end: known[i + 4], base: 4 * bet.usual + 0.0003 }; };
   return { world, times: [...calendar.keys()], make, outcome };
