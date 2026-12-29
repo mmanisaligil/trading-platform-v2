@@ -99,6 +99,18 @@ Grok and Codex each put the chance of a tradable model between one hour and thre
 | Test | Period | Net | Error | Verdict |
 |---|---|---|---|---|
 | T21 Coins listed 14 to 365 days ago short, older coins long, weekly | 2021–23 | −7.1 bp a week | 24 | fail |
+| T22 S&P 500 fund follows moves out of the usual range for the time of day | 2016–21 | +0.80 bp a half hour (+1.47 before costs) | 0.6 | fail, p 0.10 |
+| T23 The same rule on six funds side by side | 2016–21 | 0.00 (+0.28 before costs) | 0.15 | fail |
+| T24 T19 only for coins among the ten largest gainers or losers of the day | 2020–23 | +51.8 bp an event | 9 | passed, but the rule was found there |
+| T24, second period | 2024–Aug 2026 | −14.1 (+4.3 before costs) | 8 | **fail** |
+
+**T22** repeats a published result (Zarattini, Aziz, Barbon 2024: Sharpe ratio 1.33 with tiny costs). Before costs the effect is
+there (p 0.007). One minute of delay and half a basis point each way leave about half of it. The authors' own years include both of our
+periods, and two later papers report that it lost its strength from 2025 on.
+
+**T24 is the lesson of the night.** In the first period the T19 effect was 67 to 70 bp for coins on the top-ten list and 6 bp for the
+rest. That fitted the explanation perfectly and was about five standard errors from zero. In the second period it was gone. A good
+story and a strong first period prove little.
 
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
