@@ -72,7 +72,8 @@ The list of "all stocks, dead ones included" came from Alpaca's asset list, and 
 bought or went bankrupt: Twitter, Activision, Celgene, Silicon Valley Bank, First Republic, Bed Bath & Beyond. Their prices
 are still served. `lab/stocks/find-tickers.js` therefore asks for every possible ticker. The search found
 7,853 more tickers, about 3,800 of them with real trading. In January 2017, 216 of the 1,000 busiest stocks had been missing.
-T1a, T1b and T1c ran on the incomplete list; they failed, and they are run again for information only.
+T1a, T1b and T1c ran on the incomplete list. Run again on the full one, for information only, they fail as before: +4.1, +11.9
+and +11.1 bp a day before costs, −11.9, −4.1 and −4.9 after.
 
 A second fault turned up on the way: some renamed companies were counted twice (Chesapeake as CHK and EXE), because the two
 histories carry different price adjustments. Both are fixed in `lab/stocks/panel.js`.
