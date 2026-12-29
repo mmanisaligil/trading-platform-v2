@@ -153,8 +153,13 @@ Built on 2026-12-28 from the archived handoffs
 - `lab/` was built on `feat/lab` while the user slept: locked tests, a check that no decision uses later data, real costs,
   two periods, and a mark that rises with every attempt. Codex Astra 6.3 and Grok 4.7 did the research, and Codex reviewed the
   code before most locks. All results are in [LAB-FINDINGS](LAB-FINDINGS.md).
-- Nothing passed both periods. Three passed the first and failed the second: coins ranked by premium (T7), the same payment
-  hedged (T15) and the turn of the month in the S&P 500 (T18b). Observed pattern: the effects were there and then shrank.
+- 28 tests were locked and nothing passed both periods. Six passed the first and failed the second: coins ranked by premium
+  (T7), the same payment hedged (T15), the turn of the month in the S&P 500 (T18b), and the hour in which a 10% move drops out of a
+  coin's 24-hour change (T19, T20, T24). Observed pattern: the effects were there and then shrank to the cost of trading them.
+- T24 was picked by a split that looked perfect in the first period (68 against 6 bp, about five standard errors) and earned
+  nothing in the second.
+- Asked where a very small account has an advantage, Codex and Grok each answered that they don't expect a repeatable edge with
+  our means, apart from the rare offers that favour holders of fewer than 100 shares.
 - Our "all stocks" list missed companies that had been bought or gone bankrupt, 216 of the 1,000 busiest in January 2017.
   A review by another model found it, our own tests didn't. The first stock tests were run again and still fail.
 - The SEC refuses automated requests without a contact address, so earnings dates and insider purchases are untested.

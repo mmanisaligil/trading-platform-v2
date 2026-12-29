@@ -5,6 +5,10 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
+**Where it stands after the first night (28 locks, 8 rounds of research): nothing passed both periods.** Six rules passed the first
+period (T7, T15, T18b, T19, T20, T24) and all six failed the second. The picture is always the same: an effect was there, it
+shrank, and what is left is about as large as the cost of trading it.
+
 ## How a test works
 
 1. The rule is written down and its files are hashed ("locked"). From then on it counts, whatever happens.
@@ -47,6 +51,7 @@ T7 was the best result of the night and still failed. It had already shrunk from
 |---|---|---|---|---|
 | T12 Thirty largest coins, each follows its own 28-day trend, weekly | 2020–23 | +117.0 bp a week | 55 | fail: holding the same coins earned as much |
 | T14 Model on 21 inputs ranks 1,000 US stocks for five sessions, 50 long and 50 short | 2019–21 | +2.0 bp a week (+10.2 before costs) | 20 | fail |
+| T13 Model on 19 inputs ranks 500 US stocks at 10:00 for the rest of the day, 20 long and 20 short | mid-2018–21 | −6.8 bp a day (+3.2 before costs, p 0.04) | 1.5 | fail: even at a quarter of the cost it would not pass |
 
 ## Round 4
 

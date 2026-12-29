@@ -7,11 +7,12 @@ An item here is a plan, not a decision.
 **Approved 2026-12-29:** [REBUILD-PLAN](REBUILD-PLAN.md), a new research core with separate stock and crypto engines and macro
 data. It leads the work and wins over sections 3 and 4 below. The AI layer (its section 8) was approved the same night.
 
-**State of that plan:** the core and both engines are built in `lab/` on branch `feat/lab`. Every test so far, with its
-result, is in [LAB-FINDINGS](LAB-FINDINGS.md); nothing has passed. Waiting for the user:
+**State of that plan:** the core and both engines are built in `lab/` on branch `feat/lab`. All 28 tests so far, with
+their results, are in [LAB-FINDINGS](LAB-FINDINGS.md); nothing has passed. No untested idea that we can run on our own has better than a
+few percent chance, by the researchers' own estimates. Waiting for the user:
 
-- **A contact address for the SEC.** Its site refuses automated requests without one. It would unlock earnings dates and
-  insider purchases, the two strongest untested ideas for stocks.
+- **A contact address for the SEC.** Its site refuses automated requests without one. It would unlock earnings dates,
+  insider purchases and past offers with priority for small holders, the strongest untested ideas for stocks.
 - **Holding stocks overnight, and an ordinary stock broker.** T14 and T16 assume both. The 2026-10-11 decision is intraday
   only, on Binance contracts.
 - **The sealed data** (stocks from 2025, crypto from 2026-09-04). It opens once, for a theory that passed both periods.
