@@ -57,9 +57,22 @@ T7 was the best result of the night and still failed. It had already shrunk from
 By year T15 earned 14, 40, −1, 6, 12, −8 and −12 bp a week (2020 to 2026). The payment for lending money to crypto buyers was
 real and has been competed away. T7 and T15 agree on that from two sides.
 
+## Round 5: index effects with long histories
+
+| Test | Period | Net | Error | Verdict |
+|---|---|---|---|---|
+| T17 and T18, first locks | | | | withdrawn before any result: two months of futures were missing. They still count |
+| T17b Short VIX futures while there is no panic, a quarter of the money | 2006–15 | +4.0 bp a day | 2.2 | fail, narrowly: 2.5 bp better than the same bet on stocks, p 0.07 |
+| T18b S&P 500 around the turn of the month | 1980–2015 | +36.6 bp a month | 10 | passed the first period (21.8 better than average days, p 0.02) |
+| T18b, second period | 2016–24 | +19.4 | 15 | **fail**: 0.3 bp better than average days |
+
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
 The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
 bought or went bankrupt: Twitter, Activision, Celgene, Silicon Valley Bank, First Republic, Bed Bath & Beyond. Their prices
-are still served. `lab/stocks/find-tickers.js` therefore asks for every possible ticker. T1a, T1b and T1c ran on the
-incomplete list; they failed, and they are run again for information only.
+are still served. `lab/stocks/find-tickers.js` therefore asks for every possible ticker. The search found
+7,853 more tickers, about 3,800 of them with real trading. In January 2017, 216 of the 1,000 busiest stocks had been missing.
+T1a, T1b and T1c ran on the incomplete list; they failed, and they are run again for information only.
+
+A second fault turned up on the way: some renamed companies were counted twice (Chesapeake as CHK and EXE), because the two
+histories carry different price adjustments. Both are fixed in `lab/stocks/panel.js`.
