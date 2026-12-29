@@ -21,8 +21,9 @@ import { theories as cryptoMacro } from './crypto/macro.js';
 import { theories as carry } from './crypto/carry.js';
 import { theories as cross } from './crypto/cross.js';
 import { theories as rollout } from './crypto/rollout.js';
+import { theories as young } from './crypto/young.js';
 
-const all = [...shock, ...morning, ...weekly, ...drift, ...index, ...stockMacro, ...cryptoMacro, ...cross, ...carry, ...rollout];
+const all = [...shock, ...morning, ...weekly, ...drift, ...index, ...stockMacro, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 
