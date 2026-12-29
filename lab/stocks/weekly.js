@@ -5,11 +5,13 @@
 //      slower facts with long published records. Held for five sessions, so one round trip
 //      is paid once for five days of movement instead of every day.
 //
-// Universe   the 1,000 stocks with the most dollar volume over 60 sessions that have 253
-//            full sessions, dead ones included.
+// Universe   the 1,000 stocks with the most dollar volume over 60 sessions, dead ones included;
+//            those with fewer than 253 full sessions are left out.
 // Clock      decide ten minutes before the opening of every fifth session, from closed
 //            sessions only; trade at the opening price; hold to the opening five sessions later.
-//            A stock that stops trading leaves at its last price.
+//            A stock that is halted then leaves at its next opening within 20 sessions. One that
+//            never trades again leaves at its last price; if it had lost half its value in 60
+//            sessions it went bankrupt rather than being bought, and a long position loses everything.
 // Inputs     twenty-one, as ranks among that date's stocks (see INPUTS)
 // Model      ridge regression and boosted trees, ranks averaged; refitted each quarter on all
 //            earlier dates, first after 104. Target: return beyond the date's average, cut at
@@ -18,6 +20,7 @@
 //            50 names a side, equal money.
 // Cost       5 bp on every dollar traded (10 for a round trip), on the gap between the old
 //            holding, after its price moves, and the new weight; 1% a year for borrowing.
+// The judge resamples whole quarters (13 weeks), because each model lives for a quarter.
 //
 // This one holds overnight. The user's rule for real stock trades is intraday only, so a
 // pass would need that rule to change.
@@ -33,7 +36,7 @@ export const INPUTS = [
   'yesterday’s return ÷ its 20-day spread', 'own movement, 5 days', 'own movement, 21 days', '5 days beyond peers', 'months 2 to 12', 'months 2 to 6',
   'price ÷ highest close of a year', 'spread of 21 daily returns', 'spread of 252 daily returns', 'spread of own movement, 60 days', 'market sensitivity',
   'best day of 21', 'day part, 21 days', 'night part, 21 days', 'peers, 21 days', 'peers, 5 days', 'peers’ night part, 21 days',
-  'volume of 5 days ÷ 60 days', 'dollar volume', 'movement per dollar traded, 21 days', 'the same month a year ago',
+  'volume of 5 days ÷ 60 days', 'dollar volume', 'movement of 21 days per dollar traded in 60', 'the same month a year ago',
 ];
 
 export function factsAt(view, peers) {
@@ -55,12 +58,12 @@ export function factsAt(view, peers) {
   return { syms: rows.map(x => x.name.sym), beta: rows.map(x => x.beta), x: INPUTS.map((_, j) => ranks(raw.map(q => q[j]))) };
 }
 
-/** Open to open over the five sessions from i; the last price when it stopped trading; null when it never opened. */
-export function held(panel, i, sym) {
-  const n = panel.byName.get(sym), from = n.o[i];
+/** Open to open over the five sessions from i, as the header says; null when it never opened. */
+export function held(panel, i, sym, long = false) {
+  const n = panel.byName.get(sym), from = n.o[i], last = Math.min(i + STEP + 20, n.o.length - 1);
   if (!(from > 0)) return null;
-  if (n.o[i + STEP] > 0) return n.o[i + STEP] / from - 1;
-  for (let k = i + STEP - 1; k >= i; k--) if (n.c[k] > 0) return n.c[k] / from - 1;
+  for (let k = i + STEP; k <= last; k++) if (n.o[k] > 0) return n.o[k] / from - 1;
+  for (let k = i + STEP - 1; k >= i; k--) if (n.c[k] > 0) return long && n.c[k] < 0.5 * n.c[Math.max(0, k - 60)] ? -1 : n.c[k] / from - 1;
   return null;
 }
 
@@ -92,7 +95,7 @@ export function load() {
   const outcome = (t, bet) => {
     const i = index.get(t);
     const run = (weights, k) => {
-      const rows = Object.entries(weights).map(([sym, w]) => ({ sym, w, r: held(p, k, sym) })).filter(x => x.r !== null);
+      const rows = Object.entries(weights).map(([sym, w]) => ({ sym, w, r: held(p, k, sym, w > 0) })).filter(x => x.r !== null);
       return { rows, ret: sum(rows.map(x => x.w * x.r)) };
     };
     const next = run(bet.now, i), last = run(bet.before, i - STEP);
@@ -106,6 +109,6 @@ export function load() {
 }
 
 export const theories = [
-  { id: 'T14', round: 3, title: 'Stocks ranked for five sessions by a model on 21 inputs, 50 long and 50 short', market: 'stocks', block: 6,
+  { id: 'T14', round: 3, title: 'Stocks ranked for five sessions by a model on 21 inputs, 50 long and 50 short', market: 'stocks', block: 13,
     files: rulesOf(['lab/stocks/weekly.js', 'lab/stocks/model.js', 'lab/stocks/panel.js']), load },
 ];

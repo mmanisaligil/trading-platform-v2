@@ -1,11 +1,12 @@
 // ══════════════════════════════════════════════════════════════════
-// LAB · BINANCE PUBLIC ARCHIVE    node lab/crypto/fetch-archive.js klines|funding|premium [interval] [SYMBOL,…]
+// LAB · BINANCE PUBLIC ARCHIVE    node lab/crypto/fetch-archive.js klines|spot|funding|premium [interval] [SYMBOL,…]
 //
 // Every USDT perpetual that ever traded, delisted ones included, so a test on
 // "all coins" isn't a test on the survivors. Monthly files up to 2026-08: the
 // sealed period (from 2026-09-04) is never downloaded.
 //
 //   data/vision/<interval>/<SYM>.bin        Float64 [t, o, h, l, c, quoteVolume, trades, takerBuyQuote]
+//   data/vision/spot-<interval>/<SYM>.bin   the same columns from the spot market, only for coins that also had a perpetual
 //   data/vision/premium-<interval>/<SYM>.bin  Float64 [t, o, h, l, c] of the premium index
 //   data/vision/funding/<SYM>.bin           Float64 [t, rate, hours]
 //
@@ -21,6 +22,7 @@ const LAST_MONTH = '2026-08';
 const [kind = 'klines', interval = '1h', only] = process.argv.slice(2);
 const SETS = {
   klines: { root: 'data/futures/um/monthly/klines/', sub: `${interval}/`, dir: `data/vision/${interval}`, cols: [0, 1, 2, 3, 4, 7, 8, 10] },
+  spot: { root: 'data/spot/monthly/klines/', sub: `${interval}/`, dir: `data/vision/spot-${interval}`, cols: [0, 1, 2, 3, 4, 7, 8, 10] },
   premium: { root: 'data/futures/um/monthly/premiumIndexKlines/', sub: `${interval}/`, dir: `data/vision/premium-${interval}`, cols: [0, 1, 2, 3, 4] },
   funding: { root: 'data/futures/um/monthly/fundingRate/', sub: '', dir: 'data/vision/funding', cols: [0, 2, 1] },
 };
@@ -67,7 +69,9 @@ async function pool(items, width, job) {
 
 fs.mkdirSync(set.dir, { recursive: true });
 const symbols = only ? only.split(',') : (await listing(set.root, 'Prefix')).map(p => p.slice(set.root.length, -1)).filter(s => /^[A-Z0-9]+USDT$/.test(s));
-const todo = symbols.filter(s => !fs.existsSync(`${set.dir}/${s}.bin`));
+// Contracts named 1000X or 1000000X hold that many coins; LUNA2 and DODOX are the contracts of LUNA and DODO.
+const futures = new Set(kind === 'spot' ? fs.readdirSync('data/vision/1h').map(f => f.slice(0, -4)).flatMap(s => [s, s.replace(/^1000(000)?(?=[A-Z])/, ''), s.replace('LUNA2', 'LUNA'), s.replace('DODOX', 'DODO')]) : []);
+const todo = symbols.filter(s => kind !== 'spot' || futures.has(s)).filter(s => !fs.existsSync(`${set.dir}/${s}.bin`));
 console.log(kind, interval, symbols.length, 'symbols,', todo.length, 'to fetch');
 let done = 0, failed = 0;
 await pool(todo, 24, async (s) => {
@@ -80,7 +84,9 @@ await pool(todo, 24, async (s) => {
         for (const line of unzip(buf).split('\n')) {
           if (!/^\d/.test(line)) continue;                  // some months have a header, some don't
           const f = line.split(',');
-          rows.push(set.cols.map(c => Number(f[c])));
+          const row = set.cols.map(c => Number(f[c]));
+          if (row[0] > 1e14) row[0] /= 1000;                // spot files count microseconds from 2025 on
+          rows.push(row);
         }
       }
     }

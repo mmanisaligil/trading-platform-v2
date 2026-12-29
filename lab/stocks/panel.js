@@ -34,7 +34,7 @@ export class StockPanel {
         const i = at.get(new Date(raw[r] + 12 * 36e5).toISOString().slice(0, 10));
         if (i !== undefined) FIELDS.forEach((k, j) => { n[k][i] = raw[r + 1 + j]; });
       }
-      if (!fs.existsSync(`data/equity/dollars/${f}`)) continue;             // never averaged $15 million a day
+      if (!fs.existsSync(`data/equity/dollars/${f}`)) continue;             // never averaged $5 million a day
       const db = fs.readFileSync(`data/equity/dollars/${f}`), dollars = new Float64Array(db.buffer.slice(db.byteOffset, db.byteOffset + db.byteLength)), day = new Float64Array(D).fill(NaN);
       for (let r = 0; r < dollars.length; r += 2) { const i = at.get(new Date(dollars[r] + 12 * 36e5).toISOString().slice(0, 10)); if (i !== undefined) day[i] = dollars[r + 1]; }
       n.dv = new Float64Array(D).fill(NaN);                // average dollar volume of the last 60 sessions, all of them present

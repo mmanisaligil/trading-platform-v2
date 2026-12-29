@@ -66,7 +66,7 @@ export class Mornings {
   /** First price after 10:05. */
   entry(i, sym) { return this.#value(i, sym, ENTRY, OPEN); }
   /** From the first price after 10:05 to the closing price. */
-  dayReturn(i, sym) { return this.panel.byName.get(sym).close[i] / this.entry(i, sym) - 1; }
+  dayReturn(i, sym) { const c = this.panel.byName.get(sym).close[i]; return (c > 0 ? c : this.#value(i, sym, ENTRY, CLOSE)) / this.entry(i, sym) - 1; }
   /** Shares traded from 09:30 to 10:00. */
   firstVolume(i, sym) { let s = 0; for (let j = FIRST; j <= LAST; j++) s += this.#value(i, sym, j, VOLUME) || 0; return s; }
 }

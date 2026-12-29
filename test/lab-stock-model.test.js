@@ -58,6 +58,11 @@ test('weekly: open to open, the last price for a stock that dies, nothing withou
   for (let i = 5; i < 12; i++) { b.o[i] = NaN; b.c[i] = NaN; }
   assert.ok(Math.abs(held(p, 2, 'B') - (54.5 / 52 - 1)) < 1e-12);
   assert.equal(held(p, 6, 'B'), null);
+  b.c[4] = 20;                                            // it had been 50 at the start: a bankruptcy
+  assert.equal(held(p, 2, 'B', true), -1);
+  assert.ok(held(p, 2, 'B') > -1);
+  b.o[9] = 10;                                            // only a halt: it opens again later
+  assert.ok(Math.abs(held(p, 2, 'B', true) - (10 / 52 - 1)) < 1e-12);
 });
 
 test('model: ranks put ties together and missing values in the middle', () => {

@@ -2,7 +2,8 @@
 // LAB · US STOCK HISTORY          node lab/stocks/fetch-daily.js
 //
 //   data/equity/ext/<T>.bin      SPY and QQQ, 5-minute bars with extended hours
-//   data/equity/daily/<T>.bin    daily bars of every US stock Alpaca knows, delisted ones included
+//   data/equity/daily/<T>.bin    daily bars of every US stock Alpaca lists, and of every other ticker that
+//                                find-tickers.js found (companies that were bought or went bankrupt)
 //   data/equity/dollars/<T>.bin  Float64 [t, close × volume], split-adjusted only, which is the true dollar volume
 //   data/equity/all-assets.json  their names and status
 //
@@ -35,6 +36,8 @@ if (!fs.existsSync('data/equity/all-assets.json')) {
 const assets = JSON.parse(fs.readFileSync('data/equity/all-assets.json', 'utf8'));
 // Plain tickers on the listed exchanges: no over-the-counter names, units, warrants or preferred shares. A and B classes stay.
 const symbols = [...new Set(assets.filter(a => a.exchange !== 'OTC' && /^[A-Z]{1,5}(\.[AB])?$/.test(a.symbol)).map(a => a.symbol))].sort();
+const more = fs.existsSync('data/equity/tickers.json') ? JSON.parse(fs.readFileSync('data/equity/tickers.json', 'utf8')) : [];
+for (const t of more) if (t.dollars > 3e6 && !symbols.includes(t.sym)) symbols.push(t.sym);
 const SIZE = 150;
 async function fetchAll(symbols, dir, adjustment, shape) {
  const todo = symbols.filter(s => !fs.existsSync(`${dir}/${s}.bin`));
@@ -55,11 +58,11 @@ async function fetchAll(symbols, dir, adjustment, shape) {
 }
 await fetchAll(symbols, 'data/equity/daily', 'all', b => [Date.parse(b.t), b.o, b.h, b.l, b.c, b.v]);
 // Dividend-adjusted prices would put later dividends into earlier rankings, so dollar volume comes from its own request,
-// for every stock that ever averaged more than $15 million a day over a quarter.
+// for every stock that ever averaged more than $5 million a day over a quarter (the thousandth stock trades several times that).
 const busy = symbols.filter(s => {
   const b = fs.readFileSync(`data/equity/daily/${s}.bin`), a = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), n = a.length / 6;
   let sum = 0;
-  for (let i = 0; i < n; i++) { sum += a[i * 6 + 4] * a[i * 6 + 5]; if (i >= 60) sum -= a[(i - 60) * 6 + 4] * a[(i - 60) * 6 + 5]; if (i >= 59 && sum / 60 > 1.5e7) return true; }
+  for (let i = 0; i < n; i++) { sum += a[i * 6 + 4] * a[i * 6 + 5]; if (i >= 60) sum -= a[(i - 60) * 6 + 4] * a[(i - 60) * 6 + 5]; if (i >= 59 && sum / 60 > 5e6) return true; }
   return false;
 });
 await fetchAll(busy, 'data/equity/dollars', 'split', b => [Date.parse(b.t), b.c * b.v]);
