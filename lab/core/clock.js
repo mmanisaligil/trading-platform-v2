@@ -1,0 +1,88 @@
+// ══════════════════════════════════════════════════════════════════
+// LAB · CLOCK   (pure)
+//
+// Every value is stored with the moment it became known. A theory gets a view
+// at a moment and can only read what was known by then. There is no method that
+// returns a later value, so a look-ahead fault needs a wrong `known` time, and
+// that is checked in one place: the loaders.
+//
+// A price bar is known when it closes. A release date is known when it was
+// announced, which is earlier than the release itself (`at` holds that).
+// ══════════════════════════════════════════════════════════════════
+
+export class World {
+  #series = new Map();
+
+  /** sealedFrom: rows known at or after this moment are dropped on entry. Required. */
+  constructor({ sealedFrom }) {
+    if (!Number.isFinite(sealedFrom)) throw new Error('a World needs sealedFrom (ms)');
+    this.sealedFrom = sealedFrom;
+  }
+
+  /** add(name, rows): rows [{ known, … }] in any order. Equal `known` keeps the given order. */
+  add(name, rows) {
+    if (this.#series.has(name)) throw new Error(`series "${name}" already exists`);
+    for (const r of rows) if (!Number.isFinite(r.known)) throw new Error(`"${name}" has a row without a known time`);
+    const kept = rows.filter(r => r.known < this.sealedFrom).sort((a, b) => a.known - b.known);
+    this.#series.set(name, { rows: kept.map(Object.freeze), known: Float64Array.from(kept, r => r.known) });
+    return this;
+  }
+
+  get names() { return [...this.#series.keys()]; }
+
+  /** The world as it stood at `now`. */
+  at(now) {
+    if (!(now < this.sealedFrom)) throw new Error('asked for a moment inside the sealed period');
+    const get = (name) => {
+      const s = this.#series.get(name);
+      if (!s) throw new Error(`no series "${name}"`);
+      return s;
+    };
+    const upto = (s) => {                                  // how many rows were known by `now`
+      let lo = 0, hi = s.known.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (s.known[mid] <= now) lo = mid + 1; else hi = mid; }
+      return lo;
+    };
+    return Object.freeze({
+      now,
+      has: (name) => this.#series.has(name),
+      count: (name) => upto(get(name)),
+      last: (name) => { const s = get(name); return s.rows[upto(s) - 1] ?? null; },
+      /** The last n known rows, oldest first. Fewer when fewer were known. */
+      tail: (name, n) => { const s = get(name), end = upto(s); return s.rows.slice(Math.max(0, end - n), end); },
+      /** Rows known in (now − ms, now]. */
+      since: (name, ms) => {
+        const s = get(name), end = upto(s);
+        let i = end;
+        while (i > 0 && s.known[i - 1] > now - ms) i--;
+        return s.rows.slice(i, end);
+      },
+    });
+  }
+
+  /** A copy in which every row known after `cut` is passed through `change`. For the change-the-future check. */
+  withFutureChanged(cut, change) {
+    const w = new World({ sealedFrom: this.sealedFrom });
+    for (const [name, s] of this.#series) w.add(name, s.rows.map(r => (r.known > cut ? { ...change(r, name), known: r.known } : r)));
+    return w;
+  }
+}
+
+/** Multiply every number in a row (except its times) by a random factor: a different future. */
+export const scramble = (rand) => (row) => Object.fromEntries(Object.entries(row).map(([k, v]) =>
+  [k, typeof v === 'number' && k !== 'known' && k !== 'at' && k !== 't' ? v * (0.5 + rand()) : v]));
+
+/**
+ * futureLeaks({ world, decide, times, cuts, rand }) → the decisions that changed although only later data did.
+ * decide(view) returns anything JSON can hold. An empty list is a pass.
+ */
+export function futureLeaks({ world, decide, times, cuts, rand }) {
+  const base = times.map(t => JSON.stringify(decide(world.at(t)) ?? null)), leaks = [];
+  for (const cut of cuts) {
+    const other = world.withFutureChanged(cut, scramble(rand));
+    times.forEach((t, i) => {
+      if (t <= cut && JSON.stringify(decide(other.at(t)) ?? null) !== base[i]) leaks.push({ cut, t });
+    });
+  }
+  return leaks;
+}

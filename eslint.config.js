@@ -22,7 +22,12 @@ export default defineConfig([
   // src/core, src/scenarios and src/config get no environment on purpose: the
   // engine is pure compute, so a browser or Node global there is a finding.
   { files: ['src/ui/**', 'src/adapters/**', 'src/live/**'], languageOptions: { globals: globals.browser } },
-  { files: ['tools/**', 'test/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tools/**', 'test/**', 'lab/**', '*.config.js'], languageOptions: { globals: globals.node } },
+
+  // The two lab engines stay apart (docs/REBUILD-PLAN.md, section 3): they share lab/core and lab/macro only.
+  { files: ['lab/stocks/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/crypto/*', '**/src/core/*', '**/src/scenarios/*'] }] } },
+  { files: ['lab/crypto/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/stocks/*', '**/src/core/*', '**/src/scenarios/*'] }] } },
+  { files: ['lab/core/**', 'lab/macro/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/lab/stocks/*', '**/lab/crypto/*', '../stocks/*', '../crypto/*'] }] } },
 
   // sNGeometry(ctx, cfg) is one signature for every scenario; not all read cfg.
   { files: ['src/scenarios/*-geometry.js'], rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^cfg$' }] } },
