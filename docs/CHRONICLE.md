@@ -116,3 +116,17 @@ Built on 2026-12-28 from the archived handoffs
   ([audit](HYGIENE-AUDIT-2026-12-28.md)). Five parallel sessions started on the fixes.
 - The work done since 2026-09-14 was committed on `feat/stock-trading`, `9dd2bb5` to `de4ac3d`.
 - The paper book ran through the 12:00 UTC bar with no drift: day 115 of 180. A daily Windows task was set up for it.
+- Four of the five audit branches were merged. The leak is closed: Vite 8.4.6 answers 403 where 5.4.21 returned `.env`.
+- The new tests showed that the Order Ticket could price one ticker with another's price, prefill an entry from when the
+  screen was opened, and accept a stop or target of zero. Fixed the same day.
+- Stock P2 was pre-registered at 2026-12-28T20:14:22Z, before any strategy had been run on real data
+  ([STOCKS-P2-SPEC](STOCKS-P2-SPEC.md), SHA-256 `f55b3e27c7e4efca…`, full hash in `docs/STOCKS-P2-SPEC.sha256`).
+- **Stock P2 ran the same evening. None of the three passed.** E1 −0.073R and E2 −0.124R a trade, about what random
+  entries lose. E3 −0.024R: better than random (p 0.004), but its edge is smaller than the costs. The holdout stayed
+  closed ([STOCKS-P2-FINDINGS](STOCKS-P2-FINDINGS.md)).
+- Rebuilding E1 and E3 in Python from the spec exposed a rounding bug: days with exactly 90% of their bars were refused.
+  Fixed and rerun; six more E1 trades, no verdict changed.
+- Three stricter tests on the crypto family left S2 unconfirmed. S6's earlier p of 0.027 rose to between 0.06 and 0.10
+  once trades that move together were counted as one ([STAT-HARDENING-FINDINGS](STAT-HARDENING-FINDINGS.md)).
+- S1's limit orders filled at 53% on paper, the same as in its backtest.
+- Stock Watchdog was built.

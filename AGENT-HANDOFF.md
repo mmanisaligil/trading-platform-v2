@@ -17,10 +17,13 @@ Archived logs:
 - **`feat/stock-trading`** was branched from `feat/paper-book-and-panel` (`a35925b`) on
   2026-10-11. The stock track, the rename, the audit and the paper runs are **committed**
   there in six commits, `9dd2bb5` to `de4ac3d`.
-- **Five parallel sessions** are fixing the hygiene audit, each on its own branch cut from
-  `feat/stock-trading`. None is merged yet. `docs/ROADMAP.md` lists which branch has what.
-- `master` is 17 commits behind `de4ac3d`. Fast-forward when the user says so. There's no
-  remote. Commits are user-triggered.
+- **Four of the five audit branches are merged** there with `--no-ff` (HEAD `df0fc02`):
+  toolchain, cleanup, records, tests. `claude/frontend-rework-648864` is **finished and not merged**
+  (last commit `b204793`). The user approved its TradeRecon; the other reworked screens follow
+  that pattern and the user hasn't seen them. How to merge: `docs/ROADMAP.md`, section 1.
+- **The newest log entry is committed** (2026-12-29, at the user's request).
+- `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
+  user-triggered.
 - **A changed `paper/` folder in the main checkout is normal:** the daily paper run
   updates it and doesn't commit.
 
@@ -77,7 +80,8 @@ Archived logs:
     and legs, and session-aware banners.
   - **Order Ticket** (`#/ticket/<PERP>`): R-fill, dollars per path, Binance steps, and a
     copy button.
-  - Stock Watchdog and the Stock Paper Book are placeholders.
+  - **Stock Watchdog** (`#/stockwatch/<PERP>`, 2026-12-28): candles, levels and the three setups.
+    All three carry a "failed its test" verdict. The Stock Paper Book is a placeholder.
   - Alpaca goes through **`tools/vite-alpaca-proxy.js`**, which is GET-only and
     allowlisted. Orders, positions and account are refused, and a test pins this.
 - **P1 diagnostics** (`npm run equity:diag`, findings in `docs/EQUITY-DIAGNOSTICS.md`).
@@ -91,7 +95,7 @@ Archived logs:
   - **Funding:** the median is 0, but 3.1% of settlements are at least 0.10%, up to the
     2% cap on BNC, MSTR, COIN and CRCL. 16:00 UTC is inside regular hours, so the
     Order Ticket now shows the next settlement and its cost.
-- **Checks (as of the 2026-12-28 move):**
+- **Checks at the 2026-12-28 move** (current numbers are in the newest log entry):
   - `npm test` passes 176/176 (14 new in `test/stocks.test.js`).
   - `golden:verify` is identical at 245/245.
   - `vite build` is clean.
@@ -102,12 +106,46 @@ Archived logs:
 
 ## Next actions and open questions
 
-In **`docs/ROADMAP.md`**, the only place they are kept. Now: merge the five audit branches.
-Next: stock P2, which starts with a pre-registration spec.
+In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: look at the reworked screens, merge the frontend branch, choose the next stock idea.
 
 ---
 
 ## Log
+
+### 2026-12-28 (night) — stock P2 run, Stock Watchdog, remaining bugs
+The user asked for the roadmap to be worked through overnight. Committed the next day.
+- **Stock P2: registered, run, and none of E1, E2, E3 passes** (`docs/STOCKS-P2-SPEC.md`, `docs/STOCKS-P2-FINDINGS.md`).
+  The spec is hash-locked; the holdout from 2025 on was not opened. E1 and E3 were rebuilt in Python and agree.
+- **New code:** `src/stocks/{strategies,days,verdicts}.js`, `tools/equity-{history,spread,p2}.js`,
+  `tools/harness/equity.js`, `tools/lib/{equity-rth,significance}.js`, `tools/stat-strict.js`.
+- **Checks:** `npm test` 302 pass, `golden:verify` 245/245, build clean, `npm audit` 0, paper-book sources unchanged.
+  Stock Watchdog was checked in the browser with the market open and closed, at three widths and 200% zoom. Not checked:
+  before the open.
+- **Stock Watchdog** is built. It reads the free IEX feed, which skips bars on thin tickers; below 90% coverage it says
+  that it can't judge.
+- **The four remaining bugs** from the roadmap are fixed, and unused variables are down from 11 to two (both in files the
+  frontend branch rewrites).
+- **Stricter crypto statistics** ran on the published family. S2 stays unconfirmed.
+- **S1's fill rate** on paper equals its backtest (53%).
+- **The frontend branch is finished** (20 commits). Merge steps are in the roadmap.
+
+### 2026-12-28 (evening) — four branches merged, Order Ticket fixed
+- **Merged at the user's request:** toolchain, engine and tools cleanup, project records,
+  tests. No conflicts, paper-book fingerprint unchanged (`5332affbd42d`).
+- **The `.env` leak is closed.** On the merged code `/.env`, `/.env::$DATA` (also with
+  `?raw` and through `/@fs/`) and `/.git/*` all answer 403. `npm audit` finds nothing.
+- **Fixed four Order Ticket bugs** (`src/stocks/sizing.js`, `src/ui/screens/order-ticket.js`):
+  - A level of zero, below zero or missing is refused.
+  - Prices and quantities stay on steps such as 0.25. No contract uses one today.
+  - A late price answer for the previous ticker is dropped.
+  - Prices are fetched again on every ticker change. Until they arrive the old ticket is
+    cleared. A lost connection retries every 5 seconds; a refusal by Binance (429/418) doesn't.
+    Each ticker change now costs about 55 of Binance's request weight (it was 0).
+- **Checks:** `npm test` 267 pass, 0 fail, 4 `todo` (known bugs, see the roadmap);
+  `golden:verify` 245/245; build clean. The ticket was checked in the browser: ticker
+  switch, fast double switch, zero levels on both sides, lost connection.
+- **Lint reports 11 unused variables** in files this work didn't touch. They were there
+  before the merge (17 on the toolchain branch; the cleanup removed six).
 
 ### 2026-12-28 (later) — committed, book run and scheduled, audit fixes started
 - **Committed** the stock track, the rename and the audit on `feat/stock-trading` (six

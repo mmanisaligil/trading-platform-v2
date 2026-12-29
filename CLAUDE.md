@@ -17,7 +17,7 @@ Project instructions for Claude Code working in this repo. Read this first, then
 
 **Trading Platform** is a scenario-based trading panel on the Strategy Selector engine:
 signals evaluated over a shared pure-compute engine, one `analyze()` market-state object
-`d` per bar. Node ESM (`>=18`), Vite for the panel UI.
+`d` per bar. Node ESM (22.13+ or 24+, see `engines` in `package.json`), Vite for the panel UI.
 
 It has two tracks (two hubs on the landing page):
 - **Crypto**: Binance USDT-M majors. Research finished; forward paper test running. Most
@@ -51,7 +51,9 @@ src/adapters/    binance.js — browser, read-only fapi, closed bars only, no or
                  alpaca.js — browser, through the local read-only proxy only
 src/markets/     us-session.js — US session model from Alpaca's calendar (DST, early closes)
 src/stocks/      instruments.js (TradFi perp ↔ US ticker), sizing.js (the $10 × 3x account,
-                 50/50 legs, order ticket), universe.js (research universe us-eq-v1, FROZEN)
+                 50/50 legs, order ticket), universe.js (research universe us-eq-v1, FROZEN),
+                 strategies.js + days.js (E1–E3, one path for backtest and panel), verdicts.js
+                 (their results, set by hand from docs/STOCKS-P2-FINDINGS.md)
 src/ui/          the panel: main.js (hash router), app-state.js, screens/, charts/, styles/
 index.html       Vite entry → npm run dev → http://127.0.0.1:5190
 src/legacy/      scoring.js                   — reference, not the live path
@@ -62,11 +64,15 @@ tools/           run-sN.js (per-scenario backtests), fetch-klines.js, fetch-fund
                  rolling-carry.js (S9 carry by calendar window), measure-divergence.js,
                  golden-coverage.js (which branches the legacy baseline.json reaches)
 tools/harness/   replay.js, simulator.js, htf-align.js, run-veto-scenario.js,
-                 regime-layer.js, carry.js, xsection.js, positioning.js
+                 regime-layer.js, carry.js, xsection.js, positioning.js,
+                 equity.js (intraday stock trades, random entries, 5-slot account)
 tools/paper/     book.js (frozen paper book + fingerprint), engine.js (forward
                  recompute), ledger.js (merge, drift, decision rule)
 tools/lib/       binance.js (kline cache), funding.js (funding cache + holding cost),
-                 alpaca.js (SIP bars + calendar + assets cache), env.js (.env loader)
+                 alpaca.js (SIP bars + calendar + assets cache), env.js (.env loader),
+                 args.js (command-line options), stats.js (shared statistics),
+                 significance.js (deflated Sharpe, clustered resampling, selection test),
+                 equity-rth.js (regular-hours 5-minute store in data/equity/rth/)
 tools/           equity-universe.js (prints universe candidates), equity-diagnostics.js (P1),
                  vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
@@ -82,6 +88,7 @@ results/         backtest output (git-ignored)
 
 ```bash
 npm test                 # node --test over test/*.test.js
+npm run lint             # ESLint (eslint.config.js)
 npm run golden:verify    # byte-compare engine output vs test/golden/ baseline
 npm run golden:capture   # regenerate baseline — deliberate act only
 npm run fetch            # rebuild the kline cache in data/
@@ -93,6 +100,10 @@ npm run build            # production build of the panel → dist/
 npm run preview          # serve that build on 127.0.0.1:5191
 npm run divergence       # live vs v0.8-harness disagreement, by factor (docs/H-01-CALIBRATION-LOOP.md)
 npm run equity:universe  # stock track: print the eligible TradFi-perp universe (candidates only)
+npm run equity:history   # stock track: SIP 5-minute regular-hours history, 60 tickers (about 40 min)
+npm run equity:spread    # stock track: sample the live bid/ask spread while the US market is open
+npm run equity:p2        # stock track P2: the registered test (-- --slippage 3); spec is hash-locked
+npm run stat:strict      # crypto family: block bootstrap, equity-curve deflated Sharpe, selection test
 npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/equity-diagnostics.json
 ```
 
@@ -141,8 +152,9 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
   - Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
 - **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
-  The stock hub has Stock Recon and the Order Ticket (manual entry; the panel only writes
-  the plan). Stock Watchdog and the Stock Paper Book are placeholders until P2.
+  The stock hub has Stock Recon, Stock Watchdog (`src/ui/stocks/`: the day's candles, levels
+  and the three setups with their verdicts) and the Order Ticket (manual entry; the panel only
+  writes the plan). The Stock Paper Book is a placeholder until a candidate passes.
 - **Keys:** Alpaca needs keys. They live in `.env` and are added by the Vite server's
   proxy (`tools/vite-alpaca-proxy.js`), which is GET-only and allowlisted (market data,
   clock, calendar, assets). Orders, positions and account are refused, and
