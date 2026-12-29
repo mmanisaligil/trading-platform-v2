@@ -3,8 +3,9 @@
 //
 // Daily bars of every listed US stock from data/equity/daily (find-tickers.js, fetch-daily.js),
 // also those that were bought or went bankrupt, so a rule meets the stocks of its own day. A company that
-// changed its ticker is listed under both; on days when two tickers carry the same
-// bar, only the first counts. The view
+// changed its ticker is listed under both, sometimes with different split and dividend
+// adjustments. Two tickers with the same dollar volume and the same shape of the last five
+// bars are one company, and only the first counts. The view
 // keeps the World's promise: session i is known at its close, and a view can only
 // read sessions that have closed.
 // ══════════════════════════════════════════════════════════════════
@@ -17,6 +18,12 @@ import { NOT_STOCKS } from './not-stocks.js';
 const DIR = 'data/equity/daily', FIELDS = ['o', 'h', 'l', 'c', 'v'];
 // Funds are recognised by name. A few will slip through; they carry little own movement.
 const FUND = /\bETF\b|\bETN\b|\bFund\b|iShares|SPDR|ProShares|Direxion|Vanguard|VanEck|WisdomTree|Invesco (QQQ|DB|S&P)|First Trust|Global X|Grayscale|ProFunds|GraniteShares|T-Rex|Bitcoin Trust|Ether(eum)? Trust|Index|2X |3X |Ultra(Pro|Short)|VIX|MicroSectors|iPath|Select Sector/i;
+
+/** The last five bars have the same shape, whatever the adjustment. */
+function sameBars(a, b, i) {
+  for (let k = i - 4; k <= i; k++) if (!(Math.abs(Math.log((a.c[k] / a.o[k]) / (b.c[k] / b.o[k]))) < 0.003 && Math.abs(Math.log((a.h[k] / a.l[k]) / (b.h[k] / b.l[k]))) < 0.003)) return false;
+  return true;
+}
 
 export class StockPanel {
   constructor(days, names) { this.sealedFrom = SEALED.stocks; this.days = days; this.names = names; this.byName = new Map(names.map(n => [n.sym, n])); }
@@ -50,13 +57,14 @@ export class StockPanel {
     }
     const keep = new Set();
     for (let i = 60; i < D; i++) {
-      const bars = new Set();
-      for (const n of all) {
-        if (!(n.dv[i] > 0)) continue;
-        const bar = `${n.v[i]} ${(n.o[i] / n.c[i]).toFixed(6)}`;
-        if (bars.has(bar)) n.dv[i] = NaN; else bars.add(bar);
+      const busy = all.filter(n => n.dv[i] > 0).sort((a, b) => b.dv[i] - a.dv[i] || (a.sym < b.sym ? -1 : 1));
+      let kept = 0;
+      for (let k = 0; k < busy.length && kept < top; k++) {
+        const n = busy[k];
+        let twin = false;
+        for (let j = k - 1; j >= 0 && busy[j].dv[i] < 1.003 * n.dv[i] && !twin; j--) twin = busy[j].dv[i] > 0 && sameBars(busy[j], n, i);
+        if (twin) n.dv[i] = NaN; else { keep.add(n); kept++; }
       }
-      for (const n of all.filter(n => n.dv[i] > 0).sort((a, b) => b.dv[i] - a.dv[i]).slice(0, top)) keep.add(n);
     }
     return new StockPanel(days, [...keep]);
   }
