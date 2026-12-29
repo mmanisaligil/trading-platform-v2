@@ -4,7 +4,8 @@
 // No dependency: KEY=VALUE lines, # comments, optional surrounding quotes.
 // Never overwrites a variable already set in the environment, so a shell
 // export wins over the file. Secrets live in .env (git-ignored); the
-// committed template is .env.example.
+// committed template is .env.example. The folder above the repo may hold a
+// second .env (the FRED key lives there); the repo's own file wins.
 // ══════════════════════════════════════════════════════════════════
 
 import fs from 'node:fs';
@@ -26,11 +27,16 @@ export function parseEnv(text) {
 }
 
 let loaded = false;
-export function loadEnv(file = path.resolve(process.cwd(), '.env')) {
+export function loadEnv() {
   if (loaded) return;
   loaded = true;
-  if (!fs.existsSync(file)) return;
-  for (const [k, v] of Object.entries(parseEnv(fs.readFileSync(file, 'utf8')))) {
-    if (process.env[k] === undefined) process.env[k] = v;
+  readEnvFiles([path.resolve('.env'), path.resolve('..', '.env')], process.env);
+}
+
+/** Fills `env` from each file in turn. A name that already has a value keeps it. */
+export function readEnvFiles(files, env) {
+  for (const file of files) {
+    if (!fs.existsSync(file)) continue;
+    for (const [k, v] of Object.entries(parseEnv(fs.readFileSync(file, 'utf8')))) env[k] ??= v;
   }
 }

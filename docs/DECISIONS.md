@@ -27,6 +27,7 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | 2026-12-28 | The hygiene audit's whole fix plan is approved. | Coordinating session's brief, recorded in H3 |
 | 2026-12-29 | No trading until a theory is proven. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md) |
 | 2026-12-29 | The rebuild plan is approved, with a first round of six theories. | [REBUILD-PLAN](REBUILD-PLAN.md) |
+| 2026-12-29 | Research continues in rounds beyond the first six theories. Every attempt is counted. The AI layer is approved. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md), section 8 |
 | 2026-12-29 | The stock track stays, on an engine separate from crypto. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md) |
 | standing | Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code" line. | [AGENTS.md](../AGENTS.md), Attribution; [audit](HYGIENE-AUDIT-2026-12-28.md), finding 5 |
 

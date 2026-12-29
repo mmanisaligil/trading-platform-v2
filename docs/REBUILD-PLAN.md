@@ -1,7 +1,7 @@
 # Rebuild plan: theory first, two engines, macro data
 
-**Status: approved by the user on 2026-12-29.** Nothing here has been built or registered yet. Before the build starts, the
-user asked for one more research round, on an AI prediction layer.
+**Status: approved by the user on 2026-12-29.** Nothing here has been built or registered yet. The AI
+layer in section 8 was approved the same night, with the instruction to keep looping through research, building and testing.
 Background: [master report](research/2026-12-29/MASTER-REPORT.md).
 
 **Set by the user on 2026-12-29:** no trading until a theory is proven; the stock track stays; stocks get their own engine,
@@ -154,6 +154,18 @@ The unfinished frontend branch waits. It doesn't help to prove a theory.
 ## 7. Needed from the user
 
 - **Approval of this plan**, including the limit of six theories.
-- **A free FRED key** for step 2. Create it at `fred.stlouisfed.org` and add it to `.env` yourself.
+- **A free FRED key** for step 2. *Done 2026-12-29:* it is in `C:\MM\trading-platform\.env`, and the platform reads it.
 - **Later, only if it matters:** Stocks 1 and 3 look at moves that last overnight. Studying them breaks no rule. Trading them
   would need a change to "flat before the close".
+
+## 8. AI layer (approved 2026-12-29)
+
+Evidence and reasons: [AI report](research/2026-12-29-ai/AI-REPORT.md). It fits into the steps above and delays none of them.
+
+| Step | Addition |
+|---|---|
+| **1. Core** | `lab/ai/`: one script that sends a prepared packet to headless Codex and saves input, output, model and time. The clock refuses an LLM forecast for any date before the model's cutoff |
+| **3. Theories** | Codex reviews each locked test before it runs. Inside Stocks 1, a small local model must beat a simple regression on the same data. This is recorded as an extra test |
+| **4. Survivors** | Codex attacks each result that passed. A volatility forecast is added for risk |
+
+An LLM never forecasts direction, picks the regime, sizes a position or approves a trade.

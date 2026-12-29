@@ -142,3 +142,8 @@ Built on 2026-12-28 from the archived handoffs
   for a weekly Ethereum momentum test (median 56 bp, limit 186).
 - The 2026-12-28 note that S1's fill rate is 53% used a denominator that includes orders the risk rule refuses. Without
   them the backtest filled 67%.
+- **AI as a predictive layer was researched the same evening** ([AI-REPORT](research/2026-12-29-ai/AI-REPORT.md)). Measured: headless
+  Codex Astra 6.3 recalled the direction of 117 of 120 random S&P 500 days and 122 of 160 single-stock days without tools,
+  so it can't be backtested on dates before its cutoff (18 May 2026). It scored Fed statements almost identically each time.
+- An extra paper run happened at 19:06 UTC, started by mistake with `npm run paper -- --help`: the script has no help option
+  and does a normal update.

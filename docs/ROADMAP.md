@@ -5,7 +5,7 @@ The one current list of planned work and open questions. Updated 2026-12-28. Liv
 An item here is a plan, not a decision.
 
 **Approved 2026-12-29:** [REBUILD-PLAN](REBUILD-PLAN.md), a new research core with separate stock and crypto engines and macro
-data. It leads the work and wins over sections 3 and 4 below. First comes a research round on an AI prediction layer.
+data. It leads the work and wins over sections 3 and 4 below. The AI layer (its section 8) was approved the same night.
 
 ## 1. Hygiene audit fixes (now)
 
