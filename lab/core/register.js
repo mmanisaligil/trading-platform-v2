@@ -8,6 +8,7 @@
 //
 //   { event: 'lock',    id, round, title, files, hash, at }
 //   { event: 'find' | 'confirm', id, hash, pass, result, at }
+//   { event: 'void',    id, text, at }        withdrawn before any result; still counted
 //   { event: 'note',    id, text, at }        e.g. a fault found later
 // ══════════════════════════════════════════════════════════════════
 
@@ -60,4 +61,14 @@ export class TestList {
   }
 
   note(id, text) { return this.#append({ event: 'note', id, text }); }
+
+  /** Withdraws a locked test that never gave a result, e.g. because of a data fault. It keeps counting. */
+  void(id, text) {
+    const rows = this.read().filter(r => r.id === id);
+    if (!rows.some(r => r.event === 'lock') || rows.some(r => r.event === 'find')) throw new Error(`${id} can't be withdrawn`);
+    return this.#append({ event: 'void', id, text });
+  }
+
+  /** Locked tests that still owe their first period. */
+  get waiting() { const rows = this.read(), done = new Set(rows.filter(r => r.event === 'find' || r.event === 'void').map(r => r.id)); return rows.filter(r => r.event === 'lock' && !done.has(r.id)).map(r => r.id); }
 }

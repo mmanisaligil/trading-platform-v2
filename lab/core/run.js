@@ -87,8 +87,7 @@ export function runFind(theory, list) {
 export function runConfirm(theory, list) {
   const first = list.check(theory.id) && list.read().find(r => r.id === theory.id && r.event === 'find');
   if (!first?.pass) throw new Error(`${theory.id} did not pass the first period`);
-  const waiting = list.read().filter(r => r.event === 'lock' && !list.read().some(x => x.id === r.id && x.event === 'find'));
-  if (waiting.length) throw new Error(`run the first period of ${waiting.map(w => w.id).join(', ')} before any second period`);
+  if (list.waiting.length) throw new Error(`run the first period of ${list.waiting.join(', ')} before any second period`);
   const { bets, period } = prepare(theory), { flip } = first.result;
   const find = turned(bets(period.find), flip), confirm = turned(bets(period.confirm), flip);
   const v = verdict({ find, confirm }, { tests: list.tests, confirms: list.confirms, block: theory.block, sided: theory.sided });

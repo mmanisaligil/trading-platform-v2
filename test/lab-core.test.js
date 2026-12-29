@@ -151,6 +151,7 @@ test('test list: locks, refuses changed rules, and guards the second period', ()
   list.record('T2', 'find', { pass: true, result: {} });
   assert.deepEqual([list.tests, list.confirms], [2, 1]);
   fs.writeFileSync(path.join(dir, 'rule.md'), 'v2');
+  assert.throws(() => list.void('T1', 'has a result'), /can't be withdrawn/);
   assert.throws(() => list.record('T2', 'confirm', { pass: true }), /changed after the lock/);
   fs.rmSync(dir, { recursive: true });
 });

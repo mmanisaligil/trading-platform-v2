@@ -23,6 +23,8 @@
 //      Cost      3 bp a round trip
 //      Must beat four average days of the five years before.
 //
+// T17 and T18 were locked first with a gap in the futures (November and December 2012) that
+// stopped the run before any result was seen; b marks the repaired locks.
 // Cboe's files have no settlements from January to May 2013; the last trade of the day stands in.
 // First period up to 2015 (T17 from 2006, T18 from 1980), second 2016 to 2024. Prices leave
 // out dividends, which T18's comparison leaves out as well. The judge resamples 63 sessions
@@ -97,6 +99,6 @@ function loadTurn() {
 
 const common = { round: 5, market: 'stocksLong', periods: PERIODS.stocksLong, files: rulesOf(['lab/stocks/index.js']) };
 export const theories = [
-  { ...common, id: 'T17', title: 'Short VIX futures while the nearest is cheaper than the next, must beat the same market exposure', block: 63, load: loadInsurance },
-  { ...common, id: 'T18', title: 'S&P 500 around the turn of the month, must beat average days', block: 12, load: loadTurn },
+  { ...common, id: 'T17b', title: 'Short VIX futures while the nearest is cheaper than the next, must beat the same market exposure', block: 63, load: loadInsurance },
+  { ...common, id: 'T18b', title: 'S&P 500 around the turn of the month, must beat average days', block: 12, load: loadTurn },
 ];

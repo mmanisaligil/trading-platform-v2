@@ -33,14 +33,16 @@ fs.writeFileSync(`${DIR}/spx.json`, JSON.stringify(spx));
 const out = [], missing = [];
 const months = Array.from({ length: 21 * 12 + 9 }, (_, k) => [2004 + Math.floor(k / 12), (k % 12) + 1]);
 async function one([y, m]) {
-  let csv = null;
+  let csv = null, old = null;
   if (y >= 2013) for (const shift of [0, -1, -2]) csv ??= await text(`https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VX/VX_${new Date(settlement(y, m) + shift * 864e5).toISOString().slice(0, 10)}.csv`);
-  if (y <= 2014) csv ??= await text(`https://cdn.cboe.com/resources/futures/archive/volume-and-price/CFE_${CODES[m - 1]}${String(y).slice(2)}_VX.csv`);
-  if (!csv) { missing.push(`${y}-${m}`); return; }
-  const days = csv.split(/\r?\n/).filter(l => /^\d/.test(l)).map(l => l.split(',')).map(f => { const d = iso(f[0]); return [d, Number(f[6]) / (d <= '2007-03-23' ? 10 : 1), Number(f[5]) / (d <= '2007-03-23' ? 10 : 1)]; });
+  if (y <= 2014) old = await text(`https://cdn.cboe.com/resources/futures/archive/volume-and-price/CFE_${CODES[m - 1]}${String(y).slice(2)}_VX.csv`);
+  if (!csv && !old) { missing.push(`${y}-${m}`); return; }
+  // the newer files of contracts that ended in 2013 begin in January 2013; the archive has the weeks before
+  const lines = (s) => (s ?? '').split(/\r?\n/), first = iso(lines(csv).find(l => /^\d/.test(l))?.split(',')[0] ?? '9999'), joined = [...lines(old).filter(l => /^\d/.test(l) && iso(l.split(',')[0]) < first), ...lines(csv)];
+  const days = joined.filter(l => /^\d/.test(l)).map(l => l.split(',')).map(f => { const d = iso(f[0]); return [d, Number(f[6]) / (d <= '2007-03-23' ? 10 : 1), Number(f[5]) / (d <= '2007-03-23' ? 10 : 1)]; });
   // Cboe left the settlement empty for months at a time in 2013; the last trade stands in for it
   const clean = days.map(([d, s, c]) => [d, s > 0 ? s : c]).filter(r => r[1] > 0 && r[0] <= LAST);
-  if (clean.length) out.push({ expiry: iso(csv.trim().split(/\r?\n/).at(-1).split(',')[0]), days: clean });
+  if (clean.length) out.push({ expiry: iso((csv ?? old).trim().split(/\r?\n/).at(-1).split(',')[0]), days: clean });
 }
 for (let i = 0; i < months.length; i += 8) await Promise.all(months.slice(i, i + 8).map(one));
 out.sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
