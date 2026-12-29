@@ -58,12 +58,12 @@ export function factsAt(view, peers) {
   return { syms: rows.map(x => x.name.sym), beta: rows.map(x => x.beta), x: INPUTS.map((_, j) => ranks(raw.map(q => q[j]))) };
 }
 
-/** Open to open over the five sessions from i, as the header says; null when it never opened. */
-export function held(panel, i, sym, long = false) {
-  const n = panel.byName.get(sym), from = n.o[i], last = Math.min(i + STEP + 20, n.o.length - 1);
+/** Open to open over `step` sessions from i, as the header says; null when it never opened. */
+export function held(panel, i, sym, long = false, step = STEP) {
+  const n = panel.byName.get(sym), from = n.o[i], last = Math.min(i + step + 20, n.o.length - 1);
   if (!(from > 0)) return null;
-  for (let k = i + STEP; k <= last; k++) if (n.o[k] > 0) return n.o[k] / from - 1;
-  for (let k = i + STEP - 1; k >= i; k--) if (n.c[k] > 0) return long && n.c[k] < 0.5 * n.c[Math.max(0, k - 60)] ? -1 : n.c[k] / from - 1;
+  for (let k = i + step; k <= last; k++) if (n.o[k] > 0) return n.o[k] / from - 1;
+  for (let k = i + step - 1; k >= i; k--) if (n.c[k] > 0) return long && n.c[k] < 0.5 * n.c[Math.max(0, k - 60)] ? -1 : n.c[k] / from - 1;
   return null;
 }
 

@@ -4,6 +4,7 @@ import { Mornings, BARS, OPEN, CLOSE, ENTRY } from '../lab/stocks/mornings.js';
 import { StockPanel } from '../lab/stocks/panel.js';
 import { balanced, example, fitBoth, peerMean, peersOf, ranks } from '../lab/stocks/model.js';
 import { held } from '../lab/stocks/weekly.js';
+import { sessionOf, worth } from '../lab/stocks/drift.js';
 import { scramble } from '../lab/core/clock.js';
 import { seeded } from '../tools/lib/significance.js';
 
@@ -63,6 +64,18 @@ test('weekly: open to open, the last price for a stock that dies, nothing withou
   assert.ok(held(p, 2, 'B') > -1);
   b.o[9] = 10;                                            // only a halt: it opens again later
   assert.ok(Math.abs(held(p, 2, 'B', true) - (10 / 52 - 1)) < 1e-12);
+});
+
+test('drift: the sessions of a hold add up to the whole hold, and SPY is taken off', () => {
+  const longDays = Array.from({ length: 40 }, (_, i) => ({ date: String(i), open: OPENING + i * DAY, close: OPENING + i * DAY + 1 }));
+  const n = { sym: 'A', o: Float64Array.from({ length: 40 }, (_, i) => 100 + i), c: Float64Array.from({ length: 40 }, (_, i) => 100.5 + i) }, p = new StockPanel(longDays, [n]);
+  n.o[10] = NaN;                                          // one missing opening on the way
+  const spy = Array.from({ length: 40 }, (_, i) => 200 + i), parts = [{ from: 5, bets: [{ sym: 'A', side: 1, busy: true }] }];
+  assert.equal(worth(p, 'A', 5, 10, true), 109 / 105);     // the opening of session 9
+  let total = 0, paid = 0;
+  for (let i = 5; i < 25; i++) { const s = sessionOf(p, spy, i, parts); total += s.ret; paid += s.cost; }
+  assert.ok(Math.abs(total * 20 - (125 / 105 - 1 - 20 / 205)) < 1e-12);
+  assert.ok(Math.abs(paid * 20 - 0.0012) < 1e-12);
 });
 
 test('model: ranks put ties together and missing values in the middle', () => {

@@ -14,12 +14,13 @@ import { PERIODS } from './core/sealed.js';
 import { theories as shock } from './stocks/shock.js';
 import { theories as morning } from './stocks/morning.js';
 import { theories as weekly } from './stocks/weekly.js';
+import { theories as drift } from './stocks/drift.js';
 import { theories as stockMacro } from './stocks/macro.js';
 import { theories as cryptoMacro } from './crypto/macro.js';
 import { theories as carry } from './crypto/carry.js';
 import { theories as cross } from './crypto/cross.js';
 
-const all = [...shock, ...morning, ...weekly, ...stockMacro, ...cryptoMacro, ...cross, ...carry];
+const all = [...shock, ...morning, ...weekly, ...drift, ...stockMacro, ...cryptoMacro, ...cross, ...carry];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 
