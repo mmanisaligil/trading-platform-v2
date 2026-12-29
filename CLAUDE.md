@@ -75,6 +75,9 @@ tools/lib/       binance.js (kline cache), funding.js (funding cache + holding c
                  equity-rth.js (regular-hours 5-minute store in data/equity/rth/)
 tools/           equity-universe.js (prints universe candidates), equity-diagnostics.js (P1),
                  vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
+lab/             the new research core (docs/REBUILD-PLAN.md): core/ (clock, account, judge, test list, learners),
+                 macro/, stocks/ and crypto/ (separate engines), cli.js, tests.jsonl (every locked test, append-only);
+                 results in docs/LAB-FINDINGS.md
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
 test/            *.test.js + golden/ (byte-compared baseline)
 docs/            DECISIONS.md (binding), CHRONICLE.md (history, never binding), ROADMAP.md

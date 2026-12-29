@@ -24,6 +24,10 @@ Archived logs:
 - **Start with `docs/REBUILD-PLAN.md`**, approved 2026-12-29: a new core in `lab/` with separate stock and crypto engines.
   Its background is `docs/research/2026-12-29/MASTER-REPORT.md`, which found faults in the S1 and S9 backtests and in the
   stock account replay; none is fixed.
+- **`feat/lab`** (branched from `feat/stock-trading`) holds that core. How to use it: `node lab/cli.js count|lock|find|confirm|list`.
+  Results: `docs/LAB-FINDINGS.md`. Rules that bite: don't edit `lab/core`, `lab/macro`, `tools/lib/significance.js` or a
+  theory's own files between its lock and its confirm; run stock and crypto panels with `--max-old-space-size=5000`, two at
+  most; loaders stop at the sealed dates, never work around that.
 - `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
   user-triggered.
 - **A changed `paper/` folder in the main checkout is normal:** the daily paper run

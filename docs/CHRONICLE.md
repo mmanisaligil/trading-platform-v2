@@ -147,3 +147,14 @@ Built on 2026-12-28 from the archived handoffs
   so it can't be backtested on dates before its cutoff (18 May 2026). It scored Fed statements almost identically each time.
 - An extra paper run happened at 19:06 UTC, started by mistake with `npm run paper -- --help`: the script has no help option
   and does a normal update.
+
+## 2026-12-29, night: the new research core and its first rounds
+
+- `lab/` was built on `feat/lab` while the user slept: locked tests, a check that no decision uses later data, real costs,
+  two periods, and a mark that rises with every attempt. Codex Astra 6.3 and Grok 4.7 did the research, and Codex reviewed the
+  code before most locks. All results are in [LAB-FINDINGS](LAB-FINDINGS.md).
+- Nothing passed both periods. Three passed the first and failed the second: coins ranked by premium (T7), the same payment
+  hedged (T15) and the turn of the month in the S&P 500 (T18b). Observed pattern: the effects were there and then shrank.
+- Our "all stocks" list missed companies that had been bought or gone bankrupt, 216 of the 1,000 busiest in January 2017.
+  A review by another model found it, our own tests didn't. The first stock tests were run again and still fail.
+- The SEC refuses automated requests without a contact address, so earnings dates and insider purchases are untested.
