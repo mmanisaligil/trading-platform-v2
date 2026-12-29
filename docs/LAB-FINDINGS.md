@@ -94,6 +94,12 @@ period), about a third of its old size and close to the cost of trading it. The 
 
 Grok and Codex each put the chance of a tradable model between one hour and three days at 1 to 2%, before we ran it.
 
+## Round 7
+
+| Test | Period | Net | Error | Verdict |
+|---|---|---|---|---|
+| T21 Coins listed 14 to 365 days ago short, older coins long, weekly | 2021–23 | −7.1 bp a week | 24 | fail |
+
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
 The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
