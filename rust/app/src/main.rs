@@ -73,6 +73,16 @@ fn is_the_panel(url: &Url) -> bool {
     url.as_str().split('#').next() == Some("http://tauri.localhost/")
 }
 
+/// The two hosts the page itself may use, until phase 4. The content policy in `tauri.conf.json` names them too.
+///
+/// The policy isn't enough on its own: when the window refuses to leave, WebView2 has already sent the first
+/// request. With this list it can't find any other host. The first argument is Tauri's default, which would
+/// otherwise be lost.
+const BROWSER_ARGUMENTS: &str = concat!(
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection ",
+    "--host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE fapi.binance.com, EXCLUDE fstream.binance.com\"",
+);
+
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Trading Platform")
@@ -82,6 +92,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
         .background_color(Color(2, 5, 8, 255)) // --bg0, so the window doesn't flash white
         .theme(Some(tauri::Theme::Dark))
         .zoom_hotkeys_enabled(true)
+        .additional_browser_args(BROWSER_ARGUMENTS)
         .on_navigation(is_the_panel)
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)

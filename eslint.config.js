@@ -22,7 +22,7 @@ export default defineConfig([
   // src/core, src/scenarios and src/config get no environment on purpose: the
   // engine is pure compute, so a browser or Node global there is a finding.
   { files: ['src/ui/**', 'src/adapters/**', 'src/live/**'], languageOptions: { globals: globals.browser } },
-  { files: ['tools/**', 'test/**', 'lab/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tools/**', 'test/**', 'lab/**', 'rust/app/check/**', '*.config.js'], languageOptions: { globals: globals.node } },
 
   // The two lab engines stay apart (docs/REBUILD-PLAN.md, section 3): they share lab/core and lab/macro only.
   { files: ['lab/stocks/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/crypto/*', '**/src/core/*', '**/src/scenarios/*'] }] } },

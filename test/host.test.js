@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import * as host from '../src/adapters/host.js';
+import { FAPI, FSTREAM } from '../src/adapters/binance.js';
 import { fetchCalendar, fetchSnapshots, fetchIntradayBars } from '../src/adapters/alpaca.js';
 import { appState, refreshLedger, refreshMarket } from '../src/ui/app-state.js';
 
@@ -74,6 +75,11 @@ test('the window may use exactly these four commands, and only host.js talks to 
   assert.deepEqual(permissions, ['allow-calendar', 'allow-snapshots', 'allow-bars', 'allow-paper-ledger']);
   assert.deepEqual([windows, remote], [['main'], undefined]);
   assert.deepEqual(fs.readdirSync(new URL('../rust/app/capabilities', import.meta.url)), ['main.json']);
+  // The two Binance hosts are named in the adapter, in the content policy and in the web view's host list.
+  const { csp } = JSON.parse(file('rust/app/tauri.conf.json')).app.security;
+  assert.equal(csp['connect-src'], `ipc: http://ipc.localhost ${FAPI} ${FSTREAM}`);
+  const hosts = [...file('rust/app/src/main.rs').matchAll(/EXCLUDE ([a-z.]+)/g)].map(m => m[1]);
+  assert.deepEqual(hosts, [FAPI, FSTREAM].map(u => new URL(u).host));
   const pages = fs.readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'));
   const talks = pages.filter(f => file(`src/${f.replaceAll('\\', '/')}`).includes('__TAURI'));
   assert.deepEqual(talks.map(f => f.replaceAll('\\', '/')), ['adapters/host.js']);
