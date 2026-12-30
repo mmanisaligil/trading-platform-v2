@@ -346,3 +346,29 @@ the same ones. It was still not locked, for four reasons:
 
 **Overnight gaps**, also measured on 2016 to 2018: single gap-downs went on falling and clustered ones bounced, but the average trade was only 14 bp and the published
 evidence speaks against both. Dropped.
+
+## T32 (round 19): stocks against Treasuries, ahead of funds that go back to 60/40. A near miss, and no money in it now
+
+**Idea.** Funds that hold 60% stocks and 40% bonds must sell stocks and buy bonds after stocks have risen, at the latest at the end of the month. The rule stands
+ahead of them. It copies a study by Harvey, Mazzoleni and Melone (2025), whose years cover nearly all of ours, so a pass would only have confirmed it.
+
+| Period | Net a day | Error | p | Mark | Verdict |
+|---|---|---|---|---|---|
+| 1997 to 2010 | +3.15 bp | 1.07 | 0.015% | 5% | passed; 2008 alone made 60% |
+| 2011 to 2024 | +1.96 | 1.08 | 0.64% | 0.56% | **fail, by a hair** |
+| both together | +2.54 | 0.76 | 0.004% | 0.15% | below its mark, but the second period decides |
+
+**What the attack showed.** Codex rebuilt it with its own code and got the same numbers, and no data fault changes them. The gain sits in crashes: without March 2020
+the second period's Sharpe ratio (gain per year over scatter per year) falls from 0.64 to 0.39, and without its ten best months it is negative. A plain bet on a bounce after yesterday's move explains all but
+0.12 bp a day of it. One day late it loses. Traded with real funds at the next open, 2016 to 2024, it made about 0.16% a year. Kept on record, no money.
+
+**Also in round 19:** government bonds of other countries at the end of the month (a sister of T27). The yields exist from 1987 on, but most of any gain would be the same as the American one. Codex put
+one chance in three at 8.9 bp a month of independent gain; a pass would earn about 1% a year. Not locked.
+
+## Round 20: other places where someone must trade at a fixed time (measured on training years, not locked)
+
+- **Limit orders in the closing auction of stocks** (2016 to 2018). The auction moves the price by 1.8 bp in the middle case and by less than 19 bp in 99 of 100. Too little to
+  live on. Dropped.
+- **Yesterday's losers bought and winners sold, from auction to auction** (2016 to 2018). At most 4 bp a day, even with a look into the future. Dropped.
+- **Selling a coin the second after it paid out funding** (2020 to 2022). The price does fall by about the payment, but within 15 seconds, and Binance can still charge the payment
+  to a position opened in those seconds. No free money. Dropped.

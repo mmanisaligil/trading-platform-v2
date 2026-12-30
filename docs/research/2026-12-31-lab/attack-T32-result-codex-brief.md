@@ -1,0 +1,9 @@
+You are the attacker. Work read-only, only inside this repository; open no .env file; no web. Plain English, at most 800 words. Use at most two processor threads.
+
+T32 (lab/stocks/rebalance.js, lock and results at the end of lab/tests.jsonl, reasoning in docs/research/2026-12-31-lab/LOCKS.md, prepared checks in t32-checks.mjs there) narrowly FAILED: first period 1997-2010 net 3.15 bp a day (p 0.015%), second period 2011-2024 net 1.96 bp (p 0.637% against a mark of 0.556%), both together p 0.004% against 0.147%. Prepared checks on the second period: without March 2020 the Sharpe ratio is 0.39, without the ten best months it is negative, one day late it loses, SPY and IEF at closing prices give the same as the proxy.
+
+1. Write your OWN code from the description at the top of the file (not by importing it) and recompute both periods from data/cboe/spx.json and data/long/fred/DGS7.json (use nothing from 2025 on). Do gains, scatter and the yearly figures agree? Look for data faults that could create or hide gains, above all around September 2008 to March 2009, August 2011 and March 2020.
+2. Is it forced rebalancing or simply reversal in panics? Compare with a plain one-day and five-day reversal of stocks minus bonds at the same average size and turnover cost, with and without scaling by recent scatter. Is anything left of T32 beyond them? Compare month-end days with the same rule on shifted days.
+3. The most honest statement of what a person would have earned a year from 2011 to 2024 with $10,000 in SPY and IEF, costs, borrowing and the worst fall included.
+4. Would you keep it as one part of a portfolio with resting orders in crypto (T29) and month-end Treasuries (T27)? Its value would be that it earns in panics. Does it do so reliably: how many panics, how many paid?
+Do not propose changed settings for T32; it has failed and stays failed.

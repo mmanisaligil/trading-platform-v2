@@ -1,0 +1,17 @@
+// TRAINING 2016 to 2018. Resting orders in the closing auction at a distance from an earlier price; out in the next opening auction or the next closing auction.
+import fs from 'node:fs';
+const { Auctions } = await import('file:///C:/MM/trading-platform/strategy-selector/lab/stocks/tug.js');
+const w = Auctions.load(), D = w.days, mean = (v) => v.reduce((a, b) => a + b, 0) / v.length, sd = (v) => { const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2))); };
+const rows = []; let days = 0, none = 0, odd = 0;
+for (let i = 1; i + 1 < D.length && D[i + 1].date < '2019'; i++) {
+  const f = `data/equity/lastminutes/${D[i].date}.json`; if (!fs.existsSync(f)) continue; days++;
+  const { syms, px } = JSON.parse(fs.readFileSync(f)), day = [];
+  syms.forEach((s, r) => { const n = w.panel.byName.get(s), p = px[r]; if (!n || !(p[1] > 5) || !(p[2] > 0) || !(p[4] > 0)) return; if (!(n.ac[i] > 0)) { none++; return; } if (Math.abs(n.ac[i] / p[4] - 1) > 0.2) { odd++; return; } const night = n.night[i + 1], next = night + n.day[i + 1]; if (!Number.isFinite(next)) return; day.push({ i, s, rank: r, p, a: n.ac[i], night, next, dv: n.dv[i - 1] }); });
+  const mn = mean(day.map(r => r.night)), mx = mean(day.map(r => r.next)), ma = mean(day.map(r => Math.log(r.a / r.p[2]))); for (const r of day) { r.xn = r.night - mn; r.xx = r.next - mx; r.ma = ma; rows.push(r); }
+}
+console.log(days, 'days', rows.length, 'rows; no closing auction', none, 'far off', odd);
+const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * v.length)], push = rows.map(r => Math.abs(r.a / r.p[4] - 1)); console.log('auction against the last trade at 16:00, bp: median', (1e4 * q(push, .5)).toFixed(1), '90%', (1e4 * q(push, .9)).toFixed(1), '99%', (1e4 * q(push, .99)).toFixed(1), '99.9%', (1e4 * q(push, .999)).toFixed(0));
+const line = (name, x) => { if (x.length < 20) return console.log(name.padEnd(34), x.length); const by = new Map(); for (const r of x) (by.get(r.i) ?? by.set(r.i, []).get(r.i)).push(r); const d = (k) => { const v = [...by.values()].map(l => mean(l.map(r => r.g * r[k]))); return `${(1e4 * mean(x.map(r => r.g * r[k]))).toFixed(0).padStart(5)} (by day ${(1e4 * mean(v)).toFixed(0).padStart(4)} t ${(mean(v) / sd(v) * Math.sqrt(v.length)).toFixed(1).padStart(4)})`; }; console.log(name.padEnd(34), String(x.length).padStart(6), 'fills on', String(by.size).padStart(3), 'days | next opening', d('night'), 'less market', d('xn'), '| next close', d('next'), 'less market', d('xx')); };
+for (const [k, nm] of [[1, '15:45'], [2, '15:50'], [4, '16:00']]) for (const z of [0.0025, 0.005, 0.01, 0.02]) { const hit = (sg) => rows.filter(r => sg * (r.a / r.p[k] - 1) < -z).map(r => ({ ...r, g: sg })); line(`${nm} buy ${100 * z}% below`, hit(1)); line(`${nm} sell ${100 * z}% above`, hit(-1)); }
+console.log('by size, 0.5% from 15:50, both sides'); for (const [a, b] of [[0, 500], [500, 1000], [1000, 1500], [1500, 2000]]) line(`places ${a} to ${b}`, rows.filter(r => r.rank >= a && r.rank < b && Math.abs(r.a / r.p[2] - 1) > 0.005).map(r => ({ ...r, g: r.a < r.p[2] ? 1 : -1 })));
+console.log('taken apart: move 15:50 to 16:00 against push of the auction itself'); for (const z of [0.0025, 0.005, 0.01]) { line(`auction push over ${100 * z}%, both`, rows.filter(r => Math.abs(r.a / r.p[4] - 1) > z).map(r => ({ ...r, g: r.a < r.p[4] ? 1 : -1 }))); line(`last ten minutes over ${100 * z}%, both`, rows.filter(r => Math.abs(r.p[4] / r.p[2] - 1) > z).map(r => ({ ...r, g: r.p[4] < r.p[2] ? 1 : -1 }))); }

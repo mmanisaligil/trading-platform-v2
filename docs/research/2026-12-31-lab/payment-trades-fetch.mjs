@@ -1,0 +1,9 @@
+// TRAINING 2020 to 2022: every trade in the two minutes around a sample of large payments. Keeps [ms after T, price, quantity, buyer was maker] from -60 s to +120 s.
+import fs from 'node:fs';
+const { FILES, get, unzip, pool } = await import('file:///C:/MM/trading-platform/strategy-selector/lab/crypto/archive.js');
+const rd = (f) => { const b = fs.readFileSync(f); return new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, MIN = 6e4, events = [], N = +process.argv[2];
+for (const f of fs.readdirSync('data/vision/funding')) { const a = rd('data/vision/funding/' + f), s = f.replace('.bin', ''); for (let i = 0; i < a.length; i += 3) { const y = new Date(a[i]).getUTCFullYear(), T = Math.round(a[i] / MIN) * MIN; if (y >= 2020 && y <= 2022 && (a[i + 1] <= -0.005 || a[i + 1] >= 0.005)) events.push({ s, T, r: a[i + 1] }); } }
+events.sort((a, b) => a.T - b.T || (a.s < b.s ? -1 : 1)); const step = events.length / N, pick = Array.from({ length: N }, (_, k) => events[Math.floor(k * step)]); let bytes = 0, k = 0;
+const DIR = process.argv[3]; fs.mkdirSync(DIR, { recursive: true });
+await pool(pick, 4, async (e) => { const key = `${DIR}/${e.s}-${e.T}.json`; if (fs.existsSync(key)) return; const d = new Date(e.T).toISOString().slice(0, 10), buf = await get(`${FILES}data/futures/um/daily/aggTrades/${e.s}/${e.s}-aggTrades-${d}.zip`); if (!buf) return console.log('none', e.s, d); bytes += buf.length; if (buf.length > 60e6) return console.log('too large', e.s, d); const out = []; for (const l of unzip(buf).split('\n')) { if (!/^\d/.test(l)) continue; const c = l.split(','), t = +c[5] - e.T; if (t >= -60000 && t <= 120000) out.push([t, +c[1], +c[2], c[6][0] === 't' || c[6][0] === 'T' ? 1 : 0]); } fs.writeFileSync(key, JSON.stringify({ ...e, trades: out })); if (++k % 50 === 0) console.log(k, (bytes / 1e6).toFixed(0), 'MB'); });
+console.log('done', k, (bytes / 1e6).toFixed(0), 'MB');

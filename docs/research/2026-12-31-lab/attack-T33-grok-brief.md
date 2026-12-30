@@ -1,0 +1,12 @@
+IMPORTANT ABOUT TOOLS: call only the web search tool and the X search tool, each directly. Any other tool (reading files, fetching pages, running commands, sub-agents) is refused here and ends your run at once with no report.
+
+You are the outside critic. Plain English, numbers with sources, "not found" where nothing is found; never guess a number.
+
+FINDING to break. On Binance USDT perpetuals with a large negative funding rate (shorts are about to pay longs 0.5% or more), the price climbs in the last hour before the payment and drops by about the payment within 15 seconds after it, when the charge is booked. In 2020 to 2022: about +90 bp on average in the last hour before costs, larger for larger payments. RULE: buy an hour before, sell a minute before the payment, never hold at the payment.
+
+1. Has anyone published or traded this? Search English, Chinese, Korean, Russian, Turkish posts, papers, GitHub, X: price path of perpetuals around the funding time, "funding fee arbitrage", "资金费率 结算前 拉升", "펀딩비 정산 전", "funding snipe", shorts closing before funding. Any results by year, above all 2023, 2024, 2025, 2026, after costs. Does the climb still exist? Did it move earlier as more people front-run it?
+2. Exchange rules since 2020 with dates: how the funding rate is computed (time-weighted or plain average of the premium index; clamp; caps), the move to 4-hour, 2-hour and 1-hour cycles, the change that scales the payment with the length of the cycle (we see it in the records from about 18 September 2025), when the predicted rate is shown, the "15 seconds" note. Is the last hour of premium weighted more (which would make an estimate from a plain average wrong)?
+3. Costs for a small private account in 2026: ordinary taker and maker fees on Binance futures, typical spread and depth in coins with $10 to 100 million a day while funding is at -1% or worse. Position limits or raised margins in such coins.
+4. Who may use Binance futures, in particular residents of Turkey in 2026? Where else does the same effect exist for a small account (Bybit, OKX, Bitget, Hyperliquid)? Rules and access in one line each.
+5. Why it might be gone or false: extreme negative funding comes with delistings, manipulated small coins, squeezes (for example 2025 and 2026 cases); what happened in the last hour in the best-known cases?
+End with your estimate, as a percentage, that the rule made more than 0.25% a trade in costs in 2023-2024 and in 2025-2026, each with the reason. At most 900 words.
