@@ -9,9 +9,8 @@ use std::sync::LazyLock;
 
 use gate::{Saved, data, leaks, refuses_sealed_files, same_as_node};
 use lab_core::{
-    clock::Change,
     day::Day,
-    judge::{Bet, How, by_date, mean_test},
+    judge::{Bet, How, Judge, Terms, by_date, mean_test, verdict},
     run::{self, Theory},
     sealed::Market,
 };
@@ -71,7 +70,7 @@ fn count(value: &serde_json::Value) -> usize {
 
 #[test]
 fn t14_sees_no_future() {
-    assert_eq!(leaks(&Weekly, &PANEL), []);
+    assert_eq!(leaks(&Weekly, &PANEL), Vec::<&str>::new());
 }
 
 /// T14 failed its first period, so nobody has ever looked at the second one. A look would use it up: these years
@@ -128,10 +127,13 @@ fn a_difference_is_noticed() {
     fails(saved(T27), &nudge, &bonds);
 }
 
+/// A rule that counts back from the end of a month finds other moments when a day is missing or comes later.
+const CLOSURES: [&str; 2] = ["moment moved", "moment removed"];
+
 /// Same fault as T27. It failed its second period, so its verdict stands.
 #[test]
 fn t18b_knows_closures_too_early() {
-    assert_eq!(leaks(&TurnOfTheMonth, &INDEX), [Change::Dates]);
+    assert_eq!(leaks(&TurnOfTheMonth, &INDEX), CLOSURES);
 }
 
 // ── T27, ten-year Treasuries ──
@@ -141,13 +143,33 @@ fn t27_every_day() {
     same_as_node(&AsLocked, &BONDS, &saved(T27));
 }
 
-/// The JavaScript check changes values only and let T27 through. The change of dates finds the fault, and the
-/// corrected calendar passes both.
+/// The JavaScript check of that time changed values only and let T27 through. The change of dates finds the fault, and
+/// the corrected calendar passes everything.
 #[test]
 fn t27_knows_closures_too_early_and_the_corrected_calendar_does_not() {
     assert_eq!(saved(T27).0["leaks"], 0);
-    assert_eq!(leaks(&AsLocked, &BONDS), [Change::Dates]);
-    assert_eq!(leaks(&Planned, &BONDS), []);
+    assert_eq!(leaks(&AsLocked, &BONDS), CLOSURES);
+    assert_eq!(leaks(&Planned, &BONDS), Vec::<&str>::new());
+}
+
+/// The replay above really runs under the judge of its time. Today's draws more resamples for T27's second period, so
+/// its p-values are no longer the recorded ones. The verdict is the same.
+#[test]
+fn t27_shows_which_judge_was_used() {
+    assert_eq!(AsLocked.info().judge, Judge::UntilT27);
+    let bets = run::bets(&AsLocked, &BONDS, true).unwrap();
+    let look = |judge| {
+        let v = verdict(
+            &bets.find,
+            bets.confirm.as_deref(),
+            &Terms::new(31, 7, 12, false, judge),
+        );
+        let second = v.confirm.unwrap();
+        (v.pass, second.net.p, second.skill.unwrap().p)
+    };
+    let (then, today) = (look(Judge::UntilT27), look(Judge::Today));
+    assert_eq!((then.0, today.0), (true, true));
+    assert!(then.1 != today.1 && then.2 != today.2, "{then:?} {today:?}");
 }
 
 /// The two months the correction moves: hurricanes Gloria and Sandy.

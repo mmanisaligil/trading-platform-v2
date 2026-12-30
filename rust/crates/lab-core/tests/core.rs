@@ -1,14 +1,13 @@
-//! The core checks of `test/lab-core.test.js`: change the future, pure noise, planted signal. The fourth one, known
-//! results, is in `known.rs`.
+//! The core checks of `test/lab-core.test.js`: pure noise and planted signal. The other two are in `leaks.rs` (change the
+//! future) and `known.rs` (known results).
 
 use jsnum::Seeded;
 use lab_core::{
     account::{Order, Rules, funding_paid, run_account},
-    clock::{Change, Row, Series, World},
-    day::{DAY, Day},
-    judge::{Bet, How, Terms, by_date, mean_test, merge_overlaps, verdict},
-    run::{Info, Outcome, Pick, Theory, leak_check},
-    sealed::{Market, Period, Periods},
+    clock::{Row, Series},
+    day::Day,
+    judge::{Bet, How, Judge, Terms, against, by_date, mean_test, merge_overlaps, verdict},
+    sealed::Market,
 };
 
 /// Returns with calm and wild stretches and some very wild days.
@@ -35,7 +34,7 @@ fn bet(t: i64, side: f64, ret: f64, cost: f64) -> Bet {
     }
 }
 
-// ── change the future ──
+// ── the clock ──
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Price {
@@ -60,192 +59,6 @@ impl Row for Price {
         }
     }
 }
-
-struct Prices(Series<Price>);
-
-impl World for Prices {
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        Self(self.0.with_future(cut, change, rand))
-    }
-}
-
-fn prices(days: i64) -> Prices {
-    let mut c = 100.0;
-    let mut row = |(i, r): (i64, f64)| {
-        c *= 1.0 + r;
-        Price { known: i * DAY, c }
-    };
-    let returns = noise(&mut Seeded::new(3), days as usize, 0.01);
-    Prices(Series::new(Market::Stocks, (1..).zip(returns).map(&mut row).collect()))
-}
-
-/// Ways of deciding on day t, one of them honest.
-#[derive(Clone, Copy, PartialEq)]
-enum Rule {
-    /// Ten days up or down.
-    Honest,
-    /// Bets by the next day's change.
-    Tomorrow,
-    /// Knows whether the next day goes up, but bets the same amount either way.
-    TomorrowUpOrDown,
-    /// Compares with the average of all prices, later ones included.
-    WholeAverage,
-    /// Bets three days before the last trading day of a month, taken from the finished list.
-    LastDays,
-    /// Bets on every day with a price on the next two days.
-    NoHoliday,
-    /// Honest at first, and knows the next day's price in the last fifth of the period.
-    TomorrowAtTheEnd,
-    /// Honest itself, but it is compared with a rule that knows the next day's price.
-    PeekingRival,
-}
-
-impl Theory for Rule {
-    type Data = ();
-    type World = Prices;
-    type More = ();
-
-    fn info(&self) -> Info {
-        let find = Period {
-            from: 0,
-            to: 2000 * DAY,
-        };
-        let periods = Periods { find, confirm: None };
-        Info {
-            id: "X",
-            round: 0,
-            title: "",
-            market: Market::Stocks,
-            periods,
-            block: 1,
-            two_sided: false,
-        }
-    }
-
-    fn load(&self, _: &()) -> Result<Prices, String> {
-        Ok(prices(1500))
-    }
-
-    fn moments(&self, world: &Prices) -> Vec<i64> {
-        let days: Vec<i64> = world.0.finished().iter().map(|p| p.known).collect();
-        let month = |i: usize| Day::at(days[i]).month();
-        let wanted = |i: &usize| *self != Rule::LastDays || month(i + 2) != month(i + 3);
-        (20..days.len() - 3).filter(wanted).map(|i| days[i]).collect()
-    }
-
-    fn decide(&self, world: &Prices, moments: &[i64]) -> Vec<Vec<Pick<()>>> {
-        let all = world.0.finished();
-        let average = all.iter().map(|p| p.c).sum::<f64>() / all.len() as f64;
-        let sign = |up: bool| if up { 1.0 } else { -1.0 };
-        let side = |t: i64| {
-            let known = world.0.at(t);
-            let now = known[known.len() - 1].c;
-            let tomorrow = || world.0.at(t + DAY).last().unwrap().c / now - 1.0;
-            match self {
-                Rule::TomorrowAtTheEnd if t > 1200 * DAY => tomorrow(),
-                Rule::Tomorrow => tomorrow(),
-                Rule::TomorrowUpOrDown => sign(tomorrow() > 0.0),
-                Rule::Honest | Rule::LastDays | Rule::TomorrowAtTheEnd | Rule::PeekingRival => {
-                    sign(now > known[known.len() - 11].c)
-                }
-                Rule::WholeAverage => sign(now > average),
-                Rule::NoHoliday => sign(world.0.at(t + 2 * DAY).len() == known.len() + 2),
-            }
-        };
-        moments
-            .iter()
-            .map(|&t| {
-                vec![Pick {
-                    key: "X".into(),
-                    side: side(t),
-                    more: (),
-                }]
-            })
-            .collect()
-    }
-
-    fn rival(&self, world: &Prices, moments: &[i64]) -> Option<Vec<Vec<Pick<()>>>> {
-        (*self == Rule::PeekingRival).then(|| Rule::Tomorrow.decide(world, moments))
-    }
-
-    fn outcome(&self, _: &Prices, _: i64, _: &Pick<()>) -> Option<Outcome> {
-        None
-    }
-}
-
-fn caught_by(rule: Rule) -> [bool; 2] {
-    let leaks = leak_check(&rule, &rule.load(&()).unwrap());
-    assert!(
-        leaks.iter().all(|l| l.t <= l.cut),
-        "a decision after the cut may change"
-    );
-    [Change::Values, Change::Dates].map(|change| leaks.iter().any(|l| l.change == change))
-}
-
-#[test]
-fn an_honest_rule_passes() {
-    assert_eq!(caught_by(Rule::Honest), [false, false]);
-}
-
-#[test]
-fn a_price_known_too_early_is_caught() {
-    assert!(caught_by(Rule::WholeAverage)[0]);
-}
-
-/// The JavaScript lab of `0b1165a` checks sixty moments and not the cuts themselves, so it can miss a look of one day.
-#[test]
-fn a_look_of_a_single_day_is_caught() {
-    assert!(caught_by(Rule::Tomorrow)[0]);
-}
-
-/// At one cut the other price leaves such a bet as it was about half the time. Only the four cuts together catch it.
-#[test]
-fn a_look_of_a_single_day_is_caught_when_the_bet_is_only_up_or_down() {
-    assert!(caught_by(Rule::TomorrowUpOrDown)[0]);
-}
-
-/// The JavaScript lab of `0b1165a` compares no decision of the last 30% of the period.
-#[test]
-fn a_look_ahead_late_in_the_period_is_caught() {
-    assert!(caught_by(Rule::TomorrowAtTheEnd)[0]);
-}
-
-#[test]
-fn a_rival_that_looks_ahead_is_caught() {
-    assert!(caught_by(Rule::PeekingRival)[0]);
-}
-
-/// T27's fault: only the other future with other dates shows it.
-#[test]
-fn a_calendar_known_too_early_is_caught_by_the_dates_alone() {
-    let moments = Rule::LastDays.moments(&prices(1500));
-    assert!(moments.len() > 40);
-    assert_eq!(caught_by(Rule::LastDays), [false, true]);
-    assert_eq!(caught_by(Rule::NoHoliday), [false, true]);
-}
-
-#[test]
-fn the_other_future_has_the_same_past() {
-    let world = prices(300);
-    let cut = 60 * DAY;
-    for change in [Change::Values, Change::Dates] {
-        let other = world.with_future(cut, change, &mut Seeded::new(5));
-        assert_eq!(other.0.at(cut), world.0.at(cut));
-        let later = |w: &Prices| w.0.finished()[60..].to_vec();
-        assert_ne!(later(&other), later(&world));
-        if change == Change::Dates {
-            let share = later(&other).len() as f64 / 240.0;
-            assert!(
-                (0.55..0.78).contains(&share),
-                "a third of the days should be gone, {share} are left"
-            );
-        } else {
-            assert_eq!(later(&other).len(), 240);
-        }
-    }
-}
-
-// ── the clock ──
 
 #[test]
 fn a_view_holds_what_was_known() {
@@ -287,7 +100,8 @@ fn noise_passes_one_look_in_twenty_and_never_all_three() {
             Some(confirm),
             &Terms {
                 resamples: 400,
-                ..Terms::new(20, 1, 10, false)
+                most: 25_600,
+                ..Terms::new(20, 1, 10, false, Judge::Today)
             },
         );
         first += usize::from(v.find.pass);
@@ -325,7 +139,11 @@ fn a_planted_signal_is_found_at_its_size() {
         bet(t, side, r + side * 0.003, 0.001)
     };
     let bets: Vec<Bet> = (0..).zip(r).map(&mut plant).collect();
-    let v = verdict(&bets[..1800], Some(&bets[1800..]), &Terms::new(10, 2, 5, false));
+    let v = verdict(
+        &bets[..1800],
+        Some(&bets[1800..]),
+        &Terms::new(10, 2, 5, false, Judge::Today),
+    );
     assert!(v.pass);
     let pooled = v.pooled.unwrap();
     assert!(
@@ -351,7 +169,31 @@ fn names_on_one_date_count_once_and_a_loser_never_passes() {
     let losers: Vec<Bet> = (0..200)
         .map(|t| bet(t, 1.0, -0.01 + (t % 3) as f64 * 0.001, 0.0))
         .collect();
-    assert!(!verdict(&losers, None, &Terms::new(1, 1, 1, true)).find.pass);
+    assert!(
+        !verdict(&losers, None, &Terms::new(1, 1, 1, true, Judge::Today))
+            .find
+            .pass
+    );
+}
+
+/// As in `test/lab-repairs.test.js`.
+#[test]
+fn more_resamples_near_the_mark_few_far_from_it_and_a_tie_is_no_pass() {
+    let mut rand = Seeded::new(5);
+    let x: Vec<f64> = (0..300).map(|_| rand.draw() - 0.45).collect();
+    let how = |resamples| How {
+        resamples,
+        ..How::default()
+    };
+    let p = against(&x, 1e-9, &how(200_000), 200_000).test.p;
+    let far = against(&x, 0.5, &how(2000), 1_600_000);
+    assert_eq!((far.resamples, far.good), (2000, true));
+    let near = against(&x, p * 1.15, &how(2000), 128_000);
+    assert!(near.resamples > 2000, "{near:?}");
+    let tie = against(&x, p, &how(200_000), 200_000);
+    assert_eq!((tie.good, tie.tie), (false, true));
+    let bets: Vec<Bet> = (0..).zip(&x).map(|(t, &r)| bet(t, 1.0, r, 0.0)).collect();
+    assert!(!verdict(&bets, None, &Terms::new(1, 1, 1, false, Judge::Today)).find.tie);
 }
 
 #[test]

@@ -17,12 +17,12 @@ import { runConfirm, runFind } from '../../lab/core/run.js';
 import { seeded } from '../../tools/lib/significance.js';
 import { NODE, hash, save, sources } from './compare.mjs';
 
-const DAY = 864e5, AHEAD = 30 * DAY, MIDDLE = 400, DAYS = 700, LIST = fileURLToPath(new URL('../../lab/tests.jsonl', import.meta.url));
+const DAY = 864e5, AHEAD = DAY, MIDDLE = 400, DAYS = 700, LIST = fileURLToPath(new URL('../../lab/tests.jsonl', import.meta.url));
 
 /**
  * Made-up theories. Each day shows a side; the next day's return is noise plus `find` or `confirm` times that side.
- * peek: decides with the side of a month later. rival: must beat always being long.
- * (A peek of one day gets past the JavaScript runner: it checks 60 moments and not the cuts themselves. Rust adds the cuts.)
+ * peek: decides with the side of the next day. rival: must beat always being long. close: its first period lies so near the
+ * mark that all resamples can't tell, which is a tie and no pass.
  */
 const THEORIES = {
   strong: { seed: 1, find: 0.004, confirm: 0.004 },
@@ -32,6 +32,7 @@ const THEORIES = {
   reversed: { seed: 5, find: -0.004, confirm: -0.004, sided: 2 },
   peeks: { seed: 6, find: 0.004, confirm: 0.004, peek: true },
   versus: { seed: 7, find: 0.004, confirm: 0.004, rival: true },
+  close: { seed: 8, find: 0.001295, confirm: 0.004 },
 };
 
 function theory(id, crash) {
@@ -49,7 +50,7 @@ function theory(id, crash) {
       return (view) => [{ key: 'X', side: (peek ? w.at(Math.min(view.now + AHEAD, DAYS * DAY)) : view).last('day').side }];
     };
     const outcome = (t) => ({ ret: rows[t / DAY].r, cost: 0.0002, end: t + DAY });
-    return { world, times, make, outcome, ...(rival ? { rival: () => () => [{ key: 'X', side: 1 }] } : {}) };
+    return { world, times, make, outcome, datesKnown: 'every day', ...(rival ? { rival: () => () => [{ key: 'X', side: 1 }] } : {}) };
   };
   return {
     id, round: 99, title: `Made up: ${id}`, market: 'stocks', files: ['shared.txt', `${id}.txt`], block: 5, sided,
@@ -71,6 +72,7 @@ const HISTORIES = {
   'a rule that sees the future': ['lock peeks', 'find peeks', 'confirm peeks', 'void peeks'],
   'a direction chosen by the first period': ['lock reversed', 'find reversed', 'confirm reversed'],
   'a simpler rule to beat': ['lock versus', 'find versus', 'confirm versus'],
+  'too close to call': ['lock close', 'find close', 'confirm close'],
 };
 
 const start = fs.readFileSync(LIST, 'utf8'), done = {};

@@ -13,8 +13,9 @@ use std::{
 
 use jsnum::Seeded;
 use lab_core::{
-    clock::{Change, Row, Series, World},
+    clock::{Future, Row, Series, World},
     day::DAY,
+    judge::Judge,
     list::{TestList, line},
     run::{Info, Outcome, Pick, Theory, run_confirm, run_find},
     sealed::{Market, Period, Periods},
@@ -27,7 +28,7 @@ static LIST: LazyLock<String> = LazyLock::new(|| {
     fs::read_to_string(file).unwrap().replace("\r\n", "\n")
 });
 
-const AHEAD: i64 = 30 * DAY;
+const AHEAD: i64 = DAY;
 const MIDDLE: i64 = 400;
 const DAYS: i64 = 700;
 
@@ -60,8 +61,11 @@ impl Row for Turn {
 struct Turns(Series<Turn>);
 
 impl World for Turns {
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        Self(self.0.with_future(cut, change, rand))
+    fn next(&self, cut: i64) -> Option<i64> {
+        self.0.next(cut)
+    }
+    fn with_future(&self, future: &mut Future) -> Self {
+        Self(self.0.with_future(future))
     }
 }
 
@@ -117,6 +121,7 @@ impl Theory for MadeUp {
             },
             block: 5,
             two_sided: *self.setting("sided") == 2,
+            judge: Judge::Today,
         }
     }
 
@@ -257,7 +262,7 @@ fn the_comparison_started_from_the_same_list() {
 #[test]
 fn the_same_steps_are_accepted_and_refused() {
     let histories = NODE["histories"].as_object().unwrap();
-    assert_eq!(histories.len(), 13);
+    assert_eq!(histories.len(), 14);
     std::thread::scope(|scope| {
         for (name, steps) in histories {
             scope.spawn(move || walk(name, steps.as_array().unwrap()));

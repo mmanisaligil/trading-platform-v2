@@ -10,10 +10,10 @@
 
 use std::collections::HashMap;
 
-use jsnum::Seeded;
 use lab_core::{
-    clock::{Change, Row, Series, World},
+    clock::{Future, Row, Series, World},
     day::{DAY, Day},
+    judge::Judge,
     run::{Info, Outcome, Pick, Theory},
     sealed::{self, Market},
 };
@@ -154,10 +154,14 @@ fn month_ends(days: &[Day]) -> impl Iterator<Item = usize> {
 }
 
 impl World for Treasuries {
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
+    fn next(&self, cut: i64) -> Option<i64> {
+        self.days.next(cut).into_iter().chain(self.plan.next(cut)).min()
+    }
+
+    fn with_future(&self, future: &mut Future) -> Self {
         Self {
-            days: self.days.with_future(cut, change, rand),
-            plan: self.plan.with_future(cut, change, rand),
+            days: self.days.with_future(future),
+            plan: self.plan.with_future(future),
         }
     }
 }
@@ -214,6 +218,7 @@ impl Theory for AsLocked {
             periods: sealed::STOCKS_LONG,
             block: 12,
             two_sided: false,
+            judge: Judge::UntilT27,
         }
     }
 

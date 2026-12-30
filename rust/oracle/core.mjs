@@ -1,17 +1,20 @@
 // ══════════════════════════════════════════════════════════════════
 // ORACLE · THE LAB'S CORE         node rust/oracle/core.mjs [--check]
 //
-// What the JavaScript judge, account and learners answer on made-up data. Rust makes the same data from the same
+// What the JavaScript judge, leak check, account and learners answer on made-up data. Rust makes the same data from the same
 // seeds with + - * / only (rust/crates/lab-core/tests/node.rs), so a few hashes are enough.
 // ══════════════════════════════════════════════════════════════════
 
+import fs from 'node:fs';
 import { URL } from 'node:url';
 import { fundingPaid, runAccount } from '../../lab/core/account.js';
 import { fitBoost, fitRidge } from '../../lab/core/gbt.js';
-import { byDate, meanTest, mergeOverlaps, verdict } from '../../lab/core/judge.js';
-import { brief, years } from '../../lab/core/run.js';
+import { World } from '../../lab/core/clock.js';
+import { against, byDate, meanTest, mergeOverlaps, verdict } from '../../lab/core/judge.js';
+import { brief, leakCheck, years } from '../../lab/core/run.js';
+import { SEALED } from '../../lab/core/sealed.js';
 import { seeded } from '../../tools/lib/significance.js';
-import { NODE, bits, hash, save, sources } from './compare.mjs';
+import { NODE, bits, hash, save, say, sources } from './compare.mjs';
 
 const DAY = 864e5, lines = (rows) => hash(rows.join('\n')), test = (t) => (t ? [t.n, ...[t.mean, t.se, t.t, t.p].map(bits)].join(' ') : '-');
 
@@ -28,19 +31,86 @@ export function madeUpBets(seed, count, withSkill) {
   return bets;
 }
 
-const judged = {};
+const judged = {}, look = (v) => [v.bets, v.dates, test(v.gross), test(v.net), test(v.skill), bits(v.mark), v.pass].join(' ');
 for (const [i, [count, block, sided, tests, confirms]] of [[60, 1, 1, 1, 1], [15, 1, 1, 3, 1], [400, 5, 2, 12, 2], [900, 13, 1, 31, 7], [900, 40, 1, 23, 5]].entries()) {
   const find = mergeOverlaps(madeUpBets(100 + i, count, i % 2 === 1)), confirm = mergeOverlaps(madeUpBets(200 + i, count >> 1, i % 2 === 1));
   const v = verdict({ find, confirm }, { tests, confirms, block, sided, iters: 4000 });
   judged[`${count} bets, blocks of ${block}`] = {
     dates: lines(byDate(find).map(d => [d.t, d.n, bits(d.gross), bits(d.net), d.skill === null ? '-' : bits(d.skill)].join(' '))),
-    looks: ['find', 'confirm', 'pooled'].map(k => [v[k].bets, v[k].dates, test(v[k].gross), test(v[k].net), test(v[k].skill), bits(v[k].mark), v[k].pass].join(' ')),
+    looks: ['find', 'confirm', 'pooled'].map(k => look(v[k])),
     pass: v.pass, brief: JSON.stringify(brief(v.pooled)), years: JSON.stringify(years(find)),
   };
 }
 
 const spread = [...Array(19).fill(0.01), -0.18], flat = Array(30).fill(0.25);
 const tests = [meanTest(spread, { iters: 4000 }), meanTest(spread, { iters: 4000, sided: 2 }), meanTest(flat), meanTest([]), meanTest([1, 2, 3])].map(test);
+
+// ── near a mark ──
+
+/** Means held against marks at, near and far from their p: some settle after more resamples, some stay a tie. */
+const near = [];
+for (let k = 0; k < 48; k++) {
+  const r = seeded(300 + k), x = Array.from({ length: 30 + 17 * k }, () => r() - 0.47), how = { block: 1 + 3 * (k % 5), iters: 500 * (1 + (k % 4)) }, most = 64_000;
+  const mark = meanTest(x, { ...how, iters: most }).p * [1, 0.5, 0.9, 1.02, 0.97, 1.1, 1.3, 3][k % 8], a = against(x, mark, { ...how, most });
+  near.push([bits(mark), test(a), a.draws, a.tie, a.good].join(' '));
+}
+{ // the real ceiling of 1.6 million
+  const r = seeded(400), x = Array.from({ length: 60 }, () => r() - 0.42), mark = meanTest(x, { block: 6, iters: 1_600_000 }).p, a = against(x, mark, { block: 6 });
+  near.push([bits(mark), test(a), a.draws, a.tie, a.good].join(' '));
+}
+const settled = near.filter(l => !l.endsWith('true false')).length;
+say(`near a mark: ${near.length} means, ${near.length - settled} ties, ${near.filter(l => l.endsWith('false true')).length} good`);
+
+/** Whole looks near the mark, found by trying seeds: what is close, and what the look says. */
+const kinds = {
+  'net ties, no simpler rule': (f) => !f.skill && f.tie,
+  'net good, skill ties': (f) => f.skill && f.tie && f.net.good && f.skill.tie,
+  'net ties, skill good': (f) => f.skill && f.tie && f.net.tie && f.skill.good,
+  'net ties, skill fails': (f) => f.skill && !f.tie && f.net.tie && !f.skill.good && !f.skill.tie,
+  'good after more resamples': (f) => f.pass && f.net.draws > 1000,
+  'a fail after more resamples': (f) => !f.skill && !f.pass && !f.tie && f.net.mean > 0 && f.net.draws > 1000,
+}, close = {};
+for (let seed = 1000; Object.keys(close).length < Object.keys(kinds).length; seed++) {
+  const skill = seed % 2 === 1, bets = mergeOverlaps(madeUpBets(seed, 150, skill)), { find } = verdict({ find: bets, confirm: null }, { tests: 1, confirms: 1, block: 2, iters: 1000, most: 16_000 });
+  for (const [kind, is] of Object.entries(kinds)) if (!close[kind] && is(find)) close[kind] = { seed, look: look(find), tie: find.tie, brief: JSON.stringify(brief(find)) };
+}
+
+/** T27's real days under today's judge. Its second period lies near the mark, so it gets more resamples than it had. */
+const days = Object.values(JSON.parse(fs.readFileSync(new URL('../crates/lab-stocks/tests/T27.json', import.meta.url), 'utf8')).stages).map(s => JSON.parse(s.full).map(([t, , , net, skill]) => ({ t, side: 1, ret: net, cost: 0, skill })));
+const again = verdict({ find: days[0], confirm: days[1] }, { tests: 31, confirms: 7, block: 12 }), real = ['find', 'confirm', 'pooled'].map(k => `${look(again[k])} ${again[k].tie} ${again[k].net.draws} ${again[k].skill.draws}`);
+say(`T27 today: ${['find', 'confirm', 'pooled'].map(k => `p ${again[k].net.p.toPrecision(4)} and ${again[k].skill.p.toPrecision(4)} after ${again[k].net.draws} and ${again[k].skill.draws}, mark ${again[k].mark.toPrecision(3)}, ${again[k].pass}`).join(' | ')}`);
+
+// ── the leak check ──
+
+/** Prices every weekday, and yields every other weekday that are known in the morning. */
+const FROM = Date.UTC(2010, 0, 4), HOUR = 36e5, w = seeded(9), prices = [], yields = [];
+for (let i = 0, c = 100; i < 2100; i++) {
+  const t = FROM + i * DAY;
+  if ([0, 6].includes(new Date(t).getUTCDay())) continue;
+  prices.push({ known: t + 21 * HOUR, c: c *= 1 + (w() - 0.5) * 0.02, v: Math.floor(w() * 1000) });
+  if (i % 2) yields.push({ known: t + 8 * HOUR, y: 3 + w() });
+}
+const world = new World({ sealedFrom: SEALED.stocks }).add('prices', prices).add('yields', yields), LAST = SEALED.stocks - 1;
+const month = (r) => new Date(r.known).getUTCMonth(), all = (w) => w.at(LAST).tail('prices', 1e6), every = (w) => all(w).slice(20).map(r => r.known);
+const monthEnds = (w) => { const rows = all(w); return rows.flatMap((r, i) => (i > 20 && i + 1 < rows.length && month(r) !== month(rows[i + 1]) ? [rows[i - 3].known] : [])); };
+const change = (view) => { const r = view.tail('prices', 11); return r.at(-1).c / r[0].c - 1 + view.last('yields').y; }, range = [FROM + 60 * DAY, FROM + 1900 * DAY];
+const rules = {
+  'honest': { plan: every, make: () => change },
+  'the price of the next day': { plan: every, make: (w) => (view) => w.at(view.now + DAY).last('prices').c },
+  'whether the next price is higher': { plan: every, make: (w) => (view) => (w.at(view.now + 4 * DAY).last('prices').c > view.last('prices').c ? 1 : -1) },
+  'the next yield': { plan: every, make: (w) => (view) => change(view) + w.at(view.now + 12 * HOUR).last('yields').y },
+  'when the next session is': { plan: every, make: (w) => (view) => all(w).find(r => r.known > view.now)?.known ?? 0 },
+  'counts back from the end of the month': { plan: monthEnds, make: () => change },
+};
+const leaks = {};
+for (const [name, { plan, make }] of Object.entries(rules)) {
+  const found = leakCheck({ world, times: plan(world), plan, make }, range), moments = new Set(found.filter(l => l.how.startsWith('moment')).map(l => `${l.cut} ${l.t} ${l.how.slice(7)}`));
+  // Rust doesn't ask a rule about a moment that is gone in the other future. It is a leak already.
+  const kept = found.filter(l => !moments.has(`${l.cut} ${l.t} ${l.how}`)).map(l => `${l.cut} ${l.t} ${l.how}`), kinds = {};
+  for (const l of kept) { const how = l.split(' ').slice(2).join(' '); kinds[how] = (kinds[how] ?? 0) + 1; }
+  leaks[name] = { moments: plan(world).length, dropped: found.length - kept.length, kinds, hash: lines(kept), first: kept.slice(0, 3) };
+  say(`leaks: ${name}: ${JSON.stringify(kinds)}`);
+}
 
 const g = seeded(77), accounts = [];
 for (let k = 0; k < 40; k++) {
@@ -63,6 +133,6 @@ for (const [name, rules] of Object.entries({ 'all rows': { trees: 40, minLeaf: 5
 }
 
 save(new URL('../crates/lab-core/tests/core.json', import.meta.url), {
-  node: NODE, sources: sources(['lab/core/account.js', 'lab/core/gbt.js', 'lab/core/judge.js', 'lab/core/run.js', 'tools/lib/significance.js']),
-  judged, tests, accounts: lines(accounts), firstAccount: accounts[0].slice(0, 60), funding: lines(funding), learners,
+  node: NODE, sources: sources(['lab/core/account.js', 'lab/core/clock.js', 'lab/core/gbt.js', 'lab/core/judge.js', 'lab/core/run.js', 'tools/lib/significance.js']),
+  judged, tests, near, close, real, leaks, accounts: lines(accounts), firstAccount: accounts[0].slice(0, 60), funding: lines(funding), learners,
 });

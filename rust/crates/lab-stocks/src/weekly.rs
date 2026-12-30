@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use jsnum::{log, ranks, slice, sum};
 use lab_core::{
+    judge::Judge,
     run::{Info, Outcome, Pick, Theory},
     sealed::{self, Market, Periods},
 };
@@ -191,6 +192,7 @@ impl Theory for Weekly {
             },
             block: 13,
             two_sided: false,
+            judge: Judge::UntilT27,
         }
     }
 

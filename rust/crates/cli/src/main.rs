@@ -9,7 +9,7 @@ use lab_core::{
     run::{self, Theory},
     sealed::Market,
 };
-use lab_crypto::rollout::Rollout;
+use lab_crypto::{dips::Dips, rollout::Rollout};
 use lab_stocks::{
     bonds::{AsLocked, Planned},
     index::TurnOfTheMonth,
@@ -86,6 +86,7 @@ fn run() -> Result<(), String> {
             "T18b" => lab.run(command, &TurnOfTheMonth, &stocks)?,
             "T19" => lab.run(command, &Rollout, &crypto)?,
             "T27" => lab.run(command, &AsLocked, &stocks)?,
+            "T29" => lab.run(command, &Dips, &crypto)?,
             "T27-planned" if command == "count" => lab.run(command, &Planned, &stocks)?,
             _ => return Err(format!("no theory {id} for {command} in Rust")),
         }

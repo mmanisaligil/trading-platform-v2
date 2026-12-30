@@ -2,9 +2,10 @@
  "node": "v22.14.0",
  "sources": {
   "lab/core/account.js": "82adc88215bb7d65",
+  "lab/core/clock.js": "0dd2a4d17a400a8e",
   "lab/core/gbt.js": "c029cac6fbcd0049",
-  "lab/core/judge.js": "4754ec19ed2e02ed",
-  "lab/core/run.js": "a50db97958c1a7c1",
+  "lab/core/judge.js": "eae95906356e14b7",
+  "lab/core/run.js": "00a8a1702be7767b",
   "tools/lib/significance.js": "955fc8391074a0b6"
  },
  "judged": {
@@ -71,6 +72,182 @@
   "0 0000000000000000 7ff8000000000000 0000000000000000 3ff0000000000000",
   "3 4000000000000000 7ff8000000000000 0000000000000000 3ff0000000000000"
  ],
+ "near": [
+  "3fcbb5231d8e37c0 30 3fa5c6c9eba06d3e 3fab883cb70b884b 3fe94f7214358e80 3fcbb5231d8e37c0 64000 true false",
+  "3fd9f047be2d51bd 47 bfa6120c4da4ede6 3fa7a5bfe940bbe7 bfedddb4e40ebe47 3fea15fe772d4449 1000 false false",
+  "3fd998793f00c5a1 64 3f7865341d947b00 3fa0dd9c271915a7 3fc724a7effe8954 3fdcbb30acaf9634 6000 false false",
+  "3fcbe821aec3b443 81 3f92759cf66eff25 3f98fa87cc6594e1 3fe7a5f56802bb9b 3fcb5c0cf19cbac4 64000 false true",
+  "3fd09b6b983a4028 98 3f8c8ca77387a0c4 3f958975d7f536cf 3fe535aa74cb5ece 3fd11ee85309e869 64000 false false",
+  "3fc2942651c447ec 115 3f9f4e05e9a44924 3f9bcd8a0dbf9c15 3ff203e887cbcb86 3fc0f370d74854dc 16000 false true",
+  "3f9233209040f580 132 3fb02339c7aafa16 3f9ac561ef3f562f 40034a25466ce4cf 3f8c12d0b1ff7779 24000 false true",
+  "40058abad64aeb39 149 bfa02b6fa7f54758 3f988a4847ecfd5a bff515c2e96508d0 3feca85d232eb258 2000 false false",
+  "3fc4481c6230c25d 166 3f93fa03ce380300 3f93648b9d705da1 3ff07b51e2756deb 3fc4481c6230c25d 64000 true false",
+  "3f8e3d51acbab37a 183 3fa8e4bec5583e4d 3f9484e3e96068d7 400369382b37aac0 3f9eb65abab49018 4000 false false",
+  "3f57801c5d467cda 200 3fade42003fae131 3f945d61255aee11 40077c0d1a57fd39 3f5a1c914b31e00e 64000 true false",
+  "3f998a57b726625b 217 3fa5edec5d0f3dfe 3f958a09e9915a30 40004a3287667b53 3f990a23cca82431 64000 true false",
+  "3fde2f9900009d49 234 3f40a4fc7a7c75e1 3f93488d4bad7799 3f9b9eed5c5895c2 3fdf3fc000831162 32000 false false",
+  "3f72a7dc8336c56b 251 3fac749081b0337e 3f93f3e0347ed4ab 4006d17bf89d8594 3f70f5b131779c32 64000 true false",
+  "3f8c09b7df1c64db 268 3fa50abf6a25e736 3f92c61667e94fe2 4001eede7c6b9c8d 3f84e7e2384bdbb1 24000 false true",
+  "3ff24bc44e10125e 285 3f76de7c6cbb8e8b 3f92bb34fea9ea5d 3fd388d2545e9944 3fd923b1b4018905 2000 false true",
+  "3fb61b8f3ff0625e 302 3f97190ca690fd09 3f90f49ae6ca2842 3ff5cbd52f378acc 3fb61b8f3ff0625e 64000 true false",
+  "3f6b22b51bf29382 319 3fa9769956a34309 3f93179385ee03bf 400556de131ae9d5 3f80614174a4911e 4000 false false",
+  "3f8cc54fe6e64bad 336 3fa3e5cf240a2dac 3f90ac2725d662e8 4003185a9d68f83e 3f8ff7ae1cffe24e 64000 false false",
+  "3f786a1216f2792c 353 3fa53bc685accdb2 3f8e54ec99fb5033 400666bf20720375 3f77ef852f9862b8 64000 true false",
+  "3f802bed25834a64 370 3fa2db5d26cadcde 3f8f805214c5dc31 400327cb31277d15 3f80abf71ec169b9 64000 true false",
+  "3f30e54ef46b90fb 387 3fac286fed4b7d92 3f8e1934ab67480e 400defd8d2fbbff8 3f2eb83276950799 64000 true false",
+  "3fbf82f22a0a1264 404 3f91e95bb37360d0 3f8b116f953e90cf 3ff52cd3060bed56 3fb9b9453c88ae64 6000 false true",
+  "3fdf20a4bbc1cf18 421 3f8f6ad77eb2ad8f 3f8fc229df5dd75d 3fefa803996faae6 3fc51c049b0ef7f1 2000 false true",
+  "3f9e6e7863ded520 438 3f9ca9da6b41520e 3f8d0961a97094d5 3fff96b8f62c72d4 3f9e6e7863ded520 64000 true false",
+  "3f9ff189461b5e19 455 3f9564c292cc9315 3f8bf98e461ee8a8 3ff878c95cd642af 3fb2ecd1b5d58be4 1000 false false",
+  "3eed7da115adc9da 472 3fad161806c5d0b0 3f8aa8e64c55d613 401174d02431fb8c 3f45d4adf6ca469c 1500 false false",
+  "3f517ea906dc4be1 489 3fa3a89a72d0b1f8 3f888963436a6ab1 4009a35f4f1a77a2 3f5126d7e89bbdd7 64000 true false",
+  "3f97970c4c57595a 506 3f9abb2140a47c87 3f8a730c2411f78e 40002b9ad0773c80 3f9851d29de0a603 64000 true false",
+  "3fbf03de9a24a834 523 3f8fae50650d2d68 3f8a0b8084f398c4 3ff3765a466d706a 3fbba57216c025e3 16000 false true",
+  "3fb879dc4976149f 540 3f927429c23579d7 3f896405ac215460 3ff741e0fa909f03 3fad55c9c39fcee1 1500 false true",
+  "3f919da023330f28 557 3f9f85917e3c0ad4 3f88bfdcbc7c9155 400460cdd69d240f 3f7684492dedd545 2000 false true",
+  "3ef0623d0c0b3740 574 3fa8de2f87c1ab71 3f8869b406b5ad57 40104c57702d6c42 3f6059eea0727586 500 false false",
+  "3f60b4283d476f55 591 3f9f84bf6a8138e1 3f8704bc144591b9 4005e8882cd6484c 3f71a9b38e88fbc3 16000 false false",
+  "3f5f557b2708a677 608 3fa2a0102e2f3102 3f88ddb1b2d7e715 4007f802ff9abde4 3f616860dccbeab4 64000 true false",
+  "3f573d43df155954 625 3fa2024f5064c2f3 3f876589b632e903 4008a19ac800bd74 3f56c89ce4bf98d5 64000 true false",
+  "3f6c4edb8ecf3806 642 3f9f8c39e9507c86 3f87c296d8fc2b27 40053e8290bf1501 3f6d2efcbd73fa6b 64000 true false",
+  "3f3d493385873f90 659 3fa34bb83ae904e2 3f864eeac4412026 400badc25e367a0b 3f3a9fa3339239c8 64000 true false",
+  "3f94977839e318b1 676 3f9a3544d737dda1 3f875a9e889deaa0 4001f492ecb894aa 3f8fbe201af6d674 24000 false true",
+  "3f08935b9210d2e0 693 3fa6462b8becac80 3f83872510684712 4012400451763a2d 3ef0623d0c0b3740 64000 true false",
+  "3f39997f62d18654 710 3fa329511726cbfc 3f8610ed79e64cd2 400bc9a01738ec12 3f39997f62d18654 64000 true false",
+  "3f3374a87e4d519c 727 3fa0bf1e68cee290 3f8569ddf249f854 400906972d58e35b 3f4374a87e4d519c 64000 false false",
+  "3f9344537d69ca20 744 3f9491384e093f81 3f83f1f20e0f3689 40007fc52fe69216 3f95685cc43ca7b2 64000 false false",
+  "3f6631e1e650cb3f 761 3f9fd0a0845f1b96 3f85cb1422de8ea5 40075b8d5f8269a2 3f65c27913fee561 64000 true false",
+  "3f9dc4533941c1ed 778 3f93b17543585e7c 3f84b8138b012618 3ffe6a64ae9bc3ac 3f9eb001580f01fd 64000 true false",
+  "3fb86148ede403cd 795 3f8d728b2c88ca89 3f859047bed683b4 3ff5d988ae17d4a1 3fb54b6f6edb6909 16000 false true",
+  "3f801954af959ef1 812 3f9b20c26e8f35d6 3f8555b8204dcca1 400458339c2e3721 3f76b29dd6b8c2a3 24000 false true",
+  "3fa051daceff2c09 829 3f99440ffccdb07d 3f85f11bd1200c2c 40026c8423757e53 3f83723f334d66bc 2000 false true",
+  "3f9187e7089b0840 60 3fb76e67dd69d03b 3fa0c48b21aef14c 40065bc16fa035e9 3f9187e7089b0840 1600000 true false"
+ ],
+ "close": {
+  "good after more resamples": {
+   "seed": 1051,
+   "look": "150 60 60 3f67106eb02d1ea5 3f5659b6a6580fde 400082cd89b25a31 3f957b864407292d 60 3f63ab695362edbc 3f56435e0fdd66f7 3ffc45a943692ea9 3fa37c9dc0093726 60 3f60fb1050de69ae 3f4db891a1c545dd 400248666964d34a 3f9163fefa1e2d86 3fa999999999999a true",
+   "tie": false,
+   "brief": "{\"bets\":150,\"dates\":60,\"grossBp\":28.15,\"netBp\":24.01,\"errorBp\":13.59,\"pGross\":0.021,\"p\":0.0381,\"skillBp\":20.73,\"pSkill\":0.017,\"mark\":0.05,\"pass\":true}"
+  },
+  "a fail after more resamples": {
+   "seed": 1160,
+   "look": "150 59 59 3f6d5043d45d9b38 3f62a76d51c54c13 3ff9249739122bac 3fa5fe772d4448a2 59 3f69df435d367faf 3f62aec06ecb7287 3ff6283bdab84938 3fb1a8da91c16c74 - 3fa999999999999a false",
+   "tie": false,
+   "brief": "{\"bets\":150,\"dates\":59,\"grossBp\":35.78,\"netBp\":31.58,\"errorBp\":22.81,\"pGross\":0.043,\"p\":0.069,\"mark\":0.05,\"pass\":false}"
+  },
+  "net ties, no simpler rule": {
+   "seed": 1318,
+   "look": "150 72 72 3f716aedfa4ca293 3f64c9f0e2d638be 3ffacf93b2b4a78c 3fa05e1d27a3ee9c 72 3f6fa729152e2250 3f64c8498df20829 3ff85e7cc503e7a1 3faa45363048f498 - 3fa999999999999a false",
+   "tie": true,
+   "brief": "{\"bets\":150,\"dates\":72,\"grossBp\":42.52,\"netBp\":38.64,\"errorBp\":25.37,\"pGross\":0.032,\"p\":0.0513,\"mark\":0.05,\"pass\":false,\"tie\":true}"
+  },
+  "net good, skill ties": {
+   "seed": 1611,
+   "look": "150 63 63 3f6ba6b32d056193 3f5ada708d93e5b0 400079b4577a08f8 3f888d2bbb75e5ea 63 3f6822dd67638292 3f5ad9db4697a9ea 3ffcc3bc448731f6 3f9cebb791f29038 63 3f5a4348e84e4771 3f4e175b283c62e4 3ffbedc29f1e74fb 3fab2261c0fef5c7 3fa999999999999a false",
+   "tie": true,
+   "brief": "{\"bets\":150,\"dates\":63,\"grossBp\":33.75,\"netBp\":29.46,\"errorBp\":16.39,\"pGross\":0.012,\"p\":0.0282,\"skillBp\":16.03,\"pSkill\":0.053,\"mark\":0.05,\"pass\":false,\"tie\":true}"
+  },
+  "net ties, skill fails": {
+   "seed": 1783,
+   "look": "150 69 69 3f7300b2e3ab8c99 3f6772819ca39740 3ff9ef2981086e45 3fa269e0cc986c70 69 3f7127b755685777 3f676a78aa49eff2 3ff771afc86896f3 3fa8d4983f199d49 69 3f544cecea18a2a5 3f4ba0c8b05de3a2 3ff7834cfa10aae0 3fb57b864407292d 3fa999999999999a false",
+   "tie": false,
+   "brief": "{\"bets\":150,\"dates\":69,\"grossBp\":46.39,\"netBp\":41.88,\"errorBp\":28.58,\"pGross\":0.036,\"p\":0.0485,\"skillBp\":12.39,\"pSkill\":0.0839,\"mark\":0.05,\"pass\":false}"
+  },
+  "net ties, skill good": {
+   "seed": 2085,
+   "look": "150 62 62 3f76d5decfcdab7a 3f6fcdaefcad34e4 3ff6f9ff9a60c3dc 3fa5fe772d4448a2 62 3f7544f5762f0360 3f6fd8d492767986 3ff55f1e6431cf47 3fa82061c92ffb23 62 3f5dc4049a3d9273 3f4e7744f67402aa 3fff43b8f0d87fb3 3f9708c40c076c12 3fa999999999999a false",
+   "tie": true,
+   "brief": "{\"bets\":150,\"dates\":62,\"grossBp\":55.75,\"netBp\":51.93,\"errorBp\":38.88,\"pGross\":0.043,\"p\":0.0471,\"skillBp\":18.17,\"pSkill\":0.0225,\"mark\":0.05,\"pass\":false,\"tie\":true}"
+  }
+ },
+ "real": [
+  "480 480 480 3f554b5b96eaf7ef 3f3bd9475d529ce8 400877f5f8322deb 3f6a9f673a12192a 480 3f554b5b96eaf7ef 3f3bd9475d529ce8 400877f5f8322deb 3f6a9f673a12192a 480 3f50104da680d16c 3f3b2b0772902a43 4002ebb00c9d0375 3f894aa210c464b5 3fa999999999999a true false 20000 20000",
+  "108 108 108 3f621bd50b7612ef 3f456c67ae34c362 400b0c7ed539614b 3f7411c3f8938d10 108 3f621bd50b7612ef 3f456c67ae34c362 400b0c7ed539614b 3f753f6b85985a72 108 3f6125f3d2ce0ecf 3f44de662397c188 400a4b864e8326ff 3f78a3d1fe65fddf 3f7d41d41d41d41e true false 80000 320000",
+  "588 588 588 3f58090bf7925e68 3f3843345b1f2a11 400fb34b9a3532c4 3f33a8e9c47ba44e 588 3f58090bf7925e68 3f3843345b1f2a11 400fb34b9a3532c4 3f2fb5ae2fc015cd 588 3f53699e2e2d03fd 3f37b9bce5f8483f 400a2ecf4e9f327f 3f582259830a8206 3f5a6d01a6d01a6d true false 24800 1587200"
+ ],
+ "leaks": {
+  "honest": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {},
+   "hash": "e3b0c44298fc1c14",
+   "first": []
+  },
+  "the price of the next day": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {
+    "values": 5,
+    "removed": 5,
+    "moved": 5
+   },
+   "hash": "7038bf4c36962031",
+   "first": [
+    "1281042000000 1281042000000 values",
+    "1281042000000 1281042000000 removed",
+    "1281042000000 1281042000000 moved"
+   ]
+  },
+  "whether the next price is higher": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {
+    "values": 5,
+    "removed": 1,
+    "moved": 2
+   },
+   "hash": "696e6a6a79dd6e40",
+   "first": [
+    "1281042000000 1280869200000 values",
+    "1281042000000 1280869200000 removed",
+    "1334091600000 1334091600000 values"
+   ]
+  },
+  "the next yield": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {
+    "values": 3,
+    "removed": 3,
+    "moved": 3
+   },
+   "hash": "7415b7fccdb31366",
+   "first": [
+    "1307566800000 1307566800000 values",
+    "1307566800000 1307566800000 removed",
+    "1307566800000 1307566800000 moved"
+   ]
+  },
+  "when the next session is": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {
+    "removed": 6,
+    "moved": 6
+   },
+   "hash": "41e26db08b03ee02",
+   "first": [
+    "1281042000000 1281042000000 removed",
+    "1281042000000 1281042000000 moved",
+    "1307566800000 1307566800000 removed"
+   ]
+  },
+  "counts back from the end of the month": {
+   "moments": 68,
+   "dropped": 0,
+   "kinds": {
+    "moment removed": 12,
+    "moment moved": 12
+   },
+   "hash": "f0944f312d461dc0",
+   "first": [
+    "1282856400000 1282856400000 moment removed",
+    "1282856400000 1282770000000 moment removed",
+    "1282856400000 1282856400000 moment moved"
+   ]
+  }
+ },
  "accounts": "1cdbe1478a70b16d",
  "firstAccount": "403e9bff028c8cbc 404578df8d6408aa 61 13 226 0 0 9,227,71,104",
  "funding": "f0c74386e4596810",

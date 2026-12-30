@@ -9,9 +9,9 @@ use jsnum::Seeded;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    clock::{Change, World},
+    clock::{Change, Future, World},
     day::Day,
-    judge::{Bet, Look, Terms, Verdict, by_date, merge_overlaps, verdict},
+    judge::{Bet, Judge, Look, Terms, Verdict, by_date, merge_overlaps, verdict},
     list::{Rows, Stage, TestList},
     sealed::{Market, Period, Periods},
 };
@@ -27,6 +27,8 @@ pub struct Info {
     pub block: usize,
     /// The first period chooses the direction, once.
     pub two_sided: bool,
+    /// Whose rules judge it.
+    pub judge: Judge,
 }
 
 /// One decision. `more` is what the theory needs to work out the return.
@@ -62,7 +64,9 @@ pub trait Theory: Sync {
 
     fn load(&self, from: &Self::Data) -> Result<Self::World, String>;
 
-    /// Decision moments, ascending. They must follow from what was known: the leak check compares them too.
+    /// Decision moments, ascending: `plan(world)` in the JavaScript. They must follow from what was known, and the leak
+    /// check compares them too. JavaScript also accepts a reason in words (`datesKnown`) and then compares nothing;
+    /// here every theory gives its moments, so there is nothing to excuse.
     fn moments(&self, world: &Self::World) -> Vec<i64>;
 
     /// The decisions at some of these moments, in the same order. All at once, so that a theory which fits
@@ -159,70 +163,114 @@ fn versus(bets: Vec<Bet>, rival: &[Bet]) -> Vec<Bet> {
     bets.into_iter().filter_map(against).collect()
 }
 
-/// A decision that changed although only the future did.
+/// What must not depend on the future.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Decision,
+    /// Whether there is a decision at all.
+    Moment,
+    /// The decision of the rule that a theory is compared with. JavaScript doesn't check it.
+    Rival,
+}
+
+/// Something that changed although only the future did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Leak {
+    pub what: What,
     pub change: Change,
     pub cut: i64,
     pub t: i64,
 }
 
-/// Sixty moments and three cuts spread over the first period, as in the JavaScript lab, and the cuts themselves.
-///
-/// In one other future the values change, in a second one dates disappear or come later. Up to the cut, the list
-/// of decision moments and the decisions themselves must stay the same.
-pub fn leak_check<T: Theory>(theory: &T, world: &T::World) -> Vec<Leak> {
-    let period = theory.info().periods.find;
-    let inside = |world: &T::World| -> Vec<i64> {
-        theory
-            .moments(world)
-            .into_iter()
-            .filter(|&t| period.contains(t))
-            .collect()
-    };
-    let all = inside(world);
-    if all.is_empty() {
-        return Vec::new();
+impl Leak {
+    /// As the JavaScript lab says it: "removed" for a decision, "moment removed" for a moment.
+    pub fn how(&self) -> &'static str {
+        match (self.what, self.change) {
+            (What::Decision, Change::Values) => "values",
+            (What::Decision, Change::Removed) => "removed",
+            (What::Decision, Change::Moved) => "moved",
+            (What::Moment, Change::Values) => "moment values",
+            (What::Moment, Change::Removed) => "moment removed",
+            (What::Moment, Change::Moved) => "moment moved",
+            (What::Rival, Change::Values) => "rival values",
+            (What::Rival, Change::Removed) => "rival removed",
+            (What::Rival, Change::Moved) => "rival moved",
+        }
     }
-    let pick = |n: usize| {
-        (0..n)
-            .map(|i| all[(2 * i + 1) * all.len() / (2 * n)])
-            .collect::<Vec<i64>>()
-    };
-    let mut cuts = pick(5)[1..4].to_vec();
-    cuts.push(all[all.len() - 1]);
+}
+
+/// Sixty moments spread over the first period and six cuts, each at a decision, with the three decisions up to each cut:
+/// the same ones as in the JavaScript lab. Rust adds the last decision of the period as a seventh cut, because
+/// nothing after the sixth would be checked otherwise.
+///
+/// Panics when the first period has no decision, because then nothing can be checked.
+pub fn leak_check<T: Theory>(theory: &T, world: &T::World) -> Vec<Leak> {
+    let info = theory.info();
+    let mut inside = theory.moments(world);
+    inside.retain(|&t| info.periods.find.contains(t));
+    let n = inside.len();
+    assert!(n > 0, "{} decides nothing in its first period", info.id);
+    let spots = |of: usize| (0..of).map(move |k| (2 * k + 1) * n / (2 * of));
+    let mut cuts: Vec<usize> = spots(6).chain([n - 1]).collect();
     cuts.dedup();
-    let mut moments = [pick(60), cuts.clone()].concat();
-    moments.sort_unstable();
-    moments.dedup();
+    let close = cuts.iter().flat_map(|&i| i.saturating_sub(2)..=i);
+    let mut chosen: Vec<usize> = spots(60).chain(close).collect();
+    chosen.sort_unstable();
+    chosen.dedup();
+    let moments = |places: &[usize]| places.iter().map(|&i| inside[i]).collect::<Vec<i64>>();
+    future_leaks(theory, world, &moments(&chosen), &moments(&cuts), &mut Seeded::new(17))
+}
+
+/// What changes at these moments when only the future after a cut does: in its values, with days missing, and with
+/// everything a day later. An empty list is a pass.
+///
+/// Up to the cut, the list of decision moments has to stay the same as well, before the first period too.
+pub fn future_leaks<T: Theory>(
+    theory: &T,
+    world: &T::World,
+    moments: &[i64],
+    cuts: &[i64],
+    rand: &mut Seeded,
+) -> Vec<Leak> {
     // As text, a missing number equals a missing number.
-    let decided = |world: &T::World, moments: &[i64]| -> Vec<String> {
+    let texts = |picks: Decisions<T>| picks.iter().map(|p| format!("{p:?}")).collect::<Vec<String>>();
+    let decided = |world: &T::World, moments: &[i64]| {
         let (own, rival) = decide(theory, world, moments);
-        let rival = |i: usize| rival.as_ref().map(|r| &r[i]);
-        (0..moments.len())
-            .map(|i| format!("{:?} {:?}", own[i], rival(i)))
-            .collect()
+        (texts(own), rival.map(texts))
     };
-    let before = decided(world, &moments);
-    let mut rand = Seeded::new(17);
+    let before = decided(world, moments);
+    let plan = theory.moments(world);
     let mut leaks = Vec::new();
-    for &cut in &cuts {
-        for change in [Change::Values, Change::Dates] {
-            let other = world.with_future(cut, change, &mut rand);
-            let past = |list: Vec<i64>| -> Vec<i64> { list.into_iter().filter(|&t| t <= cut).collect() };
-            let (then, now) = (past(all.clone()), past(inside(&other)));
+    for &cut in cuts {
+        for change in [Change::Values, Change::Removed, Change::Moved] {
+            let other = world.with_future(&mut Future::of(world, cut, change, rand));
+            let past = |plan: &[i64]| plan.iter().copied().filter(|&t| t <= cut).collect::<Vec<i64>>();
+            let (then, now) = (past(&plan), past(&theory.moments(&other)));
+            // A moment that is gone is a leak already, and the rule isn't asked about it.
+            let gone = |t: &i64| now.binary_search(t).is_err() && then.binary_search(t).is_ok();
+            let asked: Vec<usize> = (0..moments.len())
+                .filter(|&i| moments[i] <= cut && !gone(&moments[i]))
+                .collect();
+            let after = decided(&other, &asked.iter().map(|&i| moments[i]).collect::<Vec<i64>>());
+            let mut leak = |what: What, t: i64| leaks.push(Leak { what, change, cut, t });
+            let differs = |before: &[String], after: &[String]| -> Vec<i64> {
+                let pairs = asked.iter().zip(after);
+                pairs
+                    .filter(|(i, text)| before[**i] != **text)
+                    .map(|(&i, _)| moments[i])
+                    .collect()
+            };
+            differs(&before.0, &after.0)
+                .into_iter()
+                .for_each(|t| leak(What::Decision, t));
             let only_in = |a: &[i64], b: &[i64]| -> Vec<i64> {
                 a.iter().copied().filter(|t| b.binary_search(t).is_err()).collect()
             };
-            let mut found = [only_in(&then, &now), only_in(&now, &then)].concat();
-            // A moment that is gone is a leak already; the others are decided again.
-            let still = |t: &i64| *t <= cut && now.binary_search(t).is_ok();
-            let (asked, expected): (Vec<i64>, Vec<&String>) =
-                moments.iter().zip(&before).filter(|(t, _)| still(t)).unzip();
-            let after = decided(&other, &asked);
-            found.extend((0..asked.len()).filter(|&i| after[i] != *expected[i]).map(|i| asked[i]));
-            found.sort_unstable();
-            leaks.extend(found.into_iter().map(|t| Leak { change, cut, t }));
+            let changed = [only_in(&then, &now), only_in(&now, &then)].concat();
+            changed.into_iter().for_each(|t| leak(What::Moment, t));
+            if let (Some(before), Some(after)) = (&before.1, &after.1) {
+                differs(before, after).into_iter().for_each(|t| leak(What::Rival, t));
+            }
         }
     }
     leaks
@@ -266,6 +314,9 @@ pub fn brief(look: &Look) -> Map<String, Value> {
     }
     set("mark", p(look.mark));
     set("pass", look.pass.into());
+    if look.tie {
+        set("tie", true.into());
+    }
     row
 }
 
@@ -285,7 +336,7 @@ pub fn judge_find(info: &Info, find: &[Bet]) -> (Verdict, Value) {
     let flip = if info.two_sided && lost() { -1.0 } else { 1.0 };
     let find = turned(find, flip);
     // The mark of the first period doesn't depend on how many tests there are.
-    let judged = verdict(&find, None, &Terms::new(1, 1, info.block, info.two_sided));
+    let judged = verdict(&find, None, &Terms::new(1, 1, info.block, info.two_sided, info.judge));
     let mut result = Map::new();
     result.insert("flip".into(), flip.into());
     result.extend(brief(&judged.find));
@@ -297,7 +348,7 @@ pub fn judge_find(info: &Info, find: &[Bet]) -> (Verdict, Value) {
 pub fn judge_confirm(info: &Info, bets: &Bets, flip: f64, list: &Rows) -> Result<(Verdict, Value), String> {
     let confirm = bets.confirm.as_deref().ok_or("the second period was not opened")?;
     let (find, confirm) = (turned(&bets.find, flip), turned(confirm, flip));
-    let terms = Terms::new(list.tests(), list.confirms(), info.block, info.two_sided);
+    let terms = Terms::new(list.tests(), list.confirms(), info.block, info.two_sided, info.judge);
     let judged = verdict(&find, Some(&confirm), &terms);
     let (Some(second), Some(pooled)) = (&judged.confirm, &judged.pooled) else {
         unreachable!("both periods were given")

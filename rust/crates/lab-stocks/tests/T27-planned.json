@@ -2,7 +2,7 @@
  "node": "v22.14.0",
  "sources": {
   "docs/research/2026-12-30-lab/t27-calendar.mjs": "fce449d2a6f2d175",
-  "lab/core/judge.js": "4754ec19ed2e02ed",
+  "lab/core/judge.js": "eae95906356e14b7",
   "lab/macro/data.js": "a513261398811f9e",
   "lab/stocks/bonds.js": "df127f677254051e"
  },

@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use lab_core::{
     day::HOUR,
+    judge::Judge,
     run::{Info, Outcome, Pick, Theory},
     sealed::{self, Market},
 };
@@ -74,7 +75,7 @@ fn event_hours(panel: &Panel, size: f64) -> Vec<i64> {
     let mut hours = BTreeSet::new();
     for coin in &panel.coins {
         for i in AGE - DAY..(coin.hours() + 1).saturating_sub(DAY) {
-            let change = f64::from(coin.c[i]) / f64::from(coin.c[i - 1]) - 1.0;
+            let change = f64::from(coin.bars.c[i]) / f64::from(coin.bars.c[i - 1]) - 1.0;
             if change.abs() >= size * 0.99 {
                 hours.insert(coin.first + (i + DAY) as i64);
             }
@@ -104,6 +105,7 @@ impl Theory for Rollout {
             periods: sealed::CRYPTO,
             block: 40,
             two_sided: false,
+            judge: Judge::UntilT27,
         }
     }
 

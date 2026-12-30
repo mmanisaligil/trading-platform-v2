@@ -7,9 +7,9 @@
 //! about closures that nobody could plan for, such as 29 and 30 October 2012. T27 has the same fault. The JavaScript
 //! check missed it; the one here finds it, so this theory can be replayed but not run again.
 
-use jsnum::Seeded;
 use lab_core::{
-    clock::{Change, Series, World},
+    clock::{Future, Series, World},
+    judge::Judge,
     run::{Info, Outcome, Pick, Theory},
     sealed::{self, Market},
 };
@@ -55,8 +55,12 @@ impl Closes {
 }
 
 impl World for Closes {
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        Self::new(self.days.with_future(cut, change, rand))
+    fn next(&self, cut: i64) -> Option<i64> {
+        self.days.next(cut)
+    }
+
+    fn with_future(&self, future: &mut Future) -> Self {
+        Self::new(self.days.with_future(future))
     }
 }
 
@@ -80,6 +84,7 @@ impl Theory for TurnOfTheMonth {
             periods: sealed::STOCKS_LONG,
             block: 12,
             two_sided: false,
+            judge: Judge::UntilT27,
         }
     }
 

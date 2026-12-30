@@ -9,6 +9,18 @@ use jsnum::Seeded;
 pub const ALPHA: f64 = 0.05;
 const MIN_DATES: usize = 20;
 const RESAMPLES: usize = 20_000;
+/// The most resamples a close call can get.
+const MOST: usize = 1_600_000;
+
+/// How a p-value near its mark is judged. A test keeps the rules it was locked under.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Judge {
+    /// T1 to T27, as in the JavaScript lab of `0b1165a`: one set of resamples, and p at the mark passes. Only for
+    /// replays: the test list refuses to lock it.
+    UntilT27,
+    /// Every later test: more resamples near the mark. What is still too close to call is a tie, and a tie is no pass.
+    Today,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bet {
@@ -123,69 +135,143 @@ impl Default for How {
 }
 
 pub fn mean_test(x: &[f64], how: &How) -> Test {
-    let n = x.len();
-    let mean = if n > 0 { jsnum::sum(x) / n as f64 } else { 0.0 };
-    let hopeless = |se| Test {
-        n,
-        mean,
-        se,
-        t: 0.0,
-        p: 1.0,
-    };
-    if n < MIN_DATES {
-        return hopeless(f64::NAN);
-    }
-    let block = how.block.min(n / 8).max(1);
-    let draws = n / block;
-    // The mean of the circular block that starts at i, less the overall mean.
-    let mut blocks = vec![0.0; n];
-    let mut sum = jsnum::sum(&x[..block]);
-    let mut squares = 0.0;
-    for i in 0..n {
-        blocks[i] = sum / block as f64 - mean;
-        squares += blocks[i] * blocks[i];
-        sum += x[(i + block) % n] - x[i];
-    }
-    let se = (squares / n as f64 / draws as f64).sqrt();
-    if se.is_nan() || se <= 0.0 {
-        return hopeless(se);
-    }
-    let t = mean / se;
-    let tiny = 1e-9 * se;
-    let mut rand = Seeded::new(how.seed);
-    let mut as_good = 0;
-    for _ in 0..how.resamples {
-        let (mut sum, mut squares) = (0.0, 0.0);
-        for _ in 0..draws {
-            let y = blocks[rand.index(n)];
-            sum += y;
-            squares += y * y;
-        }
-        let k = draws as f64;
-        let d = sum / k;
-        let error = (jsnum::max(0.0, squares / k - d * d) / (k - 1.0)).sqrt();
-        // A resample without any spread is as extreme as it gets, in the direction it lies.
-        let resampled = if error > tiny {
-            d / error
-        } else if d.abs() <= tiny {
-            0.0
-        } else {
-            d * f64::INFINITY
+    Resamples::new(x, how).up_to(how.resamples)
+}
+
+/// The resamples of one mean. They come from one stream of random numbers, so when more are needed the first ones count
+/// again. JavaScript draws them again from the start, with the same outcome.
+struct Resamples {
+    /// Without p, unless there is nothing to draw.
+    test: Test,
+    /// The mean of the circular block that starts at i, less the overall mean. Empty when there is nothing to draw.
+    blocks: Vec<f64>,
+    /// Blocks in one resample.
+    draws: usize,
+    two_sided: bool,
+    rand: Seeded,
+    done: usize,
+    as_good: u32,
+}
+
+impl Resamples {
+    fn new(x: &[f64], how: &How) -> Self {
+        let n = x.len();
+        let mean = if n > 0 { jsnum::sum(x) / n as f64 } else { 0.0 };
+        let block = how.block.min(n / 8).max(1);
+        let mut all = Self {
+            test: Test {
+                n,
+                mean,
+                se: f64::NAN,
+                t: 0.0,
+                p: 1.0,
+            },
+            blocks: Vec::new(),
+            draws: n / block,
+            two_sided: how.two_sided,
+            rand: Seeded::new(how.seed),
+            done: 0,
+            as_good: 0,
         };
-        if if how.two_sided {
-            resampled.abs() >= t.abs()
-        } else {
-            resampled >= t
-        } {
-            as_good += 1;
+        if n < MIN_DATES {
+            return all;
+        }
+        let mut blocks = vec![0.0; n];
+        let mut sum = jsnum::sum(&x[..block]);
+        let mut squares = 0.0;
+        for i in 0..n {
+            blocks[i] = sum / block as f64 - mean;
+            squares += blocks[i] * blocks[i];
+            sum += x[(i + block) % n] - x[i];
+        }
+        all.test.se = (squares / n as f64 / all.draws as f64).sqrt();
+        if all.test.se > 0.0 {
+            all.test.t = mean / all.test.se;
+            all.blocks = blocks;
+        }
+        all
+    }
+
+    /// The test after this many resamples; never fewer than before.
+    fn up_to(&mut self, resamples: usize) -> Test {
+        if self.blocks.is_empty() {
+            return self.test;
+        }
+        let Test { t, se, .. } = self.test;
+        let (blocks, rand) = (&self.blocks[..], &mut self.rand);
+        let tiny = 1e-9 * se;
+        for _ in self.done..resamples {
+            let (mut sum, mut squares) = (0.0, 0.0);
+            for _ in 0..self.draws {
+                let y = blocks[rand.index(blocks.len())];
+                sum += y;
+                squares += y * y;
+            }
+            let k = self.draws as f64;
+            let d = sum / k;
+            let error = (jsnum::max(0.0, squares / k - d * d) / (k - 1.0)).sqrt();
+            // A resample without any spread is as extreme as it gets, in the direction it lies.
+            let resampled = if error > tiny {
+                d / error
+            } else if d.abs() <= tiny {
+                0.0
+            } else {
+                d * f64::INFINITY
+            };
+            let as_good = if self.two_sided {
+                resampled.abs() >= t.abs()
+            } else {
+                resampled >= t
+            };
+            self.as_good += u32::from(as_good);
+        }
+        self.done = resamples;
+        Test {
+            p: f64::from(self.as_good + 1) / (resamples + 1) as f64,
+            ..self.test
         }
     }
-    Test {
-        n,
-        mean,
-        se,
-        t,
-        p: f64::from(as_good + 1) / (how.resamples + 1) as f64,
+}
+
+/// A mean held against the p-value it has to reach.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Against {
+    pub test: Test,
+    /// Resamples drawn in the end.
+    pub resamples: usize,
+    /// A gain whose p is too close to the mark to call.
+    pub tie: bool,
+    pub good: bool,
+}
+
+/// p comes from random resamples and has an error of its own. While it lies within four errors of the mark, the number
+/// of resamples is raised fourfold, up to `most`. What is then still within two errors is a tie, and a tie is no pass.
+pub fn against(x: &[f64], mark: f64, how: &How, most: usize) -> Against {
+    let mut all = Resamples::new(x, how);
+    let error = |n: usize| ((mark * (1.0 - mark)) / n as f64).sqrt();
+    let mut resamples = how.resamples;
+    let mut test = all.up_to(resamples);
+    while (test.p - mark).abs() < 4.0 * error(resamples) && resamples < most {
+        resamples = most.min(4 * resamples);
+        test = all.up_to(resamples);
+    }
+    let tie = test.mean > 0.0 && (test.p - mark).abs() <= 2.0 * error(resamples);
+    Against {
+        test,
+        resamples,
+        tie,
+        good: test.mean > 0.0 && test.p <= mark && !tie,
+    }
+}
+
+/// The judge of T1 to T27.
+fn against_until_t27(x: &[f64], mark: f64, how: &How) -> Against {
+    let test = mean_test(x, how);
+    Against {
+        test,
+        resamples: how.resamples,
+        tie: false,
+        good: test.mean > 0.0 && test.p <= mark,
     }
 }
 
@@ -200,6 +286,8 @@ pub struct Look {
     /// The p-value it had to reach.
     pub mark: f64,
     pub pass: bool,
+    /// Not passed, but only because something was too close to call.
+    pub tie: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -223,17 +311,22 @@ pub struct Terms {
     pub block: usize,
     /// The first period chose the direction, so the marks it touches are halved.
     pub two_sided: bool,
+    pub judge: Judge,
     pub resamples: usize,
+    /// The most resamples a close call can get.
+    pub most: usize,
 }
 
 impl Terms {
-    pub fn new(tests: usize, confirms: usize, block: usize, two_sided: bool) -> Self {
+    pub fn new(tests: usize, confirms: usize, block: usize, two_sided: bool, judge: Judge) -> Self {
         Self {
             tests,
             confirms,
             block,
             two_sided,
+            judge,
             resamples: RESAMPLES,
+            most: MOST,
         }
     }
 }
@@ -248,20 +341,24 @@ pub fn verdict(find: &[Bet], confirm: Option<&[Bet]>, terms: &Terms) -> Verdict 
             ..How::default()
         };
         let enough = terms.resamples.max((40.0 / mark).ceil() as usize);
-        let test = |value: &dyn Fn(&Date) -> f64, resamples| {
-            mean_test(&dates.iter().map(value).collect::<Vec<_>>(), &how(resamples))
+        let all = |value: &dyn Fn(&Date) -> f64| dates.iter().map(value).collect::<Vec<_>>();
+        let test = |value: &dyn Fn(&Date) -> f64| match terms.judge {
+            Judge::UntilT27 => against_until_t27(&all(value), mark, &how(enough)),
+            Judge::Today => against(&all(value), mark, &how(enough), terms.most),
         };
-        let net = test(&|d| d.net, enough);
+        let net = test(&|d| d.net);
         let has_skill = dates.first().is_some_and(|d| d.skill.is_some());
-        let skill = has_skill.then(|| test(&|d| d.skill.expect("as the first date"), enough));
-        let good = |x: &Test| x.mean > 0.0 && x.p <= mark;
+        let skill = has_skill.then(|| test(&|d| d.skill.expect("as the first date")));
+        let both = |is: &dyn Fn(&Against) -> bool| is(&net) && skill.as_ref().is_none_or(is);
+        let pass = both(&|x| x.good);
         Look {
             bets: bets.len(),
             dates: dates.len(),
-            gross: test(&|d| d.gross, terms.resamples),
-            pass: good(&net) && skill.as_ref().is_none_or(good),
-            net,
-            skill,
+            gross: mean_test(&all(&|d| d.gross), &how(terms.resamples)),
+            pass,
+            tie: !pass && both(&|x| x.good || x.tie),
+            net: net.test,
+            skill: skill.map(|s| s.test),
             mark,
         }
     };

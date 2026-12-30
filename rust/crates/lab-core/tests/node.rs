@@ -10,7 +10,7 @@ use jsnum::Seeded;
 use lab_core::{
     account::{Order, Rules, funding_paid, run_account},
     day::DAY,
-    judge::{Bet, How, Look, Terms, Test, by_date, mean_test, merge_overlaps, verdict},
+    judge::{Against, Bet, How, Judge, Look, Terms, Test, against, by_date, mean_test, merge_overlaps, verdict},
     learners::{BoostRules, fit_boost, fit_ridge},
     list::line,
     run::{brief, years},
@@ -64,8 +64,14 @@ fn look_text(look: &Look) -> String {
     )
 }
 
+/// None of these results lies near its mark, so the judge of the first tests has to give the same answers.
 #[test]
-fn the_judge() {
+fn both_judges() {
+    judge_like_node(Judge::Today);
+    judge_like_node(Judge::UntilT27);
+}
+
+fn judge_like_node(judge: Judge) {
     let cases = [
         (60, 1, false, 1, 1),
         (15, 1, false, 3, 1),
@@ -79,7 +85,7 @@ fn the_judge() {
         let confirm = made_up_bets(200 + i as u32, count / 2, i % 2 == 1);
         let terms = Terms {
             resamples: 4000,
-            ..Terms::new(tests, confirms, block, two_sided)
+            ..Terms::new(tests, confirms, block, two_sided, judge)
         };
         let v = verdict(&find, Some(&confirm), &terms);
         let dates: Vec<String> = by_date(&find)
@@ -105,6 +111,107 @@ fn the_judge() {
         });
         assert_eq!(answer, NODE["judged"][format!("{count} bets, blocks of {block}")]);
     }
+}
+
+/// 49 means at, near and far from their mark: some settle after more resamples, some stay a tie. The last one goes up to
+/// the real ceiling of 1.6 million.
+#[test]
+fn means_near_their_mark() {
+    let node = NODE["near"].as_array().unwrap();
+    assert_eq!(node.len(), 49);
+    let text = |mark: f64, a: &Against| {
+        let Against { test, resamples, .. } = a;
+        format!("{} {} {resamples} {} {}", bits(mark), test_text(test), a.tie, a.good)
+    };
+    let sample = |seed, n, lift| {
+        let mut rand = Seeded::new(seed);
+        (0..n).map(|_| rand.draw() - lift).collect::<Vec<f64>>()
+    };
+    let how = |block, resamples| How {
+        block,
+        resamples,
+        ..How::default()
+    };
+    let (mut settled, mut ties) = (0, 0);
+    for k in 0..48 {
+        let x = sample(300 + k as u32, 30 + 17 * k, 0.47);
+        let (block, most) = (1 + 3 * (k % 5), 64_000);
+        let away = [1.0, 0.5, 0.9, 1.02, 0.97, 1.1, 1.3, 3.0][k % 8];
+        let mark = mean_test(&x, &how(block, most)).p * away;
+        let first = 500 * (1 + k % 4);
+        let a = against(&x, mark, &how(block, first), most);
+        assert_eq!(text(mark, &a), node[k], "{k}");
+        settled += usize::from(a.resamples > first && !a.tie);
+        ties += usize::from(a.tie);
+    }
+    assert!(settled > 9 && ties > 9, "{settled} settled, {ties} ties");
+
+    let x = sample(400, 60, 0.42);
+    let mark = mean_test(&x, &how(6, 1_600_000)).p;
+    let a = against(&x, mark, &how(6, 20_000), 1_600_000);
+    assert_eq!(text(mark, &a), node[48]);
+    assert_eq!((a.resamples, a.tie), (1_600_000, true));
+}
+
+/// A tie of the result, of what it earned beyond the simpler rule, or of neither.
+#[test]
+fn looks_near_their_mark() {
+    let kinds = NODE["close"].as_object().unwrap();
+    assert_eq!(kinds.len(), 6);
+    for (kind, node) in kinds {
+        let seed = node["seed"].as_u64().unwrap() as u32;
+        let bets = made_up_bets(seed, 150, seed % 2 == 1);
+        let terms = Terms {
+            resamples: 1000,
+            most: 16_000,
+            ..Terms::new(1, 1, 2, false, Judge::Today)
+        };
+        let look = verdict(&bets, None, &terms).find;
+        assert_eq!(look_text(&look), node["look"], "{kind}");
+        assert_eq!(look.tie, node["tie"] == true, "{kind}");
+        assert_eq!(line(&Value::Object(brief(&look))), node["brief"], "{kind}");
+        let first_judge = Terms {
+            judge: Judge::UntilT27,
+            ..terms
+        };
+        assert!(!verdict(&bets, None, &first_judge).find.tie, "{kind}");
+    }
+}
+
+/// T27's real days, date by date as Node had them. Its second period lies near the mark, so today's judge draws more.
+#[test]
+fn real_days_near_their_mark() {
+    type FullDay = (i64, usize, f64, f64, f64);
+    let file: Value = serde_json::from_str(include_str!("../../lab-stocks/tests/T27.json")).unwrap();
+    let days = |stage: &str| -> Vec<Bet> {
+        let full: Vec<FullDay> = serde_json::from_str(file["stages"][stage]["full"].as_str().unwrap()).unwrap();
+        let bet = |&(t, _, _, net, skill): &FullDay| Bet {
+            t,
+            key: "BOND".into(),
+            side: 1.0,
+            ret: net,
+            cost: 0.0,
+            start: t,
+            end: t,
+            skill: Some(skill),
+        };
+        full.iter().map(bet).collect()
+    };
+    let (find, confirm) = (days("find"), days("confirm"));
+    let v = verdict(&find, Some(&confirm), &Terms::new(31, 7, 12, false, Judge::Today));
+    let looks = [&v.find, v.confirm.as_ref().unwrap(), v.pooled.as_ref().unwrap()];
+    for (look, node) in looks.into_iter().zip(NODE["real"].as_array().unwrap()) {
+        let node = node.as_str().unwrap();
+        assert!(
+            node.starts_with(&format!("{} {} ", look_text(look), look.tie)),
+            "{look:?}\n{node}"
+        );
+    }
+    let drawn = NODE["real"][1].as_str().unwrap().rsplit(' ').next().unwrap();
+    assert!(
+        drawn.parse::<u32>().unwrap() > 20_000,
+        "it was meant to be a close call"
+    );
 }
 
 #[test]

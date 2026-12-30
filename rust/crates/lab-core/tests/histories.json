@@ -1,12 +1,12 @@
 {
  "node": "v22.14.0",
  "sources": {
-  "lab/core/clock.js": "99729fabf25e27e1",
-  "lab/core/judge.js": "4754ec19ed2e02ed",
+  "lab/core/clock.js": "0dd2a4d17a400a8e",
+  "lab/core/judge.js": "eae95906356e14b7",
   "lab/core/register.js": "6dd3dadae6ea448f",
-  "lab/core/run.js": "a50db97958c1a7c1"
+  "lab/core/run.js": "00a8a1702be7767b"
  },
- "list": "476727241ca008a7",
+ "list": "16a451b6199be811",
  "theories": {
   "strong": {
    "seed": 1,
@@ -45,6 +45,11 @@
    "find": 0.004,
    "confirm": 0.004,
    "rival": true
+  },
+  "close": {
+   "seed": 8,
+   "find": 0.001295,
+   "confirm": 0.004
   }
  },
  "histories": {
@@ -82,7 +87,7 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    }
   ],
   "a fail": [
@@ -126,7 +131,7 @@
    {
     "step": "confirm fades",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"fades\",\"hash\":\"429967dec5ccc4c2\",\"pass\":false,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":-1.28,\"netBp\":-3.28,\"errorBp\":4.44,\"pGross\":0.611,\"p\":0.766,\"mark\":0.00625,\"pass\":false},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":22.26,\"netBp\":20.26,\"errorBp\":3.65,\"pGross\":0.00005,\"p\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":-3.3}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"fades\",\"hash\":\"429967dec5ccc4c2\",\"pass\":false,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":-1.28,\"netBp\":-3.28,\"errorBp\":4.44,\"pGross\":0.611,\"p\":0.766,\"mark\":0.00556,\"pass\":false},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":22.26,\"netBp\":20.26,\"errorBp\":3.65,\"pGross\":0.00005,\"p\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":-3.3}}}}"
    },
    {
     "step": "confirm fades",
@@ -168,7 +173,7 @@
    {
     "step": "confirm other",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000379,\"mark\":0.00152,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000357,\"mark\":0.00143,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
    },
    {
     "step": "void other",
@@ -205,7 +210,7 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    }
   ],
   "a changed file": [
@@ -257,7 +262,7 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    }
   ],
   "a file that is gone": [
@@ -311,7 +316,7 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    },
    {
     "step": "confirm strong",
@@ -363,7 +368,7 @@
    {
     "step": "confirm other",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000379,\"mark\":0.00152,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.005,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000357,\"mark\":0.00143,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
    },
    {
     "step": "crash strong",
@@ -373,7 +378,7 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000379,\"mark\":0.00152,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.005,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000357,\"mark\":0.00143,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    }
   ],
   "interrupted while writing a line": [
@@ -430,12 +435,12 @@
    {
     "step": "confirm strong",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000379,\"mark\":0.00152,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"strong\",\"hash\":\"deb8b0a26f48a5f0\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":26.45,\"netBp\":24.45,\"errorBp\":4.68,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.005,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":35.63,\"netBp\":33.63,\"errorBp\":3.32,\"pGross\":0.00005,\"p\":0.0000357,\"mark\":0.00143,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":24.5}}}}"
    },
    {
     "step": "confirm other",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000379,\"mark\":0.00152,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"other\",\"hash\":\"5cfeb2fd0ecb309a\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":46.34,\"netBp\":44.34,\"errorBp\":4.51,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.005,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":43.4,\"netBp\":41.4,\"errorBp\":2.92,\"pGross\":0.00005,\"p\":0.0000357,\"mark\":0.00143,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":44.3}}}}"
    }
   ],
   "a rule that sees the future": [
@@ -474,7 +479,7 @@
    {
     "step": "confirm reversed",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"reversed\",\"hash\":\"34b9ac361a9c5d61\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":41.47,\"netBp\":39.47,\"errorBp\":4.82,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":39.38,\"netBp\":37.38,\"errorBp\":3.17,\"pGross\":0.00005,\"p\":0.0000195,\"mark\":0.000781,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":39.5}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"reversed\",\"hash\":\"34b9ac361a9c5d61\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":41.47,\"netBp\":39.47,\"errorBp\":4.82,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":39.38,\"netBp\":37.38,\"errorBp\":3.17,\"pGross\":0.00005,\"p\":0.0000184,\"mark\":0.000735,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":39.5}}}}"
    }
   ],
   "a simpler rule to beat": [
@@ -491,7 +496,24 @@
    {
     "step": "confirm versus",
     "refused": false,
-    "added": "{\"event\":\"confirm\",\"id\":\"versus\",\"hash\":\"b1256a9bd57275a1\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":42.75,\"netBp\":40.75,\"errorBp\":4.69,\"pGross\":0.00005,\"p\":0.00005,\"skillBp\":44.63,\"pSkill\":0.00005,\"mark\":0.00625,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":44.79,\"netBp\":42.79,\"errorBp\":3.19,\"pGross\":0.00005,\"p\":0.0000391,\"skillBp\":47.63,\"pSkill\":0.0000391,\"mark\":0.00156,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":40.8}}}}"
+    "added": "{\"event\":\"confirm\",\"id\":\"versus\",\"hash\":\"b1256a9bd57275a1\",\"pass\":true,\"result\":{\"confirm\":{\"bets\":300,\"dates\":300,\"grossBp\":42.75,\"netBp\":40.75,\"errorBp\":4.69,\"pGross\":0.00005,\"p\":0.00005,\"skillBp\":44.63,\"pSkill\":0.00005,\"mark\":0.00556,\"pass\":true},\"pooled\":{\"bets\":699,\"dates\":699,\"grossBp\":44.79,\"netBp\":42.79,\"errorBp\":3.19,\"pGross\":0.00005,\"p\":0.0000368,\"skillBp\":47.63,\"pSkill\":0.0000368,\"mark\":0.00147,\"pass\":true},\"years\":{\"1971\":{\"dates\":300,\"netBp\":40.8}}}}"
+   }
+  ],
+  "too close to call": [
+   {
+    "step": "lock close",
+    "refused": false,
+    "added": "{\"event\":\"lock\",\"id\":\"close\",\"round\":99,\"title\":\"Made up: close\",\"files\":[\"shared.txt\",\"close.txt\"],\"hash\":\"c4a7aebc8f94dd1a\"}"
+   },
+   {
+    "step": "find close",
+    "refused": false,
+    "added": "{\"event\":\"find\",\"id\":\"close\",\"hash\":\"c4a7aebc8f94dd1a\",\"pass\":false,\"result\":{\"flip\":1,\"bets\":399,\"dates\":399,\"grossBp\":8.88,\"netBp\":6.88,\"errorBp\":4.1,\"pGross\":0.019,\"p\":0.0501,\"mark\":0.05,\"pass\":false,\"tie\":true,\"years\":{\"1970\":{\"dates\":364,\"netBp\":6.4},\"1971\":{\"dates\":35,\"netBp\":11.6}}}}"
+   },
+   {
+    "step": "confirm close",
+    "refused": true,
+    "added": null
    }
   ]
  }

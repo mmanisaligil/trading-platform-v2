@@ -3,6 +3,7 @@
 use std::{fs, path::PathBuf};
 
 use lab_core::{
+    judge::Judge,
     list::{Rows, Stage, TestList, line},
     rules::{self, Built},
     run::Info,
@@ -49,6 +50,7 @@ fn info(id: &'static str) -> Info {
         periods,
         block: 1,
         two_sided: false,
+        judge: Judge::Today,
     }
 }
 
@@ -91,6 +93,18 @@ fn a_test_locked_in_javascript_cannot_be_run() {
             .unwrap_err()
             .contains("already locked")
     );
+}
+
+/// The first judge is more lenient near a mark, so it is only there for replays.
+#[test]
+fn a_new_test_cannot_choose_the_first_judge() {
+    let folder = Folder::new("judge");
+    let old = Info {
+        judge: Judge::UntilT27,
+        ..info("A")
+    };
+    assert!(folder.list(None).lock(&old, &files()).unwrap_err().contains("judge"));
+    assert!(!folder.0.join("tests.jsonl").exists());
 }
 
 #[test]

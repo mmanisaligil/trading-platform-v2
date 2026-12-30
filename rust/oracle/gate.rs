@@ -5,7 +5,6 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
 use lab_core::{
-    clock::Change,
     day::Day,
     judge::{Bet, Date, by_date},
     list::{Rows, Stage, line},
@@ -103,7 +102,7 @@ fn day_line(d: &Date) -> String {
 }
 
 /// One fingerprint per year.
-fn by_year<R>(rows: &[R], t: impl Fn(&R) -> i64, text: impl Fn(&R) -> String) -> BTreeMap<String, String> {
+pub fn by_year<R>(rows: &[R], t: impl Fn(&R) -> i64, text: impl Fn(&R) -> String) -> BTreeMap<String, String> {
     let mut years: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in rows {
         years
@@ -244,11 +243,10 @@ pub fn refuses_sealed_files(good: &str, market: Market) {
     );
 }
 
-/// Changed future: in which kinds of other future did an earlier decision change?
-pub fn leaks<T: Theory>(theory: &T, world: &T::World) -> Vec<Change> {
-    let found = run::leak_check(theory, world);
-    let kinds = [Change::Values, Change::Dates].into_iter();
-    kinds
-        .filter(|&kind| found.iter().any(|leak| leak.change == kind))
-        .collect()
+/// Changed future: in which ways did something decided earlier change?
+pub fn leaks<T: Theory>(theory: &T, world: &T::World) -> Vec<&'static str> {
+    let mut ways: Vec<&str> = run::leak_check(theory, world).iter().map(run::Leak::how).collect();
+    ways.sort_unstable();
+    ways.dedup();
+    ways
 }

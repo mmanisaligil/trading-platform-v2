@@ -20,7 +20,8 @@ export const say = (text) => process.stdout.write(`${text}\n`);
 export const hash = (data) => crypto.createHash('sha256').update(data).digest('hex').slice(0, 16);
 
 /** The JavaScript a comparison file was made from, so that a later change to it is noticed (rust/checks/tests/oracle.rs). */
-export const sources = (files) => Object.fromEntries(files.map(f => [f, hash(fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'))]));
+export const sources = (files, text = today) => Object.fromEntries(files.map(f => [f, hash(text(f))]));
+export const today = (file) => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const view = new DataView(new ArrayBuffer(8));
 export const fromBits = (high, low) => { view.setUint32(0, high); view.setUint32(4, low); return view.getFloat64(0); };

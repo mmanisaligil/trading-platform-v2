@@ -4,6 +4,8 @@
 //! then. That can't stop a rule from reading the finished list on purpose, so [`crate::run::leak_check`]
 //! changes the future and looks whether an earlier decision changes with it.
 
+use std::collections::HashMap;
+
 use jsnum::Seeded;
 
 use crate::{day::DAY, sealed::Market};
@@ -59,15 +61,26 @@ impl<R: Row> Series<R> {
         &self.rows
     }
 
+    /// When the first row after `cut` becomes known.
+    pub fn next(&self, cut: i64) -> Option<i64> {
+        self.rows
+            .get(self.rows.partition_point(|r| r.known() <= cut))
+            .map(Row::known)
+    }
+
     /// The same past with another future.
-    pub fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        let from = self.rows.partition_point(|r| r.known() <= cut);
+    pub fn with_future(&self, future: &mut Future) -> Self {
+        let from = self.rows.partition_point(|r| r.known() <= future.cut);
         let mut rows = self.rows[..from].to_vec();
         for r in &self.rows[from..] {
-            match change {
-                Change::Values => rows.push(r.scaled(&mut || factor(rand))),
-                Change::Dates if removed(rand) => {}
-                Change::Dates => rows.push(r.moved(DAY)),
+            match future.change {
+                Change::Values => rows.push(r.scaled(&mut || future.factor())),
+                Change::Removed => {
+                    if !future.removes(r.known()) {
+                        rows.push(r.clone());
+                    }
+                }
+                Change::Moved => rows.push(r.moved(DAY)),
             }
         }
         rows.retain(|r| r.about() < self.sealed_from);
@@ -81,25 +94,56 @@ impl<R: Row> Series<R> {
 /// What is different in the other future.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// Every number is multiplied by its own random factor. The JavaScript lab of `0b1165a` checks only this.
+    /// Every number is multiplied by its own random factor.
     Values,
-    /// A third of the later dates is gone and the rest come later. This finds a rule that knows a calendar
-    /// too early, as T27's did.
-    Dates,
+    /// The first day after the cut is missing in every series, and so is about one later day in ten, as if markets had
+    /// closed without notice. This finds a rule that knows a calendar too early, as T27's did.
+    Removed,
+    /// Everything after the cut comes a day later.
+    Moved,
 }
 
-/// Between a half and one and a half.
-pub fn factor(rand: &mut Seeded) -> f64 {
-    0.5 + rand.draw()
+/// One other future, shared by all series of a world: a day that is missing is missing everywhere. The random numbers
+/// come in the order of the JavaScript, so both labs see the same other futures.
+pub struct Future<'a> {
+    pub cut: i64,
+    pub change: Change,
+    pub rand: &'a mut Seeded,
+    /// The day on which the first value after the cut becomes known.
+    first: Option<i64>,
+    removed: HashMap<i64, bool>,
 }
 
-/// Whether a later date disappears: one in three.
-pub fn removed(rand: &mut Seeded) -> bool {
-    rand.draw() < 1.0 / 3.0
+impl<'a> Future<'a> {
+    pub fn of(world: &impl World, cut: i64, change: Change, rand: &'a mut Seeded) -> Self {
+        Self {
+            cut,
+            change,
+            rand,
+            first: world.next(cut).map(|t| t.div_euclid(DAY)),
+            removed: HashMap::new(),
+        }
+    }
+
+    /// Between a half and one and a half.
+    pub fn factor(&mut self) -> f64 {
+        0.5 + self.rand.draw()
+    }
+
+    /// Is the day of this later moment missing?
+    pub fn removes(&mut self, t: i64) -> bool {
+        let day = t.div_euclid(DAY);
+        let rand = &mut *self.rand;
+        let first = self.first == Some(day);
+        *self.removed.entry(day).or_insert_with(|| first || rand.draw() < 0.1)
+    }
 }
 
 /// The market data of one theory.
 pub trait World: Sized + Sync {
-    /// The same past with another future: everything known after `cut` may be different.
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self;
+    /// When the first value after `cut` becomes known, in whichever series that is.
+    fn next(&self, cut: i64) -> Option<i64>;
+
+    /// The same past with another future: everything known after its cut may be different.
+    fn with_future(&self, future: &mut Future) -> Self;
 }

@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use jsnum::Seeded;
 use lab_core::{
-    clock::{Change, World, factor, removed},
+    clock::{Change, Future, World},
     day::{DAY, Day, HOUR},
     sealed::Market,
 };
@@ -208,21 +208,31 @@ fn same_bars(a: &Stock, b: &Stock, i: usize) -> bool {
     (i - 4..=i).all(|k| near(a.c[k] / a.o[k], b.c[k] / b.o[k]) && near(a.h[k] / a.l[k], b.h[k] / b.l[k]))
 }
 
+/// The exchange announces its sessions, so a date counts as known a day before it opens.
+fn announced(d: &Session) -> i64 {
+    d.open - DAY
+}
+
 impl World for StockPanel {
-    /// The exchange announces its sessions, so a date counts as known a day before it opens.
-    fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        match change {
+    fn next(&self, cut: i64) -> Option<i64> {
+        self.days.iter().map(announced).find(|&t| t > cut)
+    }
+
+    fn with_future(&self, future: &mut Future) -> Self {
+        let cut = future.cut;
+        match future.change {
             Change::Values => {
                 let from = self.days.partition_point(|d| d.close <= cut);
                 let scaled = |stock: &Stock, seed: u32| {
                     let rand = std::cell::RefCell::new(Seeded::new(seed));
                     stock.each(|x| {
                         let mut x = x.to_vec();
-                        x[from..].iter_mut().for_each(|x| *x *= factor(&mut rand.borrow_mut()));
+                        x[from..].iter_mut().for_each(|x| *x *= 0.5 + rand.borrow_mut().draw());
                         x
                     })
                 };
-                let seeds: Vec<u32> = self.stocks.iter().map(|_| 1 + rand.index(1 << 30) as u32).collect();
+                let seed = |_| 1 + future.rand.index(1 << 30) as u32;
+                let seeds: Vec<u32> = self.stocks.iter().map(seed).collect();
                 let stocks = self
                     .stocks
                     .par_iter()
@@ -231,13 +241,19 @@ impl World for StockPanel {
                     .collect();
                 Self::new(self.days.clone(), stocks)
             }
-            Change::Dates => {
-                let later = |d: &Session| d.open > cut + DAY;
-                let kept: Vec<usize> = (0..self.days.len())
-                    .filter(|&i| !later(&self.days[i]) || !removed(rand))
-                    .collect();
+            Change::Removed => {
+                let stays = |d: &Session| announced(d) <= cut || !future.removes(announced(d));
+                let kept: Vec<bool> = self.days.iter().map(stays).collect();
+                fn only<T: Clone>(all: &[T], kept: &[bool]) -> Vec<T> {
+                    let pairs = all.iter().zip(kept);
+                    pairs.filter(|x| *x.1).map(|x| x.0.clone()).collect()
+                }
+                let stocks = self.stocks.par_iter().map(|s| s.each(|x| only(x, &kept))).collect();
+                Self::new(only(&self.days, &kept), stocks)
+            }
+            Change::Moved => {
                 let moved = |d: &Session| {
-                    let by = if later(d) { DAY } else { 0 };
+                    let by = if announced(d) > cut { DAY } else { 0 };
                     let date = Day::at(d.date.parse::<Day>().expect("a date from the calendar").start() + by);
                     Session {
                         date: date.to_string(),
@@ -248,13 +264,7 @@ impl World for StockPanel {
                         early_close: d.early_close,
                     }
                 };
-                let days = kept.iter().map(|&i| moved(&self.days[i])).collect();
-                let stocks = self
-                    .stocks
-                    .par_iter()
-                    .map(|s| s.each(|x| kept.iter().map(|&i| x[i]).collect()))
-                    .collect();
-                Self::new(days, stocks)
+                Self::new(self.days.iter().map(moved).collect(), self.stocks.clone())
             }
         }
     }

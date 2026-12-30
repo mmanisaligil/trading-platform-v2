@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     day::{DAY, Day},
+    judge::Judge,
     rules::{self, Built},
     run::Info,
 };
@@ -171,6 +172,9 @@ impl TestList {
 
     /// Hashes the rules and counts the test, for good.
     pub fn lock(&self, info: &Info, files: &[String]) -> Result<Map<String, Value>, String> {
+        if info.judge != Judge::Today {
+            return Err(format!("{} asks for the judge of finished tests", info.id));
+        }
         let held = self.hold()?;
         if held.rows.find("lock", info.id).is_some() {
             return Err(format!("{} is already locked", info.id));
