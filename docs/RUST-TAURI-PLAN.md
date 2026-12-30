@@ -1,7 +1,7 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
 **Status: approved by the user on 2026-12-30.** Phases 0 and 2 are built on this branch (`rust/README.md`), and phase 2 passed its gate
-(section 5). **The JavaScript judge changed while phase 2 was being built, so Rust needs that change before its first new theory** (section 10).
+(section 5). **Rust now has the repaired judge of 30 December as well,** so new theories can move there when you say so (section 10).
 Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
@@ -137,7 +137,7 @@ when the price files are missing. The Rust version must show signals for every s
 5. Both languages go through the same made-up test histories on a copy of the list: a pass, a fail, a withdrawal, a changed file, a
    repeated result, and a run that was interrupted. They must accept and refuse the same steps.
 
-**The gate was passed on 2026-12-30.** `cargo test` repeats all of it in about a minute.
+**The gate was passed on 2026-12-30.** `cargo test` repeats all of it, in about four minutes on four processors.
 
 | Test | Bets, first and second period | Tests on the list then | Compared with JavaScript |
 |---|---|---:|---|
@@ -145,6 +145,7 @@ when the price files are missing. The Rust version must show signals for every s
 | T19, crypto | 1,786 and 3,624 | 23 | The same |
 | T18b, index | 432 and 107 | 19 | The same |
 | T27, Treasuries | 480 and 108 | 31 | Every bet and day, at most 4.5e-16 apart |
+| T29, crypto, under the repaired judge | 1,387 and 972 days, 5,185 orders filled | 32 | Every list, order and day, equal to the last bit |
 
 The recorded rows came out word for word. The leak check with moved dates found T27's calendar fault, and the same fault in T18b, which
 `docs/LAB-FINDINGS.md` doesn't mention yet. T18b had failed anyway. T27 with the corrected calendar passes the leak check and gives the numbers in round 9 of
@@ -228,6 +229,8 @@ In plain terms, from the first measurements:
   than extra threads.
 - **Part of today's slowness is not JavaScript's fault.** Loading turns every date into text and back. Changing three lines made the
   100-stock load about 4 times faster in Node with identical data. The lab has that now.
+- **The leak check is now most of a big test.** It compares with 21 other futures instead of 8. On four processors, T14 takes 2 minutes 11 seconds in Rust, 1:56 of it for the
+  leak check. Node takes 4 minutes 41 with the old, smaller check. T29 takes 9 seconds in Rust and 22 in Node.
 - **Where you won't notice much:** a crypto test already takes 6 seconds, and all 364 tests take 9. Rust also has to compile: the first
   app build took 5 minutes and later ones 51 seconds.
 
@@ -239,7 +242,8 @@ The times in section 4 are Claude's working time, including building and testing
 also took about 10 minutes and covers roughly a quarter of the lab's code. Both were throwaway code without tests, error messages or
 review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me.
 
-**Phase 2 took about 1 hour 35 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included.
+**Phase 2 took about 1 hour 35 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included. The repaired judge and T29 took
+about 50 minutes more.
 
 **Your part** is trying the app after phases 1 and 4, and approving each merge. That will probably set the pace, not the coding.
 
@@ -248,7 +252,7 @@ review, which usually take several times longer than the first version. Being wr
 **Frontend branch.** Merge `claude/frontend-rework-648864` before phase 1. It changes 42 files, and one of them conflicts (Order Ticket);
 the roadmap says how to resolve it. It also stores the fonts locally, which the app needs because it blocks outside addresses.
 
-**Research on `feat/lab` doesn't stop.** Until Rust has the judge of `f488772`, new theories are written in JavaScript as now. After that:
+**Research on `feat/lab` doesn't stop.** New theories are written in JavaScript until you decide to move them. Rust is ready for that. After the move:
 
 - **A test finishes in the language it was locked in.** Nothing is translated between locking and confirming.
 - **T27 stays in JavaScript, and it isn't proven.** It passed both periods as locked. The attack then found that its calendar knew two
@@ -260,12 +264,15 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
   Only the few needed for the gate are ported.
 - **The Rust lab's rules are frozen the same way.** Each lock also covers the libraries and the compiler, and the program refuses to run
   if it was built from different code.
-- **Phase 2 copied the lab of `0b1165a`, and the lab has changed since** (`f488772`, the same evening). The judge now draws more resamples when a
-  result lies near its mark, and a tie is no pass. The leak check now also changes dates. Until Rust has both, theories are locked in JavaScript.
-- **Merging today's `feat/lab` turns one Rust check red, on purpose:** it notices that the JavaScript behind the comparison files has changed. The
-  four old theories no longer run under the new judge, so their comparison files can only be made again from `0b1165a`.
-- **The 27 tests that were not ported were locked under the older leak check.** It changed values but not dates, never tried the last 30% of a
-  period, and left out the rule a theory is compared with. Rust's check does all of that. The new JavaScript one still leaves out the last.
+- **The lab changed the evening phase 2 was built** (`f488772`), and Rust followed the same night. Near a mark the judge now draws up to 1.6 million
+  resamples, and what is still too close is a tie, which is no pass. The leak check now also removes and moves dates.
+- **T1 to T27 keep their old judge in both languages.** Rust has both and refuses to lock a new test with the old one.
+- **T29 never comes near a mark, so it doesn't test the new part of the judge.** That was compared with Node on 49 made-up results at and near their marks,
+  and on T27's real days. T27 needs up to 1,587,200 resamples there and still passes, as locked and with its calendar fault.
+- **Rust's leak check is stricter than JavaScript's in four places:** it also checks the last decision of the period (JavaScript leaves out the last twelfth), the rule a
+  theory is compared with, other dates in the two big price tables, and the decision moments even when a theory gives a reason in words. So Rust can refuse a rule
+  that JavaScript lets through, but not the other way round: both compare with the same changed prices, which `cargo test` checks for the big tables too.
+- **When the JavaScript lab changes again, `cargo test` turns red on purpose.** The change has to be copied before the next lock in Rust.
 
 **The biggest risks:**
 
@@ -285,7 +292,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 | 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed. Otherwise the three crypto screens are archived with it |
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
-| 4 | When do new theories move to Rust? | **When phase 2 has passed its gate and Rust has the judge of `f488772`.** Until then research goes on in JavaScript |
+| 4 | When do new theories move to Rust? | **Now, between two rounds.** Both conditions are met: the gate is passed and Rust has the repaired judge. Until you say yes, research goes on in JavaScript |
 | 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decide before 3 March 2027,** together with the open question about the GO threshold. I'd keep the book running unchanged until then |
 | 6 | An installer, or just the program file? | **Just the program file.** An installer needs the Tauri command-line tool, which isn't installed. I'd install it only with your yes |
 | 7 | Use the faster three-line loading in the JavaScript lab now? | **Yes, between two theories,** because it changes a file that locks depend on |
