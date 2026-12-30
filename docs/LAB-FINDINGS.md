@@ -142,9 +142,10 @@ Research: `docs/research/2026-12-30-lab/`.
 | **T27, second period** | 2016–24 | +24.1 | **+22.1** | 7 | **passed**: p 0.005 against 0.007; 20.9 better than average days |
 | **T27, both together** | 1976–2024 | +16.7 | **+14.7** | 4 | **passed as locked**: p 0.0002 against 0.0016; 11.9 better than average days, p 0.0013. Corrected below: a tie |
 
-**The attack found a fault in T27.** The code took its trading days from the finished list of yields, so on two dates it "knew" that the
-market would close unexpectedly: the hurricanes of September 1985 and October 2012. It bought a day earlier than anyone could have
-planned. The leak check can't see this, because it changes values and never dates. No entry in the second period is affected.
+**The attack found a fault in T27.** The code took its trading days from the finished list of yields, so in at least two months it
+"knew" that the market would close unexpectedly: the hurricanes of September 1985 and October 2012. It bought a day earlier than anyone could
+have planned. Three more months have closures that are not ordinary holidays, May 1978, May 1979 and April 1994. Whether they were announced
+in time is unchecked. The leak check can't see this, because it changes values and never dates. No entry in the second period is affected.
 
 | T27 with those two entries corrected | Net | p | Better than average days | p | Mark |
 |---|---|---|---|---|---|
@@ -153,7 +154,9 @@ planned. The leak check can't see this, because it changes values and never date
 | Both together | +14.5 | 0.0002 | +11.7 | **0.00163** | **0.00161** |
 
 The last line is a tie: three runs of 1.5 million resamples gave 0.00158, 0.00163 and 0.00168. The two months dropped altogether
-give 0.0017. At 3 bp of cost instead of 2 it is 0.0032, a clear miss. The gain after costs is solid; that it beats average days by enough, after 31
+give 0.0017, all five odd months dropped 0.0012, mostly because April 1994 was a loss of 141 bp. At 3 bp of cost instead of 2 it is 0.0032,
+a clear miss. The pass as locked was thin too: the judge draws only about 25,000 resamples here, and 1.5 million give 0.00146 instead of
+0.00125. The calculation is `docs/research/2026-12-30-lab/t27-calendar.mjs`. The gain after costs is solid; that it beats average days by enough, after 31
 tests, is not. This was worked out after the result, so it is a check and not a new test.
 
 **Verdicts of the attackers.** [Codex](research/2026-12-30-lab/attack-T27-codex.md): "stands with limits", and it would not put money into

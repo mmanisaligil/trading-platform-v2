@@ -14,6 +14,9 @@ mark. Waiting for the user:
 
 - **The sealed data for T27** (2025 and 2026, 24 months). It opens once. Two years are too short to prove or disprove a gain of
   this size, so the advice is to follow it on paper from January 2027 first and open the sealed years when a decision is due.
+- **Two repairs to the judge, before any new kind of test relies on it:** the leak check should also change dates (it missed the calendar
+  fault in T27), and the number of resamples should rise when a result lies close to its mark. Both touch `lab/core`, so they change the
+  hash of every lock; do them between rounds.
 - **Holding overnight, and an ordinary broker.** T27 holds a bond fund for three nights a month. The 2026-10-11 decision is
   intraday only, on Binance contracts. Which funds the user's broker offers is unchecked.
 - **Buybacks with priority for fewer than 100 shares:** worth following by hand? The
