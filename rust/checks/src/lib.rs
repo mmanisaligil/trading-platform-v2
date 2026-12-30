@@ -64,7 +64,7 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
             "tauri-plugin-single-instance",
         ],
     ),
-    ("checks", &[], &["serde_json"]),
+    ("checks", &[], &["serde_json", "sha2"]),
 ];
 
 /// Never reachable, however long the chain and whatever the table above says.

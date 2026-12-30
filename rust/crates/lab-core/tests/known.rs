@@ -17,6 +17,9 @@ static NODE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str
 
 const BAR: f64 = 300_000.0;
 
+/// The bar on which an order was placed, the bar of its exit unless it never filled, and what it made.
+type Saved = (f64, Option<f64>, f64);
+
 /// 40,509 trades of the 5-minute stock test, on $50 with $30 a trade.
 #[test]
 fn three_stock_rules() {
@@ -82,7 +85,7 @@ fn the_s1_scenario() {
         NODE["last"].as_i64().unwrap() < Market::Crypto.sealed_from(),
         "a bar from the sealed period"
     );
-    let coins: Vec<(&String, Vec<(f64, Option<f64>, f64)>)> = NODE["orders"]
+    let coins: Vec<(&String, Vec<Saved>)> = NODE["orders"]
         .as_object()
         .unwrap()
         .iter()
@@ -92,7 +95,7 @@ fn the_s1_scenario() {
     for (wait, trades, r) in [(5.0, 1002, 0.0414), (6.0, 987, 0.0329)] {
         let mut all = Vec::new();
         for (coin, orders) in &coins {
-            let order = |&(placed, exit, ret): &(f64, Option<f64>, f64)| Order {
+            let order = |&(placed, exit, ret): &Saved| Order {
                 key: (*coin).clone(),
                 placed,
                 released: exit.unwrap_or(placed + wait) + 0.5,

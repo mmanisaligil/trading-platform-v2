@@ -471,6 +471,7 @@ name = "checks"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1959,6 +1960,8 @@ dependencies = [
  "lab-core",
  "macro-data",
  "rayon",
+ "serde_json",
+ "sha2",
  "store",
 ]
 
@@ -1970,6 +1973,8 @@ dependencies = [
  "lab-core",
  "macro-data",
  "rayon",
+ "serde_json",
+ "sha2",
  "store",
 ]
 
@@ -3419,7 +3424,6 @@ name = "store"
 version = "0.1.0"
 dependencies = [
  "lab-core",
- "rayon",
  "serde",
  "serde_json",
 ]
@@ -4243,6 +4247,8 @@ name = "us-session"
 version = "0.1.0"
 dependencies = [
  "jiff",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

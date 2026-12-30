@@ -24,12 +24,12 @@ fn a_forbidden_dependency_is_noticed() {
     let attempts = [
         (
             "lab-stocks",
-            "lab-crypto.workspace = true",
+            "[dependencies.lab-crypto]\nworkspace = true",
             &["lab-stocks may not use lab-crypto", "lab-stocks can reach lab-crypto"][..],
         ),
         (
             "lab-crypto",
-            "[dev-dependencies]\nlab-stocks.workspace = true",
+            "[dev-dependencies.lab-stocks]\nworkspace = true",
             &["lab-crypto may not use lab-stocks", "lab-crypto can reach lab-stocks"],
         ),
         (
