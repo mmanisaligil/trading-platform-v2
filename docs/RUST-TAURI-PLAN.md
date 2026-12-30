@@ -1,7 +1,7 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
-**Status: proposal, waiting for the user's approval. Nothing here has been built.** Written 2026-12-30 on commit `33d4635`,
-reviewed by Codex, and corrected.
+**Status: approved by the user on 2026-12-30.** Phase 0 is being built. Phase 1 waits for the frontend rework to be merged, and phase 2
+for the research session's report. Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
 go wrong. **Read sections 1, 4 and 11 for the ten-minute version.** The other sections give the
@@ -19,8 +19,8 @@ reasons, and the appendix has the measurements and technical details.
   records (the old score was left out). A Rust copy of T14 reproduced its recorded result to every recorded digit.
 - **The running paper book is not touched.** `paper-v1` stays on Node until you decide it has ended. There is no date for that yet
   (section 6).
-- **T27 doesn't wait for Rust.** The month-end Treasuries theory passed both periods today, the first of seven to do so.
-  It should finish its remaining steps in JavaScript.
+- **Research doesn't wait for Rust.** T27, the month-end Treasuries theory, came closest so far, but it isn't proven (section 10). Any
+  further work on it stays in JavaScript.
 - **The old crypto engine (S1–S10) should not be ported now.** It is frozen, has no proven edge and is due for the archive. It
   keeps running as JavaScript inside the window. This is the biggest saving in the plan, and decision 1 in section 11.
 - **Effort:** roughly 3½ to 5½ hours of Claude session time for phases 0, 1, 2 and 4, plus your time to try and approve each
@@ -126,7 +126,8 @@ when the price files are missing. The Rust version must show signals for every s
 **The gate for the Rust lab (end of phase 2):**
 
 1. The four core checks from the rebuild plan pass in Rust: change the future, pure noise, planted signal, known results. For the
-   last one Rust compares with saved Node output, so it doesn't need the old simulator.
+   last one Rust compares with saved Node output, so it doesn't need the old simulator. The first one must also move and remove
+   dates: T27's calendar fault got past the JavaScript check, because that one changes values only.
 2. Rust reproduces a stock test (T14), a crypto test (T19), an index test (T18b) and T27, including each day's result and not just the
    final row. The comparison is with JavaScript run on the same data.
 3. Each old test is replayed against the test list **as it was then**. The pass mark depends on how many tests existed, so today's list
@@ -166,7 +167,7 @@ the numbers match, because the rule is that a book's code doesn't change. A new 
 - Funding and fees from the start, and trades recorded only from its start date on
 - Its own Windows task, and a dated protocol page before the first trade
 
-T27 may be the first theory to need a new book. If it gets there before Rust is ready, its book is written in JavaScript and stays there.
+If a theory passes before Rust is ready, its book is written in JavaScript and stays there.
 
 ## 7. Keys and safety
 
@@ -227,8 +228,9 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 **Research on `feat/lab` doesn't stop.** Until phase 2 passes its gate, new theories are written in JavaScript as now. After that:
 
 - **A test finishes in the language it was locked in.** Nothing is translated between locking and confirming.
-- **T27 goes first and stays in JavaScript.** Still open are its strategy, the account test and the sealed exam. It also holds
-  overnight, which your present rule for stocks doesn't allow. That is your decision and has nothing to do with Rust.
+- **T27 stays in JavaScript, and it isn't proven.** It passed both periods as locked. The attack then found that its calendar knew two
+  unexpected market closures in advance (September 1985, October 2012). Corrected, each period still passes, but both together only tie
+  with the mark (p 0.00163 against 0.00161). Details are in `docs/LAB-FINDINGS.md`, round 9. The Rust copy must reproduce it as locked.
 - **There is still one test list,** in one checkout. Each worktree has its own copy, so only one checkout may lock and record tests, in
   either language. The count of past tests sets the bar for new ones, so it carries over and never restarts.
 - **Failed theories aren't translated.** They stay repeatable from Git: I found the exact locked code of all 28 tests in the history.
@@ -243,7 +245,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 |---|---|---|
 | **Small number differences that look harmless** | Rust's own `log` differs in 1.6–7.5% of values. My first engine copy got 233 of 245 records right, because one JavaScript slice reads one past the end | Exact comparison per part, never "close enough"; own number library; compare before use |
 | **The reference itself moves** | Node 22 and the app's web view give different last digits for `log` and `exp` | Fix Node 22.14 as the reference and record it with every comparison file |
-| **The lab changes under us** | Three tests were locked and finished while I wrote this, and one passed. 18 of the 28 locks I checked no longer match today's files, by design | Compare with JavaScript rerun on the same data, not only with old records |
+| **The lab changes under us** | Three tests were locked and finished while I wrote this. One passed, and hours later a fault was found in it. 18 of the 28 locks I checked no longer match today's files, by design | Compare with JavaScript rerun on the same data, not only with old records |
 | **Two versions live too long** | `paper-v1` has no end date, and S2 may never get a verdict | Port only what has a future; each phase says what retires |
 | **The paper book is disturbed by accident** | It runs daily from the main checkout and its fingerprint covers many shared files | All Rust work in `rust/`, the fingerprint checked at every phase, no file moves |
 | **Missing data that looks fine** | In the test window, a missing address returned the web page with "OK" instead of an error | Both server calls are replaced by commands, and a wrong reply shows as an error |
@@ -255,7 +257,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 | 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed. Otherwise the three crypto screens are archived with it |
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
-| 4 | When do new theories move to Rust? | **When phase 2 passes its gate.** Until then research goes on in JavaScript, and T27 finishes there |
+| 4 | When do new theories move to Rust? | **When phase 2 passes its gate.** Until then research goes on in JavaScript |
 | 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decide before 3 March 2027,** together with the open question about the GO threshold. I'd keep the book running unchanged until then |
 | 6 | An installer, or just the program file? | **Just the program file.** An installer needs the Tauri command-line tool, which isn't installed. I'd install it only with your yes |
 | 7 | Use the faster three-line loading in the JavaScript lab now? | **Yes, between two theories,** because it changes a file that locks depend on |
