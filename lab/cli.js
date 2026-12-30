@@ -32,8 +32,9 @@ import { theories as listed } from './crypto/listed.js';
 import { theories as dips } from './crypto/dips.js';
 import { theories as fixing } from './fx/fixing.js';
 import { theories as tug } from './stocks/tug.js';
+import { theories as rebalance } from './stocks/rebalance.js';
 
-const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...jumpers, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed, ...dips, ...fixing, ...tug];
+const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...jumpers, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed, ...dips, ...fixing, ...tug, ...rebalance];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 

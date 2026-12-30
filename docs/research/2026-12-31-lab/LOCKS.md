@@ -40,3 +40,21 @@ pass of at least about one in three. Written before any average return of the ru
   version 5% and the two-sided version 27%, and advised to lock.
 - **Seen of the test years before the lock:** coverage, spreads, scatter, and the size of moves without their sign. No average, no direction.
 - **What a pass would mean.** Small: about 70 trades a year at 1 to 2 bp. It needs borrowed money (ten times the account is usual in currencies) to matter, and a broker who charges no more than this.
+
+## T32 Stocks against Treasuries, ahead of funds that go back to 60/40
+
+- **Reason.** Pension, target-date and balanced funds hold fixed shares of stocks and bonds. When stocks have risen more they must sell stocks and buy bonds, when a limit is passed or
+  at the end of the month, whatever the price. The rule stands ahead of them. Forced flows on a calendar are also the kind of effect that held best in our own record: over the eight
+  rules that reached a second period, the gain before costs shrank to about 40% (middle value); the two calendar rules kept 57% and 160%.
+- **Outside evidence.** Harvey, Mazzoleni and Melone (2025), September 1997 to March 2023: 10.2% a year at 9.2% scatter before costs, Sharpe ratio 1.11, 0.90 without the two crashes. One rebuild
+  got 0.94. After their data it is mixed: one rebuild shows gains in 2023 and 2024, two checks with futures are weak or negative, and the month-end part has lost two thirds of its size (Grok).
+- **Expected after costs.** 3.65 bp a day at the published size; I expect about that in the first period and 60 to 100% of it in the second.
+- **Bets.** 3,322 days and 3,495 days, scatter 62 and 48 bp.
+- **Chance to pass all three marks:** about 89% if the published size holds in both periods, 58% at 70% in the second, 30% at half, 10% at Sharpe ratios of 0.6 and 0.4. My estimate 50%. Codex: 90%, 52% at three quarters
+  in both, 11% at half.
+- **What a pass would mean.** The paper's years cover all but 21 of our 328 months. A pass confirms a published result with our own code and costs. It isn't a discovery, and it says little about today.
+- **Attacks before the lock.** [Codex](attack-T32-codex.md): lock after changes. Changed because of it: the make-believe fund is carried on from 1994 without a restart (yesterday's position had been remembered wrongly on
+  2,787 days), and the bond is one of seven years, like the future. Not changed: how a fund goes back to 60%. Codex reads the paper's formula so that a limit of zero never gives a signal; the
+  paper's table D.6 shows the opposite, to the last digit (leaving the zero limit out moves the coefficient of the day's own return by 0.0039, and 0.4144 × 0.24 / 26 is 0.0038). [Grok](attack-T32-grok.md): 30% that it
+  earns more than its costs in the next two years.
+- **Seen of the test years before the lock:** days, sizes, turnover, scatter. No return of the rule. The checks to be made after a pass were written first (`t32-checks.mjs`).
