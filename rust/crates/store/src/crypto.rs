@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use lab_core::{day::HOUR, sealed::Market};
 
-use crate::{Figures, names, table};
+use crate::{Figures, file, names, table};
 
 const SEAL: i64 = Market::Crypto.sealed_from();
 
@@ -24,7 +24,7 @@ impl Crypto {
 
     /// Hourly bars that had closed: time, open, high, low, close, dollar volume, trades, dollars bought at market.
     pub fn hours(&self, contract: &str) -> Result<Vec<[f64; 8]>, String> {
-        let path = self.root.join(format!("vision/1h/{contract}.bin"));
+        let path = file(self.root.join("vision/1h"), contract)?;
         let mut rows: Vec<[f64; 8]> = table(&path)?.ok_or_else(|| format!("{} is missing", path.display()))?;
         rows.retain(|r| r[0] as i64 + HOUR <= SEAL);
         Ok(rows)
@@ -32,7 +32,7 @@ impl Crypto {
 
     /// Funding settlements, three numbers each; the first two are time and rate. Empty when there is no record.
     pub fn funding(&self, contract: &str) -> Result<Vec<[f64; 3]>, String> {
-        let path = self.root.join(format!("vision/funding/{contract}.bin"));
+        let path = file(self.root.join("vision/funding"), contract)?;
         let mut rows: Vec<[f64; 3]> = table(&path)?.unwrap_or_default();
         rows.retain(|r| (r[0] as i64) < SEAL);
         Ok(rows)

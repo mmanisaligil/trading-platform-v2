@@ -11,7 +11,7 @@ use lab_core::{
     clock::Row,
     day::{DAY, Day},
 };
-use store::{Figures, Stocks};
+use store::{Figure, Figures, Stocks};
 pub use us_session::{Session, ny_to_utc_ms};
 
 pub use sessions::{DaySession, sessions};
@@ -54,35 +54,34 @@ impl Row for Known {
 /// A daily series by its FRED name.
 ///
 /// The dollar index is revised later (88% of its values, and 2% of its one-month directions), so it comes as
-/// first published, from 2019 on. Yields since 2015 were never revised.
+/// first published, from 2019 on. Yields since 2015 were never revised. A figure as first published (`first-`) is
+/// known on the evening of that day.
 pub fn figures(from: &Figures, id: &str) -> Result<Vec<Known>, String> {
     let next_morning = |day: Day| new_york(day.next_weekday(), "08:00"); // the Treasury posts its yields the evening before
     let same_evening = |day| new_york(day, "17:00");
-    if id == "DTWEXBGS" {
-        return from
-            .series("first-DTWEXBGS")?
-            .iter()
-            .map(|f| {
-                let published = f.published.ok_or("the dollar index has no publication date")?;
-                Ok(Known {
-                    known: same_evening(published),
-                    day: f.day,
-                    value: f.value,
-                })
-            })
-            .collect();
-    }
-    let index = matches!(id, "NASDAQCOM" | "VIXCLS");
-    let known = |day| if index { same_evening(day) } else { next_morning(day) };
-    Ok(from
-        .series(id)?
-        .iter()
-        .map(|f| Known {
-            known: known(f.day),
-            day: f.day,
-            value: f.value,
+    let id = if id == "DTWEXBGS" { "first-DTWEXBGS" } else { id };
+    let known = |f: &Figure| {
+        if id.starts_with("first-") {
+            let missing = || format!("{id}: {} has no publication date", f.day);
+            return f.published.map(same_evening).ok_or_else(missing);
+        }
+        let index = matches!(id, "NASDAQCOM" | "VIXCLS");
+        Ok(if index {
+            same_evening(f.day)
+        } else {
+            next_morning(f.day)
         })
-        .collect())
+    };
+    let rows = from.series(id)?;
+    rows.iter()
+        .map(|f| {
+            Ok(Known {
+                known: known(f)?,
+                day: f.day,
+                value: f.value,
+            })
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

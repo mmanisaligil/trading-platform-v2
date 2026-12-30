@@ -6,7 +6,7 @@ mod saved;
 
 use std::{path::Path, sync::LazyLock};
 
-use macro_data::{Kind, calendar, figures, releases, sessions};
+use macro_data::{Kind, calendar, figures, new_york, releases, sessions};
 use saved::{bits, lines};
 use serde_json::Value;
 use store::{Data, Stocks};
@@ -37,6 +37,25 @@ fn every_macro_series() {
             .map(|r| format!("{} {} {}", r.known, r.day, bits(r.value)))
             .collect();
         compare(id, node, &text, rows.last().map(|r| r.day.to_string()));
+    }
+}
+
+/// The JavaScript ignores the date on which such a figure came out, and gives it to a theory days too early.
+#[test]
+fn a_first_figure_is_known_once_it_was_published() {
+    // Those of the Nasdaq and the VIX hold only the two dates, without a figure.
+    for id in ["first-NASDAQCOM", "first-VIXCLS"] {
+        assert!(figures(&STOCKS.figures(), id).is_err(), "{id}");
+    }
+    for id in ["first-DGS10", "first-DGS2", "first-DTWEXBGS"] {
+        let (rows, raw) = (
+            figures(&STOCKS.figures(), id).unwrap(),
+            STOCKS.figures().series(id).unwrap(),
+        );
+        assert!(!rows.is_empty());
+        for (row, raw) in rows.iter().zip(&raw) {
+            assert_eq!(row.known, new_york(raw.published.unwrap(), "17:00"), "{id}");
+        }
     }
 }
 

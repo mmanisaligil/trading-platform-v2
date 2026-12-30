@@ -5,6 +5,21 @@ use serde::Deserialize;
 
 use crate::json;
 
+/// The series there are. Names are looked up here, so that no other spelling of one gets another sealed date. They follow
+/// the date of the market that asks.
+const RATES: &[&str] = &[
+    "BAA10Y",
+    "DFII10",
+    "DGS10",
+    "DGS2",
+    "DGS3MO",
+    "DTB3",
+    "DTWEXBGS",
+    "T10YIE",
+    "first-DGS10",
+    "first-DGS2",
+    "first-DTWEXBGS",
+];
 /// Prices of the US stock market. They follow the stock date, whichever market asks: a crypto theory must not
 /// open the sealed stock years by the back door.
 const STOCK_PRICES: &[&str] = &["NASDAQCOM", "VIXCLS", "first-NASDAQCOM", "first-VIXCLS"];
@@ -61,8 +76,10 @@ impl Figures {
     pub fn series(&self, id: &str) -> Result<Vec<Figure>, String> {
         let market = if STOCK_PRICES.contains(&id) {
             Market::Stocks
-        } else {
+        } else if RATES.contains(&id) {
             self.market
+        } else {
+            return Err(format!("no series {id}"));
         };
         self.read(&format!("macro/{id}"), market.sealed_day())
     }
@@ -74,6 +91,9 @@ impl Figures {
 
     /// Days on which a figure came out: `cpi` or `jobs`.
     pub fn release_days(&self, name: &str) -> Result<Vec<Day>, String> {
+        if !["cpi", "jobs"].contains(&name) {
+            return Err(format!("no releases of {name}"));
+        }
         let days: Vec<String> = json(&self.root.join(format!("macro/release-{name}.json")))?;
         let days = days.iter().map(|d| d.parse()).collect::<Result<Vec<Day>, _>>()?;
         Ok(days.into_iter().filter(|&d| d < self.market.sealed_day()).collect())

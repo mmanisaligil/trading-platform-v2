@@ -62,6 +62,14 @@ fn json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
     serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The file of a ticker or contract. The name may not lead into another folder, where another sealed date applies.
+fn file(folder: PathBuf, name: &str) -> Result<PathBuf, String> {
+    if name.is_empty() || name.contains(['/', '\\', ':']) {
+        return Err(format!("not a ticker or contract: {name}"));
+    }
+    Ok(folder.join(format!("{name}.bin")))
+}
+
 /// Rows of N little-endian numbers, as a JavaScript `Float64Array` stores them. None when there is no such file.
 fn table<const N: usize>(path: &Path) -> Result<Option<Vec<[f64; N]>>, String> {
     let bytes = match fs::read(path) {

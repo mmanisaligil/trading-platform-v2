@@ -3,7 +3,7 @@ use std::{collections::HashMap, path::PathBuf};
 use lab_core::{day::Day, sealed::Market};
 use serde::Deserialize;
 
-use crate::{Figures, json, names, table};
+use crate::{Figures, file, json, names, table};
 
 const SEAL: i64 = Market::Stocks.sealed_from();
 
@@ -86,22 +86,22 @@ impl Stocks {
     }
 
     fn bars(&self, folder: &str, ticker: &str) -> Result<Option<Vec<Bar>>, String> {
-        let rows = table(&self.root.join(format!("equity/{folder}/{ticker}.bin")))?;
+        let rows = table(&file(self.root.join(folder), ticker)?)?;
         Ok(rows.map(|rows| rows.into_iter().map(Bar::of).filter(|b| b.t < SEAL).collect()))
     }
 
     pub fn daily(&self, ticker: &str) -> Result<Option<Vec<Bar>>, String> {
-        self.bars("daily", ticker)
+        self.bars("equity/daily", ticker)
     }
 
     /// Five-minute bars of regular hours.
     pub fn five_minutes(&self, ticker: &str) -> Result<Option<Vec<Bar>>, String> {
-        self.bars("rth", &ticker.replacen('.', "-", 1))
+        self.bars("equity/rth", &ticker.replacen('.', "-", 1))
     }
 
     /// Dollar volume by day. Only stocks that ever averaged $5 million a day have it.
     pub fn dollars(&self, ticker: &str) -> Result<Option<Vec<(i64, f64)>>, String> {
-        let rows = table(&self.root.join(format!("equity/dollars/{ticker}.bin")))?;
+        let rows = table(&file(self.root.join("equity/dollars"), ticker)?)?;
         Ok(rows.map(|rows| {
             rows.into_iter()
                 .map(|[t, v]| (t as i64, v))

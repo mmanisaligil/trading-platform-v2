@@ -141,15 +141,23 @@ fn a_figure_published_after_the_sealed_date() {
     let made = Made::new("published");
     let row = |published: &str| json!(["2024-12-27", 120.5, published]);
     made.write(
-        "macro/first-X.json",
+        "macro/first-DTWEXBGS.json",
         json!([row("2024-12-31"), row("2025-01-01"), row("2025-01-06")]).to_string(),
     );
-    let kept = made.data().open_stocks().figures().series("first-X").unwrap();
+    let kept = made.data().open_stocks().figures().series("first-DTWEXBGS").unwrap();
     assert_eq!(
         kept.iter().map(|f| f.published).collect::<Vec<_>>(),
         [Some(Day::of(2024, 12, 31))]
     );
-    assert_eq!(made.data().open_crypto().figures().series("first-X").unwrap().len(), 3);
+    assert_eq!(
+        made.data()
+            .open_crypto()
+            .figures()
+            .series("first-DTWEXBGS")
+            .unwrap()
+            .len(),
+        3
+    );
 }
 
 // ── crypto: 4 September 2026 ──
@@ -169,6 +177,41 @@ fn coins() {
     assert_eq!(hours, [CRYPTO - 2 * HOUR, CRYPTO - HOUR]);
     assert_eq!(crypto.funding("XUSDT").unwrap().len(), 1);
     assert!(crypto.hours("YUSDT").is_err());
+}
+
+// ── other ways to write a name ──
+
+/// Every one of these would have opened a file under a later sealed date, or a file of another kind.
+#[test]
+fn a_name_leads_only_to_its_own_file() {
+    let made = Made::new("names");
+    made.write("macro/NASDAQCOM.json", json!([["2025-06-02", 4.5]]).to_string());
+    made.write("macro/release-cpi.json", json!(["2025-06-02"]).to_string());
+    made.table::<6>("equity/rth/SPY.bin", &[STOCKS + DAY, STOCKS + 2 * DAY]);
+    made.table::<6>("vision/1h/X.bin", &[STOCKS]);
+    let crypto = made.data().open_crypto();
+    for name in [
+        "./NASDAQCOM",
+        "nasdaqcom",
+        "../macro/NASDAQCOM",
+        "NASDAQCOM ",
+        "release-cpi",
+    ] {
+        assert!(
+            crypto.figures().series(name).unwrap_err().contains("no series"),
+            "{name}"
+        );
+    }
+    assert!(crypto.figures().release_days("x/../release-cpi").is_err());
+    for name in ["../../equity/rth/SPY", "..\\..\\equity\\rth\\SPY", "C:SPY", "/SPY", ""] {
+        assert!(crypto.funding(name).unwrap_err().contains("not a ticker"), "{name}");
+        assert!(crypto.hours(name).unwrap_err().contains("not a ticker"), "{name}");
+        let stocks = made.data().open_stocks();
+        for bars in [stocks.daily(name), stocks.five_minutes(name)] {
+            assert!(bars.unwrap_err().contains("not a ticker"), "{name}");
+        }
+        assert!(stocks.dollars(name).unwrap_err().contains("not a ticker"), "{name}");
+    }
 }
 
 // ── the real data, as the readers give it ──
