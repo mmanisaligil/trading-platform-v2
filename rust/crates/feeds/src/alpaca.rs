@@ -181,7 +181,15 @@ impl Alpaca {
         if let Some(page) = page {
             query.push(("page_token", &page.0));
         }
-        object(self.0.get(AlpacaPath::Bars, &query).await?)
+        page_of_bars(self.0.get(AlpacaPath::Bars, &query).await?)
+    }
+}
+
+/// `bars` may be empty or null. Without it, the answer is something else, not a day without trades.
+fn page_of_bars(text: String) -> Result<String, Problem> {
+    match serde_json::from_str::<BTreeMap<String, IgnoredAny>>(&text) {
+        Ok(page) if page.contains_key("bars") => Ok(text),
+        _ => Err(Problem::NotData),
     }
 }
 
@@ -285,6 +293,8 @@ mod tests {
             assert_eq!(object(bad.to_owned()), Err(Problem::NotData));
         }
         assert_eq!(list("{}".to_owned()), Err(Problem::NotData));
+        assert!(page_of_bars("{\"bars\":null}".to_owned()).is_ok());
+        assert_eq!(page_of_bars("{\"message\":\"x\"}".to_owned()), Err(Problem::NotData));
     }
 
     #[tokio::test]

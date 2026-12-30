@@ -76,10 +76,11 @@ fn is_the_panel(url: &Url) -> bool {
 /// The two hosts the page itself may use, until phase 4. The content policy in `tauri.conf.json` names them too.
 ///
 /// The policy isn't enough on its own: when the window refuses to leave, WebView2 has already sent the first
-/// request. With this list it can't find any other host. The first argument is Tauri's default, which would
-/// otherwise be lost.
+/// request. With this list it can't find any other host. Calls between browsers (WebRTC) go past both, so they get
+/// a rule of their own. The first argument is Tauri's default, which would otherwise be lost.
 const BROWSER_ARGUMENTS: &str = concat!(
     "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection ",
+    "--webrtc-ip-handling-policy=disable_non_proxied_udp ",
     "--host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE fapi.binance.com, EXCLUDE fstream.binance.com\"",
 );
 

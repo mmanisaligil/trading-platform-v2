@@ -9,7 +9,7 @@ use std::{
 
 use reqwest::{Client, header::HeaderValue, redirect::Policy};
 
-use crate::keys::Keys;
+use crate::keys::{self, Keys};
 
 const DATA: &str = "https://data.alpaca.markets";
 const TRADING: &str = "https://paper-api.alpaca.markets";
@@ -53,6 +53,7 @@ impl std::error::Error for Failure {}
 
 pub struct Alpaca {
     client: Client,
+    environment: keys::Environment,
     project: PathBuf,
     data: String,
     trading: String,
@@ -61,18 +62,20 @@ pub struct Alpaca {
 impl Alpaca {
     /// `project` is the folder that holds `.env`.
     pub fn new(project: &Path) -> Alpaca {
-        Self::at(project, DATA, TRADING, true)
+        Self::at(project, keys::environment, DATA, TRADING, true)
     }
 
-    fn at(project: &Path, data: &str, trading: &str, https_only: bool) -> Alpaca {
+    fn at(project: &Path, environment: keys::Environment, data: &str, trading: &str, https_only: bool) -> Alpaca {
         let client = Client::builder()
             .https_only(https_only)
             .redirect(Policy::none())
+            .no_proxy() // a key goes straight to Alpaca, whatever the environment says
             .timeout(TIMEOUT)
             .build()
             .expect("Windows provides encryption");
         Alpaca {
             client,
+            environment,
             project: project.to_owned(),
             data: data.to_owned(),
             trading: trading.to_owned(),
@@ -86,7 +89,7 @@ impl Alpaca {
             AlpacaPath::Snapshots => format!("{}/v2/stocks/snapshots", self.data),
             AlpacaPath::Bars => format!("{}/v2/stocks/bars", self.data),
         };
-        let keys = Keys::read(&self.project).ok_or(Failure::NoKeys)?;
+        let keys = Keys::read(&self.project, self.environment).ok_or(Failure::NoKeys)?;
         let answer = self
             .client
             .get(address)
@@ -142,6 +145,11 @@ pub(crate) mod tests {
         folder
     }
 
+    /// Never looks at the real environment: these tests talk to a plain server on this PC.
+    fn local(project: &Path, address: &str, https_only: bool) -> Alpaca {
+        Alpaca::at(project, |_| None, address, address, https_only)
+    }
+
     /// Answers one request with `answer` and returns what was asked.
     fn server(answer: String) -> (String, JoinHandle<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -186,9 +194,10 @@ pub(crate) mod tests {
         ] {
             let project = with_keys("asks");
             let (address, asked) = server(reply("200 OK", "", "[1.10]"));
-            let alpaca = Alpaca::at(&project, &address, &address, false);
+            let alpaca = local(&project, &address, false);
             assert_eq!(alpaca.get(path, &[("a", "x,y&z")]).await.unwrap(), "[1.10]");
             let asked = asked.join().unwrap();
+            fs::remove_dir_all(project).unwrap();
             assert_eq!(asked.lines().next(), Some(line));
             assert!(asked.contains(&format!("apca-api-key-id: {ID}")));
             assert!(asked.contains(&format!("apca-api-secret-key: {SECRET}")));
@@ -206,10 +215,11 @@ pub(crate) mod tests {
         ] {
             let project = with_keys("status");
             let (address, _asked) = server(reply(status, headers, SECRET));
-            let failure = Alpaca::at(&project, &address, &address, false)
+            let failure = local(&project, &address, false)
                 .get(AlpacaPath::Bars, &[])
                 .await
                 .unwrap_err();
+            fs::remove_dir_all(project).unwrap();
             assert_eq!(failure, Failure::Status(status[..3].parse().unwrap()));
             assert!(!format!("{failure} {failure:?}").contains(SECRET));
         }
@@ -223,7 +233,7 @@ pub(crate) mod tests {
             format!("http://{}", listener.local_addr().unwrap())
         };
         let ask = async |address: &str, https_only| {
-            Alpaca::at(&project, address, address, https_only)
+            local(&project, address, https_only)
                 .get(AlpacaPath::Snapshots, &[("symbols", "NVDA")])
                 .await
                 .unwrap_err()
@@ -237,6 +247,7 @@ pub(crate) mod tests {
         failures.push((ask(&closed, false).await, Failure::UnusableKeys));
         fs::write(project.join(".env"), "").unwrap();
         failures.push((ask(&closed, false).await, Failure::NoKeys));
+        fs::remove_dir_all(&project).unwrap();
         for (failure, expected) in failures {
             assert_eq!(failure, expected);
             let words = format!("{failure} {failure:?}");

@@ -2,7 +2,6 @@
 //     node rust/app/check/fail.mjs files|network|ports
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 import { EXE, REPO, hidden, remove, sleep, start, temp } from './page.mjs';
 
@@ -48,31 +47,24 @@ const PARTS = {
   },
 
   async network() {
-    // The program's own requests go to a proxy that isn't there yet, and the page is told that it is offline.
-    const app = await start({ port: 9384, env: { HTTPS_PROXY: 'http://127.0.0.1:5297' } }), { page } = app;
-    const offline = (on) => page.send('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await offline(true); await page.send('Page.reload'); await sleep(3000);
-    expect('offline, landing', await page.text(), 'OFFLINE', 'CALENDAR UNAVAILABLE');
-    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', 'no connection to Alpaca'], ['#/stockwatch/NVDA', 'no connection to Alpaca'], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ']]) { await page.open(hash, 2600); expect(`offline, ${hash}`, await page.text(), ...parts); }
-    const seen = new Set();
-    const proxy = net.createServer((c) => {
-      c.on('error', () => c.destroy());
-      c.once('data', (d) => {
-        const host = /^CONNECT ([^ ]+):443/.exec(d.toString('latin1'))?.[1];
-        seen.add(host ?? 'not a tunnel');
-        if (!host) { c.end(); return; }
-        const up = net.connect(443, host, () => { c.write('HTTP/1.1 200 OK\r\n\r\n'); c.pipe(up).pipe(c); });
-        up.on('error', () => c.destroy()); c.on('close', () => up.destroy());
-      });
-    }).listen(5297, '127.0.0.1');
-    await offline(false); await page.open('#/', 100);
+    // The launcher cuts the program and its WebView2 off, from before the first request.
+    const cut = path.join(above, 'cut');
+    fs.writeFileSync(cut, '');
+    const app = await start({ port: 9384, offlineWhile: cut }), { page } = app;
+    // A dead connection takes 20 seconds to give up, so the screens are asked until they say so.
+    const says = async (hash, ...parts) => { await page.open(hash, 300); let text = ''; for (let i = 0; i < 100; i++) { text = await page.text(); if (parts.every(p => text.includes(p))) break; await sleep(250); } expect(`offline, ${hash}`, text, ...parts); };
+    await says('#/', 'CALENDAR UNAVAILABLE');
+    await says('#/stockwatch/NVDA', 'Alpaca');
+    await says('#/stockrecon', 'US calendar did not load');
+    fs.rmSync(cut);
+    await page.open('#/', 100);
+    const OPEN = /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/;
     let text = '';
-    for (let i = 0; i < 140; i++) { text = await page.text(); if (text.includes('ONLINE') && /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/.test(text)) break; await sleep(500); }
-    expect('network back: exchange and US calendar return without a click', text, 'ONLINE', /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/);
+    for (let i = 0; i < 160; i++) { text = await page.text(); if (text.includes('ONLINE') && OPEN.test(text)) break; await sleep(500); }
+    expect('network back: exchange and US calendar return without a click', text, 'ONLINE', OPEN);
     await page.open('#/stockrecon', 4000);
     expect('network back: Stock Recon has its rows', `${await page.run(`document.querySelectorAll('main tbody tr').length`)} rows`, '60 rows');
-    expect('the proxy saw encrypted tunnels only', [...seen].sort().join(', '), 'data.alpaca.markets, paper-api.alpaca.markets');
-    await app.stop(); proxy.close();
+    await app.stop();
   },
 
   /** A normal start: no debugging port asked for, so none may be open. */

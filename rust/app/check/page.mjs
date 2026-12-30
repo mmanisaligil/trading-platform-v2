@@ -15,8 +15,8 @@ export const temp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `tp-${name}-
 export const remove = (folder) => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* still closing */ } };
 
 /** Any program, out of sight. It ends when the returned process is killed, or after `seconds`. */
-export function hidden(command, { env = {}, desktop, seconds = 90 } = {}) {
-  const args = [path.join(HERE, 'hidden.py'), ...(desktop ? ['--desktop', desktop] : []), '--seconds', String(seconds), ...command];
+export function hidden(command, { env = {}, desktop, seconds = 90, offlineWhile } = {}) {
+  const args = [path.join(HERE, 'hidden.py'), ...(desktop ? ['--desktop', desktop] : []), '--seconds', String(seconds), ...(offlineWhile ? ['--offline-while', offlineWhile] : []), ...command];
   const child = spawn('python', args, { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   const out = [];
   child.stdout.on('data', d => out.push(d));
@@ -77,15 +77,16 @@ export async function ready(page) {
 }
 
 /** The program with a fresh browser folder, so that nothing carries over between checks. */
-export async function start({ port, env = {}, args = '', exe = EXE, seconds }) {
-  const data = temp('webview'), desktop = `tp-check-${port}`;
-  const program = hidden([exe], { desktop, seconds, env: {
+export async function start({ port, env = {}, args = '', exe = EXE, seconds, offlineWhile }) {
+  const data = temp('webview'), desktop = `tp-check-${process.pid}-${port}`;
+  if (await fetch(`http://127.0.0.1:${port}/json`).then(() => true, () => false)) throw new Error(`port ${port} already belongs to another program`);
+  const program = hidden([exe], { desktop, seconds, offlineWhile, env: {
     WEBVIEW2_USER_DATA_FOLDER: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${args}`, ...env,
   } });
-  const stop = async (keep = false) => { page?.close(); program.child.kill(); await program.ended; await sleep(500); if (!keep) remove(data); };
+  const stop = async (keep = false) => { page?.close(); program.child.kill(); await program.ended; await sleep(500); if (!keep) remove(data); if (program.out().includes('STOPPED')) throw new Error(program.out()); };
   let page;
   try {
-    page = await connect(port, (url) => url.startsWith('http://tauri.localhost'));
+    page = await connect(port, (url) => url.startsWith('http://tauri.localhost/'));
     await ready(page);
   } catch (e) { await stop(); throw new Error(`${e.message}. ${program.out()}`); }
   return { page, data, desktop, out: program.out, ended: program.ended, stop };

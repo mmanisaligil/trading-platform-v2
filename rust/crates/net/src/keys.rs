@@ -12,14 +12,15 @@ pub(crate) struct Keys {
     pub secret: String,
 }
 
-impl Keys {
-    pub(crate) fn read(project: &Path) -> Option<Keys> {
-        Self::from(project, |name| {
-            std::env::var_os(name).map(|v| v.to_string_lossy().into_owned())
-        })
-    }
+/// Where a set variable is looked up. Tests pass their own, so that they can't pick up real keys.
+pub(crate) type Environment = fn(&str) -> Option<String>;
 
-    fn from(project: &Path, environment: impl Fn(&str) -> Option<String>) -> Option<Keys> {
+pub(crate) fn environment(name: &str) -> Option<String> {
+    std::env::var_os(name).map(|v| v.to_string_lossy().into_owned())
+}
+
+impl Keys {
+    pub(crate) fn read(project: &Path, environment: impl Fn(&str) -> Option<String>) -> Option<Keys> {
         let files = [project.join(".env"), project.join("..").join(".env")]
             .map(|file| fs::read(file).map_or_else(|_| String::new(), |b| String::from_utf8_lossy(&b).into_owned()));
         // A name that is set but empty stays empty, as in JavaScript, and counts as missing.
@@ -86,7 +87,7 @@ mod tests {
         let project = above.join("project");
         fs::create_dir_all(&project).unwrap();
         let read = |env: &[(&str, &str)]| {
-            Keys::from(&project, |name| {
+            Keys::read(&project, |name| {
                 env.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).to_owned())
             })
             .map(|k| (k.id, k.secret))
