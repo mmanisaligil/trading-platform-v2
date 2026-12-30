@@ -5,7 +5,7 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (31 locks, 9 rounds of research): nothing is proven. The nearest is T27, Treasuries over the last three trading days of
+**Where it stands (31 locks, 10 rounds of research): nothing is proven. The nearest is T27, Treasuries over the last three trading days of
 the month** (round 9). It passed both periods as locked. The attack then found a fault in its calendar, and with the fault corrected it
 passes each period but only ties with the mark for both together. It would earn little. Six other rules passed the first period (T7,
 T15, T18b, T19, T20, T24) and all six failed the second. There the picture is always the same: an effect was there, it shrank, and what
@@ -193,6 +193,24 @@ it yet. [Grok](research/2026-12-30-lab/attack-T27-grok.md): no outside disproof,
 **Buybacks with priority for small holders** can't be proven: 19 usable offers fall in the second period, and the judge needs 20 dates. The
 [record](research/2026-12-30-lab/SMALL-HOLDER-OFFERS.md) lists all 63: +2.2% an offer on average, 15 losers, one loss of 47% (MGM, March
 2020), about $265 a year on $2,500 at a broker that charges nothing for taking part.
+
+## Round 10 (2026-12-30): trades with a forced buyer (research only, nothing tested)
+
+T27 suggested looking for trades where somebody must buy on a known day and decades of history exist. Codex and Grok searched
+separately ([brief](research/2026-12-30-lab/round10-brief.md), [Codex](research/2026-12-30-lab/round10-codex.md),
+[Grok](research/2026-12-30-lab/round10-grok.md)). Both say that no idea is worth a counted test. "Needed" is the true gain that gives an even
+chance to pass; all figures are their estimates.
+
+| Idea | Expected after costs | Needed | Why not |
+|---|---|---|---|
+| Ten-year Treasury auctions, mid-month | 0 to 5 bp an auction | 18 to 31 | The New York Fed measured the effect again: small and not significant from 2015 to 2024 |
+| Buying whichever fell behind, stocks or bonds, at month-end | about 10 bp a month more than holding both | 14, or 27 with the second period's own mark | Its authors looked back to 1961 and found nothing before 1997, so older data can't help |
+| The month-end bond trade with longer bonds or in other countries | about 30 bp a month with TLT | 21, or 38 with the second period's own mark | The same bet as T27 again |
+| Company bonds over the turn of the month | about 6 bp a month | 11, or 19 with the second period's own mark | Too small |
+| Shares that join the S&P 500 | below zero | | Gone since 2011 |
+
+The second period is the bottleneck: nine years of monthly trades need a Sharpe ratio of about 0.8 for an even chance. The search
+stopped here, because neither researcher nor the session running it could name an idea worth a lock.
 
 ## A fault in our own stock data, found by the third review (2026-12-29)
 

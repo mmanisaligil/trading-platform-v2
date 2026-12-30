@@ -177,3 +177,5 @@ Built on 2026-12-28 from the archived handoffs
   gave the same on real prices (+19.9 bp a month after costs, 2016 to 2024).
 - Codex's attack found that T27 knew two hurricane closures in advance (1985 and 2012). Our own leak check had reported no leaks; it
   changes values and never dates. Corrected, T27 still passes each period, and ties with the mark for both together (0.00163 against 0.00161).
+- Round 10 looked for other trades with a forced buyer and a long history. Codex and Grok each advised against every one they
+  found, and the search stopped without a lock.

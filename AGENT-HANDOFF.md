@@ -131,6 +131,7 @@ In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: l
 - T25 (earnings drift) and T26 (insider clusters) failed the first period. T27 passed both as locked; with a calendar fault corrected it ties
   with the last mark. Details: `docs/LAB-FINDINGS.md`, round 9.
 - Buybacks with priority for small holders: a record of 63 offers instead of a test, because too few fall in the second period.
+- Round 10 was research only: neither Codex nor Grok nor the session could name an idea worth a lock, so the search stopped.
 - **Checks:** `npm test` 370 pass, `golden:verify` 245/245, lint has only the two known names.
 - **Next:** the user's decision on following T27 on paper and on the sealed years (`docs/ROADMAP.md`).
 
