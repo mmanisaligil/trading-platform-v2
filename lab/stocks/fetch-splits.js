@@ -57,7 +57,13 @@ for (const s of jobs) {
   const ex = Date.parse(s.ex_date), from = new Date(ex - 75 * DAY).toISOString().slice(0, 10), to = new Date(ex + 3 * DAY).toISOString().slice(0, 10), found = [];
   const near = (await filings(s.cik, from)).filter(r => r.filed <= to && ((r.form === '8-K' && /3\.03|5\.03|5\.07|7\.01|8\.01/.test(r.items)) || r.form === '6-K')).sort((a, b) => (a.filed < b.filed ? 1 : -1)).slice(0, 8);
   for (const r of near) {
-    const b = await sec(`https://www.sec.gov/Archives/edgar/data/${s.cik}/${r.id.replaceAll('-', '')}/${r.id}.txt`), text = b ? plain(b) : '';
+    let b = null;
+    try { b = await sec(`https://www.sec.gov/Archives/edgar/data/${s.cik}/${r.id.replaceAll('-', '')}/${r.id}.txt`); } catch (e) {
+      if (!/HTTP 50[234]$/.test(e.message)) throw e;       // a refusal stops the run; a file the server can't deliver is noted as unread
+      found.push({ id: r.id, form: r.form, filed: r.filed, unread: true });
+      continue;
+    }
+    const text = b ? plain(b) : '';
     if (!/reverse (stock |share )?split|share consolidation|consolidation of (its|the) (ordinary|common)/i.test(text)) continue;
     const up = around(text, /round(ed|ing)?\s+up/gi), cash = around(text, /cash (payment |amount )?(in lieu|equal to)|paid in cash|receive (a )?cash/gi);
     found.push({ id: r.id, form: r.form, filed: r.filed, accepted: r.accepted, up: up.length > 0, cash: cash.length > 0, text: [...up, ...cash.slice(0, 1)] });
