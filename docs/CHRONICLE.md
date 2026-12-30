@@ -182,7 +182,7 @@ Built on 2026-12-28 from the archived handoffs
 
 ## 2026-12-30, evening: Rust and Tauri approved, frontend merged
 
-- The user decided to move the software to Rust with a Tauri 2 desktop app and approved the plan the same day. Speed was not the reason:
-  the heaviest stock test takes about two minutes in Node.
+- The user decided to move the software to Rust with a Tauri 2 desktop app and approved the plan the same day. Claude had
+  advised waiting, because the heaviest stock test takes only about two minutes in Node.
 - Phase 0 took 19 minutes against an estimate of 20 to 30. Its table of awkward values caught `Math.exp(1)`, which two million random values had missed.
 - The user looked at the reworked frontend and approved it. Merged into `feat/lab`, 389 tests pass with none skipped, and lint is clean.
