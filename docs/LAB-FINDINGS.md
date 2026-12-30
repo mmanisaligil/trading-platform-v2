@@ -309,3 +309,19 @@ over the same years, and we confirmed it with our own code, prices and costs.
 allowed and no fault that matters, and calls the result until 2024 credible. Three more points against it. Since 2025, 94% of the profit came from funding payments and almost
 none from the price coming back. With blocks of 90 days instead of 14, the second period's chance of luck is 0.71%, just past its mark of 0.63%. Without the weeks around the hours in
 which ten or more coins fell, the second period makes 1.7 bp a day, which proves nothing. It gives the rule a 40% chance to beat Treasury bills over the next two years, Grok 30%.
+
+## T30 (round 17): dollars sold at the Tokyo fixing on payment days. Real, and too small
+
+At 09:55 in Tokyo the banks set the rate for their customers' dollar orders. On payment days importers must buy there, so the price is pushed up before and falls back after. The rule sells dollars
+at 09:54:55 and buys them back at 10:20, on tick data with the quoted spread and 0.7 bp commission. All times were chosen on 2003 to 2014, which no test touches.
+
+| | Trades | Before costs | Net | Chance of luck | Verdict |
+|---|---|---|---|---|---|
+| Training 2003 to 2014 | 846 | +2.8 ± 0.35 bp | | | |
+| First period 2015 to 2019 | 357 | +1.8 bp (p 0.0001) | **+0.6 ± 0.6 bp** | 13% (mark 5%) | **fail** |
+
+By year after costs: −1.3, 3.3, 1.5, −1.1, 0.8. The fall after the fixing is there in every era, but two thirds of it goes to spread and commission. The second period (2020 to 2024) stays unopened.
+Published studies claim more for those years; that is no reason to look. Everything written before the lock, and four attacks: [LOCKS.md](research/2026-12-31-lab/LOCKS.md).
+
+On the way, two faults of the free tick files were found and handled: they follow New York's clock until 2018 and Europe's summer time from 2019, not a fixed UTC − 5 as their site says, and bid
+and ask are swapped until May 2009.
