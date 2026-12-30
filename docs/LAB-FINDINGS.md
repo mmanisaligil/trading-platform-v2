@@ -20,6 +20,11 @@ is left is about as large as the cost of trading it.
 5. **Both together** must pass 5% divided by the number of tests so far. If a simpler rule exists, it must be beaten too.
 6. Sealed data (stocks from 2025, crypto from 2026-09-04) is opened once, by the user's decision.
 
+**Repaired on 2026-12-30, after round 10.** The check in step 2 now also takes days out of the future and moves them, so a rule that knows of
+market closures in advance is caught (it finds the fault in T27). Every rule has to say where its dates come from. When a result lies near its
+mark, the judge draws up to 1.6 million resamples, and what is still too close to call is a tie, which is not a pass. The rules locked
+before (T1 to T27) keep the hash of the old code. They can't be run again under it, and their results stand as recorded.
+
 ## Round 1
 
 | Test | Period | Before costs | Net | Verdict |

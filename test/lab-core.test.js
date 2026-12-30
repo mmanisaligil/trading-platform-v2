@@ -49,7 +49,7 @@ test('change the future: a value used before it was known shows up as a leak', (
   const w = new World({ sealedFrom: SEAL }).add('p', prices(noise(seeded(8), 200)));
   const make = (world) => (v) => world.at(v.now + DAY).last('p').c;      // reads tomorrow's bar
   const leaks = futureLeaks({ world: w, make, times: [58, 59, 60].map(d => d * DAY), cuts: [60 * DAY], rand: seeded(1) });
-  assert.deepEqual(leaks.map(l => l.t / DAY), [60]);
+  assert.deepEqual(leaks.map(l => [l.t / DAY, l.how]), [[60, 'values'], [60, 'removed'], [60, 'moved']]);   // one fault, seen in each changed future
 });
 
 test('pure noise: false alarms stay near 5% per look, and nothing clears all three marks', () => {
@@ -63,7 +63,7 @@ test('pure noise: false alarms stay near 5% per look, and nothing clears all thr
       for (let j = i - look; j < i; j++) s += r[j];
       bets.push({ t: i, side: Math.sign(s) || 1, ret: r[i], cost: 0 });
     }
-    const v = verdict({ find: bets.filter(b => b.t < 400), confirm: bets.filter(b => b.t >= 400) }, { tests: 20, confirms: 1, block: 10, iters: 400 });
+    const v = verdict({ find: bets.filter(b => b.t < 400), confirm: bets.filter(b => b.t >= 400) }, { tests: 20, confirms: 1, block: 10, iters: 400, most: 25_600 });
     if (v.find.pass) first++;
     if (v.pass) all++;
   }

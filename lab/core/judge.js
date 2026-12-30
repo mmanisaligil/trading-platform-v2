@@ -74,6 +74,19 @@ export function meanTest(x, { block = 1, iters = 20_000, seed = 7, sided = 1 } =
 }
 
 /**
+ * against(x, mark, { block, iters, most }) → meanTest(x) with { good, tie, draws }.
+ * p comes from random resamples and has an error of its own. While p lies within four errors of the mark, the
+ * number of resamples is raised fourfold, up to `most`. What is then still within two errors is a tie, and a tie is no pass.
+ */
+export function against(x, mark, { block = 1, iters = 20_000, most = 1_600_000 } = {}) {
+  const error = (n) => Math.sqrt((mark * (1 - mark)) / n);
+  let draws = iters, r = meanTest(x, { block, iters: draws });
+  while (Math.abs(r.p - mark) < 4 * error(draws) && draws < most) r = meanTest(x, { block, iters: draws = Math.min(most, 4 * draws) });
+  const tie = r.mean > 0 && Math.abs(r.p - mark) <= 2 * error(draws);
+  return { ...r, draws, tie, good: r.mean > 0 && r.p <= mark && !tie };
+}
+
+/**
  * verdict({ find, confirm }, { tests, confirms, block, sided }) → the stages and pass or fail.
  *   find     the first period:   p ≤ 5% and a positive mean after costs
  *   confirm  the second period:  p ≤ 5% ÷ theories that reached it
@@ -82,12 +95,12 @@ export function meanTest(x, { block = 1, iters = 20_000, seed = 7, sided = 1 } =
  * sided 2 means the first period chose the direction, so the marks it touches are halved.
  * `confirm` is null when the theory stopped at `find`: the second period was never looked at.
  */
-export function verdict({ find, confirm }, { tests, confirms, block = 1, sided = 1, iters = 20_000 }) {
+export function verdict({ find, confirm }, { tests, confirms, block = 1, sided = 1, iters = 20_000, most = 1_600_000 }) {
   const look = (bets, mark) => {
-    const d = byDate(bets), opts = { block, iters: Math.max(iters, Math.ceil(40 / mark)) };
-    const net = meanTest(d.map(r => r.net), opts), skill = d.length && d[0].skill !== null ? meanTest(d.map(r => r.skill), opts) : null;
-    const good = (x) => x.mean > 0 && x.p <= mark;
-    return { bets: bets.length, dates: d.length, gross: meanTest(d.map(r => r.gross), { ...opts, iters }), net, skill, mark, pass: good(net) && (!skill || good(skill)) };
+    const d = byDate(bets), opts = { block, iters: Math.max(iters, Math.ceil(40 / mark)), most };
+    const net = against(d.map(r => r.net), mark, opts), skill = d.length && d[0].skill !== null ? against(d.map(r => r.skill), mark, opts) : null;
+    const pass = net.good && (!skill || skill.good), tie = !pass && (net.good || net.tie) && (!skill || skill.good || skill.tie);
+    return { bets: bets.length, dates: d.length, gross: meanTest(d.map(r => r.gross), { block, iters }), net, skill, mark, pass, tie };
   };
   const out = { find: look(find, ALPHA / sided) };
   if (!confirm) return { ...out, pass: false };
