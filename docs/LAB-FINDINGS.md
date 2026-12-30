@@ -217,6 +217,35 @@ chance to pass; all figures are their estimates.
 The second period is the bottleneck: nine years of monthly trades need a Sharpe ratio of about 0.8 for an even chance. The search
 stopped here, because neither researcher nor the session running it could name an idea worth a lock.
 
+## Rounds 11 to 13 (night of 2026-12-30): many small independent bets (researched and measured, nothing locked)
+
+From round 11 on, a rule is locked only when outside evidence says what it should earn after costs and the chance to pass at that size is at
+least one in three. Counting trades, measuring scatter and measuring spreads come first; averages are not looked at. Codex and Grok get
+different jobs, and each attacks what the other or Claude proposed. Reports and briefs: `docs/research/2026-12-31-lab/`.
+
+| Idea | What was measured | Expected after costs | Chance to pass | Decision |
+|---|---|---|---|---|
+| One portfolio of five weak effects (gold trend, low volatility, day before the Fed, month-end Treasuries, auctions) | Sharpe 0.36, of it 0.17 beyond just holding the same funds | about 1% a year | under 1% | not locked |
+| Selling a straddle on Bitcoin every week | 200 bp scatter a week | about 15 bp a week | under one in three | not locked |
+| Reverse splits that round a fraction up to a whole share | 1,549 splits read in SEC filings: 370 say only "rounded up", 534 only "cash", 343 name both | about $5 an event, and most brokers don't pass it on | not a test | record only |
+| **T28** Small stocks that open 30% or more higher, sold short from 09:36 to 15:55 | 2,243 trades on 1,282 days; one day scatters by 23 to 26%; costs about 2.3% to 3% a trade | about 1%, from public counts of 3.5 to 4.1% before costs measured from the opening price | about 3%; 35% would need 2.5% a trade | **prepared, attacked, not locked** |
+| Closed-end funds that fell behind their ten closest peers, held for weeks | 447 funds; peers explain 58% of a fund's week, the rest is almost independent between funds; spread 0.16% | about 1 bp a week with the hedge, error 3 | about 3% | not locked |
+| Closed-end funds the morning after a drop of 3% against peers | 2,669 drops, more than half in 2020; spread at 09:31 about 1.1% | about zero: the published rebound of 1.3% (1994 to 2003) is as large as the cost | very small | not locked |
+
+What the three rounds say together: with many independent bets the test itself is sharp enough. The effects that a small account could reach
+are eaten by spreads, borrowing and commissions, and that can be seen before any lock is spent.
+
+**Not in the numbers of T28:** nobody publishes which shares could be borrowed. Codex expects 10 to 30% of the trades to be possible at an
+ordinary broker, Grok 25 to 40%, and both expect the best ones to be missing. Only a daily record at a real broker can answer that.
+
+**Seen by accident:** a data check printed how the S&P 500's return goes with its own return a day earlier for 2016 to 2024 (about −0.13). So those years
+are no longer unseen for a rule that trades against yesterday's index move.
+
+**New data** (all git-ignored, for private research only): long histories from Kenneth French's library, Cboe and FRED (FRED through its interface; French
+and Cboe files may not be passed on), hourly option trades from Deribit's public history server, reverse-split filings from sec.gov, minute
+bars of 13,493 overnight jumps and closed-end fund prices from Alpaca, funding and hourly candles from Bybit's public interface (no
+account; offered for research, commercial use forbidden). Rows from the sealed periods are never stored.
+
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
 The list of "all stocks, dead ones included" came from Alpaca's asset list, and that list leaves out many companies that were
