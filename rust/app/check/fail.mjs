@@ -50,13 +50,21 @@ const PARTS = {
     // The launcher cuts the program and its WebView2 off, from before the first request.
     const cut = path.join(above, 'cut');
     fs.writeFileSync(cut, '');
-    const app = await start({ port: 9384, offlineWhile: cut }), { page } = app;
-    // A dead connection takes 20 seconds to give up, so the screens are asked until they say so.
-    const says = async (hash, ...parts) => { await page.open(hash, 300); let text = ''; for (let i = 0; i < 100; i++) { text = await page.text(); if (parts.every(p => text.includes(p))) break; await sleep(250); } expect(`offline, ${hash}`, text, ...parts); };
-    await says('#/', 'CALENDAR UNAVAILABLE');
-    await says('#/stockwatch/NVDA', 'Alpaca');
-    await says('#/stockrecon', 'US calendar did not load');
-    fs.rmSync(cut);
+    const app = await start({ port: 9384, seconds: 200, offlineWhile: cut }), { page } = app;
+    // The page is told as well, as Windows does when the cable is out. Without that its requests to Binance only end when WebView2 gives up, which takes over 30 seconds.
+    const offline = (on) => page.send('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await offline(true); await page.send('Page.reload'); await sleep(1500);
+    // The program's requests to Alpaca take 20 seconds to give up, so each screen is read until it says so. The time is printed.
+    const NET = /no connection to Alpaca|Alpaca did not answer within 20 seconds/;
+    const says = async (hash, ...parts) => {
+      await page.open(hash, 300);
+      const from = Date.now(); let text = '';
+      while (Date.now() - from < 30_000) { text = await page.text(); if (parts.every(p => p instanceof RegExp ? p.test(text) : text.includes(p))) break; await sleep(250); }
+      expect(`offline, ${hash} (${Math.round((Date.now() - from) / 1000)} s)`, text, ...parts);
+    };
+    await says('#/', 'OFFLINE', 'CALENDAR UNAVAILABLE');
+    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', NET], ['#/stockwatch/NVDA', NET], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ']]) await says(hash, ...parts);
+    fs.rmSync(cut); await offline(false);
     await page.open('#/', 100);
     const OPEN = /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/;
     let text = '';

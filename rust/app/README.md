@@ -15,8 +15,8 @@ Build it with `npm run app`, not with `cargo build` alone: the program carries t
 - **What the page can ask for:** `calendar`, `snapshots`, `bars` and `paper_ledger` (`capabilities/main.json`). A new command has to be added there,
   in `build.rs` and in `src/adapters/host.js`.
 - **Where the page can go:** nowhere. It may read Binance's two hosts until phase 4. They are named in the content policy (`tauri.conf.json`) and
-  in the web view's host list (`src/main.rs`). Both are needed: when the window refuses to leave, WebView2 has already sent one request. That
-  list also closes WebRTC, which the content policy doesn't cover.
+  in the web view's host list (`src/main.rs`). Both are needed: when the window refuses to leave, WebView2 has already sent one request.
+  Neither covers WebRTC (calls between browsers), so a setting of its own beside the host list closes it, over UDP and TCP.
 - **Proxies** in the environment are ignored for Alpaca, as in the browser version.
 - **Saved filters** are kept per program, so the window doesn't share them with the browser version.
 

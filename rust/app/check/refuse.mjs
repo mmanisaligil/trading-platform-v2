@@ -5,9 +5,10 @@
 import dgram from 'node:dgram';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { EXE, hidden, sleep, start } from './page.mjs';
+import { EXE, connect, hidden, remove, sleep, start, temp } from './page.mjs';
 
 const FILE = 'trading-platform-check-should-not-exist.bin';
 const PORT = 9361, OUT = 'http://127.0.0.1:5295';
@@ -15,8 +16,23 @@ const hits = [];
 const answer = (q, r) => { hits.push(`${q.method} ${q.url}`); r.setHeader('access-control-allow-origin', '*'); r.end('<h1>outside</h1>'); };
 // This PC only: listening wider could make Windows ask about the firewall on the user's screen.
 const traps = ['127.0.0.1', '::1'].map(host => http.createServer(answer).listen(5295, host));
-const udp = dgram.createSocket('udp4').on('message', () => hits.push('WebRTC over UDP'));
-udp.bind(5295, '127.0.0.1');
+// WebRTC speaks no HTTP, so it has raw listeners of its own, over UDP and TCP.
+const calls = new Set();
+const udp = dgram.createSocket('udp4').on('message', () => calls.add('UDP'));
+udp.bind(5296, '127.0.0.1');
+const tcp = net.createServer(c => { calls.add('TCP'); c.on('error', () => {}); c.destroy(); }).listen(5296, '127.0.0.1');
+const CALLS = `(async () => { for (const urls of ['stun:127.0.0.1:5296', 'turn:127.0.0.1:5296?transport=udp', 'turn:127.0.0.1:5296?transport=tcp']) { const c = new RTCPeerConnection({ iceServers: [{ urls, username: 'x', credential: 'x' }] }); c.createDataChannel('x'); await c.setLocalDescription(await c.createOffer()); } })()`;
+{ // Control: an ordinary browser must reach both, or the silence of the program would prove nothing.
+  const data = temp('control');
+  const edge = hidden(['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '--headless=new', '--remote-debugging-port=9362', `--user-data-dir=${data}`, '--no-first-run', 'about:blank'], { desktop: `tp-control-${process.pid}`, seconds: 30 });
+  const plain = await connect(9362, u => u === 'about:blank');
+  await plain.run(CALLS);
+  for (let i = 0; i < 40 && calls.size < 2; i++) await sleep(200);
+  await plain.send('Browser.close').catch(() => {}); plain.close(); await edge.ended; remove(data);
+  console.log('control: WebRTC in an ordinary browser reached the trap over', [...calls].sort().join(' and ') || 'nothing');
+  if (calls.size !== 2) throw new Error('the WebRTC trap does not work');
+  calls.clear();
+}
 const app = await start({ port: PORT });
 const { page } = app;
 let count = 0, problems = 0;
@@ -37,7 +53,7 @@ try {
   check('inline script', (await tells(`(() => { const s = document.createElement('script'); s.textContent = 'window.ran = 1'; document.body.append(s); return String(window.ran); })()`)) === 'undefined');
   check('inline handler', (await tells(`(() => { const d = document.createElement('div'); d.innerHTML = '<i onclick="window.ran = 2">x</i>'; d.firstChild.click(); return String(window.ran); })()`)) === 'undefined');
   await tells(`(() => { navigator.sendBeacon('${OUT}/beacon', 'x'); const f = document.createElement('iframe'); f.src = '${OUT}/frame'; document.body.append(f); for (const rel of ['prefetch', 'preload', 'preconnect', 'dns-prefetch', 'prerender']) { const l = document.createElement('link'); l.rel = rel; l.as = 'fetch'; l.href = '${OUT}/' + rel; document.head.append(l); } })()`);
-  await tells(`(async () => { for (const urls of ['stun:127.0.0.1:5295', 'turn:127.0.0.1:5295?transport=udp', 'turn:127.0.0.1:5295?transport=tcp']) { const c = new RTCPeerConnection({ iceServers: [{ urls, username: 'x', credential: 'x' }] }); c.createDataChannel('x'); await c.setLocalDescription(await c.createOffer()); } })()`);
+  await tells(CALLS);
   await sleep(1800);
   check('beacon, frame, WebRTC and all kinds of preloading', hits.length === 0, hits.join(', '));
 
@@ -79,6 +95,7 @@ try {
     if (n !== 1) problems++;
   }
   check('the download left no file', !fs.existsSync(path.join(os.homedir(), 'Downloads', FILE)));
+  check('WebRTC over UDP and TCP', calls.size === 0, [...calls].join(' and '));
   check('nothing reached the trap', hits.length === 0, hits.join(', '));
 
   const second = hidden([EXE], { desktop: app.desktop, seconds: 20 });
@@ -86,6 +103,6 @@ try {
   second.child.kill();
   await page.open('#/paper', 600);
   if (!(await page.text()).includes('PAPER BOOK')) { problems++; console.log('PROBLEM | the panel no longer works'); }
-} finally { await app.stop(); for (const t of traps) t.close(); udp.close(); }
+} finally { await app.stop(); for (const t of traps) t.close(); udp.close(); tcp.close(); }
 console.log(`${count} tried, ${problems} problems. The program wrote: ${JSON.stringify(app.out())}`);
 process.exit(problems ? 1 : 0);
