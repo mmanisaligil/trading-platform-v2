@@ -27,7 +27,8 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - **Sealed data is cut in `store`, which is the only part that opens market data.** There is no option to go past it.
 - **The leak check also moves and removes dates.** That finds T27's fault, which the JavaScript check of that commit misses. T18b has the same fault,
   so both can be replayed here but not run as new tests. The check also covers the end of the period and the rule a theory is
-  compared with.
+  compared with. **It has a limit:** a rule that only bets up or down and knows one day too much is caught at each of the four cuts about half
+  the time. If it peeks all the time that is enough, but if it peeks only near the end of the period it can get through.
 - **T14's second period stays closed,** in both languages. It failed the first one, and a look would use the second one up.
 - **Market data** comes from the nearest `data/` folder above, or from `VIVIENNE_DATA_DIR`. It is only read. Without it the checks fail
   instead of being skipped. One check also needs `results/lab/` of the main checkout.

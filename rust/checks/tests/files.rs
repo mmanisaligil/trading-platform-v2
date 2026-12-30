@@ -54,11 +54,18 @@ fn doors(source: &str) -> Vec<&'static str> {
 /// Does this source take the test list or the rule fingerprint from `lab-core`?
 fn takes_the_list(source: &str) -> bool {
     let code = code(source);
+    if words(&code).iter().any(|w| ["TestList", "Rows"].contains(w)) {
+        return true;
+    }
     let mut taken = code
         .split("lab_core")
         .skip(1)
         .map(|after| after.split(';').next().unwrap());
-    taken.any(|part| words(part).iter().any(|w| ["list", "rules"].contains(w)))
+    taken.any(|part| {
+        let joined = part.split_whitespace().collect::<String>();
+        let everything = ["::*", "{*", ",*"].iter().any(|all| joined.contains(all));
+        everything || words(part).iter().any(|w| ["list", "rules", "as"].contains(w))
+    })
 }
 
 fn sources(folder: PathBuf, found: &mut Vec<PathBuf>) {
@@ -152,6 +159,10 @@ fn taking_the_list_is_noticed() {
         "use lab_core::{\n    day::Day,\n    list::{Stage, TestList},\n};",
         "let list = lab_core::list::TestList::open(path);",
         "use lab_core::rules;",
+        "use lab_core::*;",
+        "use lab_core::{day::Day, *};",
+        "use lab_core as core;",
+        "fn read(from: &TestList) {}",
     ] {
         assert!(takes_the_list(source), "{source}");
     }

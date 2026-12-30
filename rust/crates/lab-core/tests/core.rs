@@ -86,6 +86,8 @@ enum Rule {
     Honest,
     /// Bets by the next day's change.
     Tomorrow,
+    /// Knows whether the next day goes up, but bets the same amount either way.
+    TomorrowUpOrDown,
     /// Compares with the average of all prices, later ones included.
     WholeAverage,
     /// Bets three days before the last trading day of a month, taken from the finished list.
@@ -142,6 +144,7 @@ impl Theory for Rule {
             match self {
                 Rule::TomorrowAtTheEnd if t > 1200 * DAY => tomorrow(),
                 Rule::Tomorrow => tomorrow(),
+                Rule::TomorrowUpOrDown => sign(tomorrow() > 0.0),
                 Rule::Honest | Rule::LastDays | Rule::TomorrowAtTheEnd | Rule::PeekingRival => {
                     sign(now > known[known.len() - 11].c)
                 }
@@ -193,6 +196,12 @@ fn a_price_known_too_early_is_caught() {
 #[test]
 fn a_look_of_a_single_day_is_caught() {
     assert!(caught_by(Rule::Tomorrow)[0]);
+}
+
+/// At one cut the other price leaves such a bet as it was about half the time. Only the four cuts together catch it.
+#[test]
+fn a_look_of_a_single_day_is_caught_when_the_bet_is_only_up_or_down() {
+    assert!(caught_by(Rule::TomorrowUpOrDown)[0]);
 }
 
 /// The JavaScript lab of `0b1165a` compares no decision of the last 30% of the period.
