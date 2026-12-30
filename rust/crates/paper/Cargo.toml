@@ -1,0 +1,17 @@
+[package]
+name = "paper"
+description = "A future Rust paper book. The running book, paper-v1, stays on Node."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+jsnum.workspace = true
+feeds.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

@@ -1,0 +1,3 @@
+# Leaves processor time for other work on this PC.
+[build]
+jobs = 4

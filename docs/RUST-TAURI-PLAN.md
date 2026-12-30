@@ -1,6 +1,6 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
-**Status: approved by the user on 2026-12-30.** Phase 0 is being built. Phase 1 waits for the frontend rework to be merged, and phase 2
+**Status: approved by the user on 2026-12-30.** Phase 0 is built (`rust/README.md`). Phase 1 waits for the frontend rework to be merged, and phase 2
 for the research session's report. Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
@@ -78,7 +78,7 @@ at it once in a browser.
 | Phase | You get | Files | Finished when | Way back | Session time |
 |---|---|---|---|---|---|
 | **0. Base** | Nothing visible | New `rust/`: workspace, `jsnum`, and Node scripts that write comparison files | `jsnum` matches Node on a million values per function; the separation test works | Delete `rust/` | 20–30 min |
-| **1. Desktop app** | **The panel as a program** | `net`, `feeds` (Alpaca part), `app`; new `src/adapters/host.js`; small changes in `src/adapters/alpaca.js`, `src/ui/app-state.js`, `vite.config.js` | Every screen shows the same in the window and the browser; the finished program refuses everything listed in section 7; a dummy key appears nowhere in the page, messages or logs | `npm run dev` keeps working | 40–60 min |
+| **1. Desktop app** | **The panel as a program** | `net`, `feeds` (Alpaca part), `app`; new `src/adapters/host.js`; small changes in `src/adapters/alpaca.js`, `src/ui/app-state.js`, `vite.config.js`, `eslint.config.js` | Every screen shows the same in the window and the browser; the finished program refuses everything listed in section 7; a dummy key appears nowhere in the page, messages or logs | `npm run dev` keeps working | 40–60 min |
 | **2. Lab** | **Faster research** | `lab-core`, `store`, `macro-data`, `lab-stocks`, `lab-crypto`, `cli` | The gate in section 5 | Keep using the JavaScript lab | 1.5–2.5 h |
 | **3. New theories in Rust** | New tests run in Rust | One module per theory; `fetch`, as theories need new downloads | The first new theory is locked, run and recorded from Rust | Write the next theory in JavaScript | As today, per theory |
 | **4. Live data and stock maths** | Stock maths and live data outside the page; Binance's request count becomes visible, which the browser hides | `feeds` for Binance, only for screens that will survive; `stocks-live`; `src/adapters`, `src/ui/stocks` and the three stock screens | Same saved input gives the same output; late or outdated answers never show; five US sessions side by side without a difference | A switch in `host.js`. The Binance permission stays until the trial is over, so the switch really works | 1–1.5 h, plus five US sessions of waiting |
@@ -109,7 +109,7 @@ version must give the same answers before anything uses it. We never "fix" a dif
 | Level | Where | Why |
 |---|---|---|
 | **Exactly equal, every bit** | Engine core, regime, scenarios, geometry, simulator, sizing, account, judge, random generator, number printing | They use only basic arithmetic, square roots and rounding, which behave the same in both languages once the traps below are handled |
-| **Exactly equal to Node 22** | Everything using `log` and `exp`: stock and crypto tables, returns, learning models | Rust's own `log` and `exp` differ in the last digit for up to 9.5% of values. A small copy of Node's method gave no differences in millions of tries |
+| **Exactly equal to Node 22** | Everything using `log` and `exp`: stock and crypto tables, returns, learning models | Rust's own `log` and `exp` differ in the last digit for up to 9.5% of values. A small copy of Node's `log`, and the `libm` crate's `exp` with one exception, give no differences in millions of tries |
 | **Within a written tolerance** | Powers: the deflated Sharpe ratio and T27's bond formula | Allowed: a difference below 0.000000000001, and the same recorded number. In 200,000 bond examples the largest was 2,000 times smaller than that |
 
 A pass or fail verdict must always be the same. No tolerance may flip one.
@@ -277,7 +277,7 @@ read by the experiments.
 | Tools missing, not installed | Tauri command line (`cargo tauri`), the `wasm32` target, `wasm-pack`. The plan needs none of them. A plain `cargo build` made the test app |
 | `x*x` and square root | Identical over 2 million values |
 | `Math.log` | Differences: Rust standard library 7.5% and 1.6% (two value ranges), `libm` crate 2.8% and 0.23%, own copy of V8's method 0 of 4 million |
-| `Math.exp` | Rust standard library 9.5%, `libm` crate 0 of 2 million |
+| `Math.exp` | Rust standard library 9.5%, `libm` crate 0 of 2 million random values. Phase 0 then found one exception, exactly 1 |
 | T27's bond formula, 200,000 made-up cases | Rust 8.6% and `libm` 4.1% of results differ from Node, by at most 4.4e-16 |
 | Third powers, powers of ten | Rust 9.9% and 11%, `libm` 4.5% and 5%, always in the last digit |
 | Seeded generator | 0 of 2 million differ with a signed shift; with the usual unsigned shift, everything differs |
@@ -304,11 +304,14 @@ index and bond lab tests; T14's leak check; blocking navigation and new windows;
 | JavaScript | What Rust would do | Rule |
 |---|---|---|
 | `Math.round(-1.5)` is −1 (`src/core/regime.js`) | −2 | `jsnum::round` |
-| `(-0).toFixed(2)` is `"0.00"`; shortest number printing; `toPrecision(3)` in the test list | Different text | `ryu-js`, with tests for negative zero. `toPrecision` isn't checked yet |
+| `(-0).toFixed(2)` is `"0.00"`; shortest number printing | Different text | `ryu-js`, with tests for negative zero |
+| `toPrecision(3)` in the test list sends an exact half up | Rust's own printing sends it to the even digit; `ryu-js` doesn't have it | `jsnum::to_precision` |
+| `Math.exp(1)` is exactly `Math.E`, a special case in V8 | One off in the last digit, also in `libm` | `jsnum::exp` |
+| `Math.max(0, -0)` is 0 | Either zero | `jsnum::max` and `min` |
 | `Math.max` with a missing number gives NaN | Ignores the NaN | `jsnum::max` and `min` |
 | `x \|\| fallback` replaces 0 and NaN | No equivalent | Write out both cases |
 | `undefined` becomes `null` or vanishes in JSON | Must be chosen | `Option`, checked per field |
-| `slice` past the end is allowed (`detectBBKCSqueeze`) | Stops the program | Limit the end |
+| `slice` past the end is allowed (`detectBBKCSqueeze`) | Stops the program | `jsnum::slice` |
 | Equal values keep their order when sorted | `sort_by` does, `sort_unstable_by` doesn't | Stable sort only |
 | `Map` and `Set` keep insertion order, and it affects sums (`lab/stocks/weekly.js`) | `HashMap` order is random | Vectors or an ordered map |
 | `Float32Array` rounds on every write | Only when told to | `f32` at the same places |
@@ -342,9 +345,10 @@ committed is written with JavaScript's number printing.
 | `cli` | The commands we type (`lab find`, `lab confirm`, fetching) | the lab parts, `fetch`, `net` |
 | `app` | The Tauri window and its short list of commands | `feeds`, `stocks-live`, `paper` (reading) |
 
-**Workspace.** `rust/Cargo.toml` with crates in `rust/crates/` and the window in `rust/app/`. `Cargo.lock` and `rust-toolchain.toml`
-(1.101.0) are committed. `rust/.gitattributes` pins line endings to LF, because locks hash the source files. `rust/.gitignore` covers
-`target/`. Vite must ignore `rust/` when watching files (`vite.config.js`), or every build would keep it busy. Each worktree gets its
+**Workspace.** `rust/Cargo.toml` with crates in `rust/crates/` and the window in `rust/app/`. `Cargo.lock` is committed.
+The compiler version (1.101.0) is written in `Cargo.toml` and checked by a test. A `rust-toolchain.toml` made rustup install a second copy
+of the same compiler, so there is none. `rust/.gitattributes` pins line endings to LF, because locks hash the source files. `rust/.gitignore` covers
+`target/`. Vite must ignore `rust/` when watching files (`vite.config.js`), or every build would keep it busy, and ESLint must skip `rust/target` once the window is built. Each worktree gets its
 own build folder of 1 GB or more, so clean up old ones.
 
 **The bridge.** `src/adapters/host.js` is the only file that knows whether the page runs in Tauri or in a browser. It offers
@@ -377,7 +381,7 @@ work the same way, through its own command that you approve.
 
 **Locks from Rust.** A line in `tests.jsonl` keeps today's shape and adds `lang`, compiler version and target. The hashed files are all
 sources of the theory's market engine and of `lab-core`, `store`, `macro-data`, `us-session` and `jsnum`, plus the crate manifests, the build settings,
-`Cargo.lock` and `rust-toolchain.toml`. The build stores the same hash inside the program, and `find` and `confirm` refuse to run when it
+`Cargo.lock` and the compiler version. The build stores the same hash inside the program, and `find` and `confirm` refuse to run when it
 differs from the lock. Checking, counting and adding a line happen as one step under a file lock. The JavaScript side needs the same
 file lock, or must not write while Rust does. New JavaScript locks should note the Node version.
 
@@ -385,7 +389,7 @@ file lock, or must not write while Rust does. New JavaScript locks should note t
 model fit was fastest with 6.
 
 **Comparison files.** Node scripts in `rust/oracle/` import the existing JavaScript and write inputs and outputs with the Node version
-and Git commit. Small files are committed. Large ones are hashes plus a command that rebuilds them. The inputs of `lab/proof.js` exist only in
+and hashes of the JavaScript they ran. Small files are committed. Large ones are hashes plus a command that rebuilds them. The inputs of `lab/proof.js` exist only in
 `results/lab/` in the main checkout, outside Git, so save its answers before anyone clears that folder. None may include sealed data.
 Nothing in `test/golden/` changes, and `golden:capture` isn't used.
 
@@ -401,11 +405,12 @@ Nothing in `test/golden/` changes, and `golden:capture` isn't used.
 | `reqwest` | Alpaca and downloads | Context7 |
 | `tokio-tungstenite` | Binance streams in phase 4; needs a TLS feature switched on | Context7 |
 | `jiff` | New York time and daylight saving; carries its own time zone data on Windows, so update it when US rules change | Context7 |
+| `serde`, `tokio`, `futures-util`, `flate2` | Data types, asynchronous requests, streams, Binance's archives. Added in phase 0 | Built; not looked up |
 | `sha2` | Fingerprints and locks | Context7 and test code |
 | `tauri-plugin-single-instance` | One running copy | Tauri docs in Context7 |
-| `keyring` | Credential Manager, only if you want it later | Context7 |
+| `keyring` | Credential Manager, only if you want it later. Not in the lock file | Context7 |
 
-Exact versions are fixed in phase 0. No data-frame, machine-learning or interface framework is needed.
+Exact versions are in `rust/Cargo.lock`. Encrypted connections use Windows' own TLS, so no C library has to be compiled. No data-frame, machine-learning or interface framework is needed.
 
 ## D. Existing issues noticed, not changed
 
