@@ -28,6 +28,15 @@ Archived logs:
   Results: `docs/LAB-FINDINGS.md`. Rules that bite: don't edit `lab/core`, `lab/macro`, `tools/lib/significance.js` or a
   theory's own files between its lock and its confirm; run stock and crypto panels with `--max-old-space-size=5000`, two at
   most; loaders stop at the sealed dates, never work around that.
+  - **State 2026-12-30: 31 locks. T27 (`lab/stocks/bonds.js`) passed both periods as locked,** the first to do so. Attacks on it:
+    `docs/research/2026-12-30-lab/attack-T27-*.md`. They found that `bonds.js` takes its calendar from the finished yields and so
+    knew two hurricane closures. Corrected, it ties with the pooled mark, so don't call it proven. `bonds.js` is unchanged, because a
+    locked rule isn't edited; a new version needs a calendar made in advance. The leak check in `lab/core/clock.js` changes values,
+    never dates, so it can't find such a fault in any rule. Don't compute T27 for 2025 or later: `data/macro/DGS10.json` already reaches
+    into the sealed years, so cut at 2025-01-01 in every side calculation.
+  - **SEC data** in `data/sec/` (git-ignored): `fetch-sec.js` downloads, `build-sec.js` turns it into events, `company.js` ties
+    companies to price series by date, `eventbook.js` is the shared event test, `fetch-offers.js` reads buyback offers. All SEC
+    requests go through `sec-web.js`; its contact address never leaves `.env` except to sec.gov.
 - `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
   user-triggered.
 - **A changed `paper/` folder in the main checkout is normal:** the daily paper run
@@ -117,6 +126,14 @@ In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: l
 ---
 
 ## Log
+
+### 2026-12-30 (evening) — lab round 9: SEC tests fail, month-end Treasuries come close
+- T25 (earnings drift) and T26 (insider clusters) failed the first period. T27 passed both as locked; with a calendar fault corrected it ties
+  with the last mark. Details: `docs/LAB-FINDINGS.md`, round 9.
+- Buybacks with priority for small holders: a record of 63 offers instead of a test, because too few fall in the second period.
+- Round 10 was research only: neither Codex nor Grok nor the session could name an idea worth a lock, so the search stopped.
+- **Checks:** `npm test` 370 pass, `golden:verify` 245/245, lint has only the two known names.
+- **Next:** the user's decision on following T27 on paper and on the sealed years (`docs/ROADMAP.md`).
 
 ### 2026-12-28 (night) — stock P2 run, Stock Watchdog, remaining bugs
 The user asked for the roadmap to be worked through overnight. Committed the next day.

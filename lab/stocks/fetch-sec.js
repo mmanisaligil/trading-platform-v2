@@ -7,39 +7,15 @@
 //   data/sec/companies/<cik>.json      { cik, name, rows } with that company's results announcements
 //                                      (8-K item 2.02) and its offers to buy its own shares (SC TO-I)
 //
-// Needs SEC_CONTACT (see .env.example): the SEC refuses automated requests without a contact address. The address
-// goes to sec.gov and nowhere else: other hosts and redirects are refused, and it is never printed.
-// At most five requests a second, half of what the SEC allows. Filings from 2025-01-01 on are cut before anything
-// is saved. Resumable.
+// Requests go through sec-web.js. Filings from 2025-01-01 on are cut before anything is saved. Resumable.
 // ══════════════════════════════════════════════════════════════════
 
 import fs from 'node:fs';
-import { loadEnv } from '../../tools/lib/env.js';
-import { filings, isoDate, openZip, table, ticker } from './sec.js';
+import { filings, isoDate, openZip, symbols, table } from './sec.js';
+import { sec } from './sec-web.js';
 
-const DIR = 'data/sec', UNTIL = '2025-01-01', GAP = 200;
-const HOSTS = new Set(['www.sec.gov', 'data.sec.gov']);
+const DIR = 'data/sec', UNTIL = '2025-01-01';
 const SETS = 'https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/';
-
-loadEnv();
-if (!/^\S+@\S+\.\S+$/.test(process.env.SEC_CONTACT ?? '')) throw new Error('SEC_CONTACT is not set in .env');
-
-const wait = (ms) => new Promise(r => setTimeout(r, ms));
-let next = 0;
-/** The body as a Buffer; null when the file doesn't exist. A refusal stops the run instead of trying harder. */
-async function sec(url) {
-  if (!HOSTS.has(new URL(url).host)) throw new Error('not an SEC address');
-  for (let i = 0; ; i++) {
-    const at = Math.max(Date.now(), next);
-    next = at + GAP;
-    await wait(at - Date.now());
-    let res = null;
-    try { res = await fetch(url, { headers: { 'User-Agent': `personal research ${process.env.SEC_CONTACT}` }, redirect: 'error' }); if (res.ok) return Buffer.from(await res.arrayBuffer()); } catch { /* a dropped connection is tried again */ }
-    if (res?.status === 404) return null;
-    if (res?.status === 403 || i === 5) throw new Error(`${url}: HTTP ${res?.status ?? 'failed'}`);
-    await wait((res?.status === 429 ? 60_000 : 1000) * 2 ** i);
-  }
-}
 const save = (file, body) => { fs.writeFileSync(`${file}.part`, body); fs.renameSync(`${file}.part`, file); };
 
 fs.mkdirSync(`${DIR}/insiders`, { recursive: true });
@@ -60,11 +36,14 @@ for (const q of quarters) {
 const traded = new Set(fs.readdirSync('data/equity/dollars').map(f => f.slice(0, -4))), owners = {};
 for (const q of quarters) {
   for (const r of table(openZip(fs.readFileSync(`${DIR}/insiders/${q}.zip`))('SUBMISSION.tsv'), ['FILING_DATE', 'ISSUERCIK', 'ISSUERTRADINGSYMBOL'])) {
-    const sym = ticker(r.ISSUERTRADINGSYMBOL), date = isoDate(r.FILING_DATE), cik = String(Number(r.ISSUERCIK));
-    if (!sym || !date || date >= UNTIL || !traded.has(sym)) continue;
-    const span = (owners[sym] ??= {})[cik] ??= [date, date];
-    if (date < span[0]) span[0] = date;
-    if (date > span[1]) span[1] = date;
+    const date = isoDate(r.FILING_DATE), cik = String(Number(r.ISSUERCIK));
+    if (!date || date >= UNTIL) continue;
+    for (const sym of symbols(r.ISSUERTRADINGSYMBOL)) {
+      if (!traded.has(sym)) continue;
+      const span = (owners[sym] ??= {})[cik] ??= [date, date];
+      if (date < span[0]) span[0] = date;
+      if (date > span[1]) span[1] = date;
+    }
   }
 }
 save(`${DIR}/tickers.json`, JSON.stringify(owners));

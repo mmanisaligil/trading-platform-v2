@@ -47,10 +47,16 @@ export function isoDate(s) {
   return k < 0 ? null : `${m[3]}-${String(k + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
 }
 
-/** 'brk-b ' → 'BRK.B': the way our price files spell a ticker; null for "NONE", "N/A" and the like. */
+/** 'brk-b ' → 'BRK.B': the way our price files spell a ticker; null for "NONE", "N/A" and an exchange's name. */
 export function ticker(s) {
   const t = String(s ?? '').toUpperCase().replace(/^.*:/, '').replace(/[()"'\s]/g, '').replace(/[-/]([AB])$/, '.$1');
-  return /^[A-Z]{1,5}(\.[AB])?$/.test(t) && !['NONE', 'N.A'].includes(t) ? t : null;
+  return /^[A-Z]{1,5}(\.[AB])?$/.test(t) && !['NONE', 'N.A', 'NASD', 'NYSE', 'AMEX', 'OTC', 'OTCBB', 'OTCQB', 'OTCQX'].includes(t) ? t : null;
+}
+
+/** Every ticker in the field: 'LEN, LEN.B' → both, 'Z AND ZG' → both, 'BIO BIOB' → both; a name like '3M CO' gives none. */
+export function symbols(s) {
+  const text = String(s ?? '').toUpperCase().trim(), pair = /^([A-Z]{1,4}) (\1[A-Z.]{1,2})$/.exec(text);
+  return [...new Set((pair ? pair.slice(1) : text.split(/[,;&]| AND /)).map(ticker).filter(Boolean))];
 }
 
 /** The columns-of-arrays block of a company's filing list → rows of the wanted kinds, filed before `until` ('YYYY-MM-DD'). */
