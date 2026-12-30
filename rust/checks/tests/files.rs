@@ -33,16 +33,32 @@ const DOORS: &[&str] = &[
     "extern",
 ];
 
-/// The doors this source uses. Comments and texts don't count.
+/// The source without its comments.
+fn code(source: &str) -> String {
+    let lines: Vec<&str> = source.lines().map(|line| line.split("//").next().unwrap()).collect();
+    lines.join("\n")
+}
+
+fn words(code: &str) -> Vec<&str> {
+    code.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '!'))
+        .collect()
+}
+
+/// The doors this source uses. Comments don't count.
 fn doors(source: &str) -> Vec<&'static str> {
-    let code: String = source
-        .lines()
-        .map(|line| line.split("//").next().unwrap())
-        .collect::<Vec<_>>()
-        .join("\n");
-    let word = |c: char| !(c.is_alphanumeric() || c == '_' || c == '!');
-    let words: Vec<&str> = code.split(word).collect();
+    let code = code(source);
+    let words = words(&code);
     DOORS.iter().copied().filter(|door| words.contains(door)).collect()
+}
+
+/// Does this source take the test list or the rule fingerprint from `lab-core`?
+fn takes_the_list(source: &str) -> bool {
+    let code = code(source);
+    let mut taken = code
+        .split("lab_core")
+        .skip(1)
+        .map(|after| after.split(';').next().unwrap());
+    taken.any(|part| words(part).iter().any(|w| ["list", "rules"].contains(w)))
 }
 
 fn sources(folder: PathBuf, found: &mut Vec<PathBuf>) {
@@ -84,6 +100,23 @@ fn only_store_opens_market_data() {
     assert!(checked > 25, "only {checked} files were checked");
 }
 
+/// The test list reads any file it is given, so no engine or reader may use it.
+#[test]
+fn the_engines_leave_the_test_list_alone() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("crates");
+    for part in ["store", "macro-data", "lab-stocks", "lab-crypto"] {
+        let mut files = Vec::new();
+        sources(crates.join(part).join("src"), &mut files);
+        for file in files {
+            assert!(
+                !takes_the_list(&fs::read_to_string(&file).unwrap()),
+                "{}",
+                file.display()
+            );
+        }
+    }
+}
+
 /// The list and the fingerprint never name the market data.
 #[test]
 fn the_exceptions_open_no_market_data() {
@@ -110,4 +143,19 @@ fn a_door_is_noticed() {
         assert_eq!(doors(source), [door], "{source}");
     }
     assert!(doors("let offset = 3; // reads no fs file\nlet net = profile;").is_empty());
+}
+
+#[test]
+fn taking_the_list_is_noticed() {
+    for source in [
+        "use lab_core::list::TestList;",
+        "use lab_core::{\n    day::Day,\n    list::{Stage, TestList},\n};",
+        "let list = lab_core::list::TestList::open(path);",
+        "use lab_core::rules;",
+    ] {
+        assert!(takes_the_list(source), "{source}");
+    }
+    assert!(!takes_the_list(
+        "use lab_core::day::Day; // no list\nlet list = rules(day);"
+    ));
 }
