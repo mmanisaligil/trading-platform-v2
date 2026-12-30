@@ -405,7 +405,7 @@ Nothing in `test/golden/` changes, and `golden:capture` isn't used.
 | `reqwest` | Alpaca and downloads | Context7 |
 | `tokio-tungstenite` | Binance streams in phase 4; needs a TLS feature switched on | Context7 |
 | `jiff` | New York time and daylight saving; carries its own time zone data on Windows, so update it when US rules change | Context7 |
-| `serde`, `tokio`, `futures-util`, `flate2` | Data types, asynchronous requests, streams, Binance's archives. Added in phase 0 | Context7, except `flate2` |
+| `serde`, `tokio`, `futures-util`, `flate2` | Data types, asynchronous requests, streams, Binance's archives. Added in phase 0 | Context7 |
 | `sha2` | Fingerprints and locks | Context7 and test code |
 | `tauri-plugin-single-instance` | One running copy | Tauri docs in Context7 |
 | `keyring` | Credential Manager, only if you want it later. Not in the lock file | Context7 |
