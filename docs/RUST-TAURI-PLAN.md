@@ -239,7 +239,7 @@ The times in section 4 are Claude's working time, including building and testing
 also took about 10 minutes and covers roughly a quarter of the lab's code. Both were throwaway code without tests, error messages or
 review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me.
 
-**Phase 2 took about 1 hour 45 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included.
+**Phase 2 took about 1 hour 35 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included.
 
 **Your part** is trying the app after phases 1 and 4, and approving each merge. That will probably set the pace, not the coding.
 
