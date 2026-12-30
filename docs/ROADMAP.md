@@ -13,7 +13,7 @@ far below the price of coins, and it has earned next to nothing since 2025. T27,
 the month, passed both periods as locked and only ties with the last mark after a calendar fault was corrected. T32 missed its second mark by a hair. Waiting for the user:
 
 - **Following T27, T29 and T32 on new data, as one written portfolio.** What it could decide and how long it takes is in
-  [FORWARD](research/2026-12-31-lab/FORWARD.md): about two years if the gains hold in full, about seven at half, if they are independent.
+  [FORWARD](research/2026-12-31-lab/FORWARD.md): about nine years at the gains I expect, two if they hold in full.
 - **The sealed crypto months for T29** (from 2026-09-04). Too short for a clear answer today; the advice is to leave them closed.
 
 - **The sealed data for T27** (2025 and 2026, 24 months). It opens once. Two years are too short to prove or disprove a gain of
