@@ -29,8 +29,10 @@ import { theories as cross } from './crypto/cross.js';
 import { theories as rollout } from './crypto/rollout.js';
 import { theories as young } from './crypto/young.js';
 import { theories as listed } from './crypto/listed.js';
+import { theories as dips } from './crypto/dips.js';
+import { theories as fixing } from './fx/fixing.js';
 
-const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...jumpers,...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed];
+const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...jumpers, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed, ...dips, ...fixing];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 

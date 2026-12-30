@@ -1,0 +1,15 @@
+THE RULE (historical test only, nothing is traded). Binance USDT perpetual futures, all coins that ever traded, dead ones included, hourly candles. At 00:00 UTC take the 50 busiest contracts of the last 30 days (at least 30 days old, $20 million a day). At the start of every hour from 00:00 to 22:00 UTC place one resting buy order a coin, 5% below the last price of the hour before, for 1/50 of the money. It is removed when the hour ends. Filled only when the hour's low is at least 0.1% below the order. Sold with a market order at the first trade of the hour after the next one, so held one to two hours. No new order while a coin is held. Cost 0.02% in, 0.10% or 0.15% out, funding included. One observation = one day of the whole book, blocks of 14 days.
+
+REASON: forced closing of borrowed positions and stop orders sell into an empty book; a waiting order is paid for standing there.
+
+WHAT WE KNOW, only from Binance SPOT prices from November 2017 to August 2019 (before our test periods; 5 to 22 coins, all of which later got a perpetual): 55 bp net a fill at 5%, positive for 4%, 6% and 8% too, but by quarter: 128, 110, 83, 59, 46, -47, +64, -33. Selling the other way (resting sells above) lost.
+WHAT WE KNOW about the test periods, counts and scatter only: 16,611 fills on 1,388 days in 2020 to 2023; 14,831 fills on 973 days in 2024 to August 2026. To have an even chance the net gain a fill must be about 24 bp in the first period, 26 bp in the second and 27 bp over both. Average gains have not been looked at.
+
+YOU ARE THE ATTACKER. Read-only; don't change files; do not compute or print any average return of this rule or a similar one on data from 2019-09 on (that would spoil the test). You may read `lab/crypto/dips.js`, `lab/crypto/panel.js`, `lab/core/judge.js`, `lab/core/run.js`, `docs/LAB-FINDINGS.md` and use web search. At most 900 words.
+1. Bugs or cheating in `lab/crypto/dips.js`: look-ahead, wrong hour, funding sign, dead coins, relisted coins, the fill rule on hourly candles, exit price, double use of money, daily averaging.
+2. Is the fill honest? Think of: Binance's limits on how far an order may be from the mark price (PERCENT_PRICE multipliers), order placement a few seconds into the hour, a wick in the last price that no resting order could use, the queue, outages of the exchange in crashes, minimum order size with $1,000 to $5,000.
+3. Exits after a crash: what do spread and slipping of a $50 to $100 market order cost one to two hours after a 5% fall in coins ranked 1 to 50? Are 10 and 15 bp enough including the 5 bp fee?
+4. Published evidence from 2020 on of rebounds within one to two hours after sudden falls or liquidations of 5%+ in coins (numbers, sources), and whether it has shrunk.
+5. Your estimate of the true net gain a fill in 2020-2023 and in 2024-2026, with a range, and the probability that the rule passes both periods and the pooled test.
+6. If you would change ONE thing in the rule before it is locked, for a reason that is independent of any test-period result, what and why?
+Start with a verdict: lock as it is, lock changed, or don't lock.
