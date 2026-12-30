@@ -15,7 +15,8 @@ import { theories } from '../../lab/stocks/weekly.js';
 import { seeded } from '../../tools/lib/significance.js';
 import { NODE, hash, save, say, sources } from './compare.mjs';
 
-const CUTS = [Date.UTC(2020, 5, 3, 12), Date.UTC(2021, 8, 1)], bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+/** The second cut is exactly at the close of a session, which counts as known. */
+const CUTS = [Date.UTC(2020, 5, 3, 12), Date.UTC(2021, 8, 1, 20)], bytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 const coins = (w) => hash(Buffer.concat(w.coins.flatMap(c => [c.o, c.l, c.c, c.qv, c.trades, c.bill].map(bytes))));
 const stocks = (w) => hash(Buffer.concat([Buffer.from(w.names.map(n => n.sym).join('\n')), ...w.names.flatMap(n => [n.o, n.h, n.l, n.c, n.v, n.dv].map(bytes))]));
 
