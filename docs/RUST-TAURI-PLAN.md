@@ -212,12 +212,12 @@ as rough. The finished code does more, for example the check that changing the f
 **Measured again with the finished lab,** T14's first period with its leak check, all files already in memory, two runs each. Rust's leak check
 does more than twice the work, because it tries two altered futures and one more cut.
 
-| T14 | Total |
-|---|---:|
-| Node, as it was | 212–214 s |
-| Node, with the faster date handling | 173–177 s |
-| Rust, 8 threads | 45–48 s |
-| Rust, 1 thread | 99 s |
+| T14 | Loading | Calculation | Leak check | Total |
+|---|---:|---:|---:|---:|
+| Node, as it was | 36–38 s | 58–63 s | 114–116 s | 212–214 s |
+| Node, with the faster date handling | 14–16 s | 53 s | 106–109 s | 173–177 s |
+| Rust, 8 threads | 6–7 s | 7–8 s | 32–34 s | 45–48 s |
+| Rust, 1 thread | 3 s | 20 s | 76 s | 99 s |
 
 In plain terms, from the first measurements:
 
@@ -239,7 +239,7 @@ The times in section 4 are Claude's working time, including building and testing
 also took about 10 minutes and covers roughly a quarter of the lab's code. Both were throwaway code without tests, error messages or
 review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me.
 
-**Phase 2 took about 1 hour 40 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included.
+**Phase 2 took about 1 hour 45 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included.
 
 **Your part** is trying the app after phases 1 and 4, and approving each merge. That will probably set the pace, not the coding.
 
@@ -248,7 +248,7 @@ review, which usually take several times longer than the first version. Being wr
 **Frontend branch.** Merge `claude/frontend-rework-648864` before phase 1. It changes 42 files, and one of them conflicts (Order Ticket);
 the roadmap says how to resolve it. It also stores the fonts locally, which the app needs because it blocks outside addresses.
 
-**Research on `feat/lab` doesn't stop.** Until phase 2 passes its gate, new theories are written in JavaScript as now. After that:
+**Research on `feat/lab` doesn't stop.** Until Rust has the judge of `f488772`, new theories are written in JavaScript as now. After that:
 
 - **A test finishes in the language it was locked in.** Nothing is translated between locking and confirming.
 - **T27 stays in JavaScript, and it isn't proven.** It passed both periods as locked. The attack then found that its calendar knew two
@@ -285,7 +285,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 | 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed. Otherwise the three crypto screens are archived with it |
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
-| 4 | When do new theories move to Rust? | **When phase 2 passes its gate.** Until then research goes on in JavaScript |
+| 4 | When do new theories move to Rust? | **When phase 2 has passed its gate and Rust has the judge of `f488772`.** Until then research goes on in JavaScript |
 | 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decide before 3 March 2027,** together with the open question about the GO threshold. I'd keep the book running unchanged until then |
 | 6 | An installer, or just the program file? | **Just the program file.** An installer needs the Tauri command-line tool, which isn't installed. I'd install it only with your yes |
 | 7 | Use the faster three-line loading in the JavaScript lab now? | **Yes, between two theories,** because it changes a file that locks depend on |
