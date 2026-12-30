@@ -6,7 +6,7 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (32 locks, 16 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+**Where it stands (33 locks, 18 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
 resting buy orders far below the price of coins (last section). The effect was real and large until 2024; since then it can't be told from zero, and on
 one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
 
@@ -325,3 +325,24 @@ Published studies claim more for those years; that is no reason to look. Everyth
 
 On the way, two faults of the free tick files were found and handled: they follow New York's clock until 2018 and Europe's summer time from 2019, not a fixed UTC − 5 as their site says, and bid
 and ask are swapped until May 2009.
+
+## Round 18 (night of 2026-12-30 to 31): the night part against the day part of a stock's return (measured on 2016 to 2018, not locked)
+
+**Idea.** Some stocks rise mostly overnight and give it back during the day, for months. Buy at the opening auction those with weak nights and strong
+days, sell short the opposite ones, close everything in the closing auction. Real auction prices for every US stock were fetched for this
+(`data/equity/auction/`), because the open in daily bars is the auction price in only 34 to 93% of cases.
+
+**Measured on 2016 to 2018, before costs:** 6.0 ± 1.1 bp a day, positive in 27 of 30 months. Codex rebuilt all 63,300 picks with its own code and got
+the same ones. It was still not locked, for four reasons:
+
+- Shorts give 5.0 of the 6.0 bp, and a third of them may have been hard to borrow. Without those, 4.4 bp is left.
+- After costs a passing rule needs 3.3 to 3.9 bp in the later periods. Published checks after 2013 show a much weaker effect. Codex puts the chance of passing at 3 to 4%, and at 30%
+  if nothing had faded.
+- Buying in the opening auction needs order types that a plain Alpaca account doesn't have. At Interactive Brokers the minimum fee per order costs a
+  $25,000 account about 28 bp a day.
+- Leaving early doesn't save it. **Our own first table was wrong here:** auction prices are as traded and the five-minute bars are adjusted for later
+  splits, and mixing them showed 6.8 bp within five minutes. On the same footing it is 1.9 bp. The best exit, 09:55, earns 6.7, 5.1 and 3.2 bp in 2016, 2017 and 2018, falling, with
+  half a spread still to pay.
+
+**Overnight gaps**, also measured on 2016 to 2018: single gap-downs went on falling and clustered ones bounced, but the average trade was only 14 bp and the published
+evidence speaks against both. Dropped.
