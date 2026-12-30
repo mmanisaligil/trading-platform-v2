@@ -304,3 +304,8 @@ over the same years, and we confirmed it with our own code, prices and costs.
 
 **What it means.** A real effect that paid well until 2024 and has shrunk to about its hurdle. It is not a method for real money now. Checks: `t29-*.mjs`, attacks
 `attack-T29-*.md`, all in `docs/research/2026-12-31-lab/`.
+
+**Codex's own check of T29, added later the same night** ([report](research/2026-12-31-lab/attack-T29-result-codex.md)). It rebuilt every fill, found one that Binance would not have
+allowed and no fault that matters, and calls the result until 2024 credible. Three more points against it. Since 2025, 94% of the profit came from funding payments and almost
+none from the price coming back. With blocks of 90 days instead of 14, the second period's chance of luck is 0.71%, just past its mark of 0.63%. Without the weeks around the hours in
+which ten or more coins fell, the second period makes 1.7 bp a day, which proves nothing. It gives the rule a 40% chance to beat Treasury bills over the next two years, Grok 30%.

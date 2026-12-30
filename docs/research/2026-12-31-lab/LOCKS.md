@@ -22,3 +22,21 @@ pass of at least about one in three. Written before any average return of the ru
   don't forbid a low buy order. Real spreads at the sale: half of the spread is 1.5 bp on average and 3.4 at the 90% point (60 sampled fills), so the assumed 10 to 15 bp is careful.
 - **Recomputed** from the raw files with separate code before the lock (`t29-replay.mjs`, fills only): 5,179 of 5,185 fills are the same, none with a result more than 1 bp apart. The rest are
   relisted coins, whose age the two codes count differently, and one fill on the first day of 2024.
+
+## T30 Dollars sold against yen just before the Tokyo fixing of 09:55 on payment days, bought back at 10:20
+
+- **Reason.** Importers must buy dollars at the banks' fixing, most of all on payment days. The banks buy ahead, so the price is pushed up until 09:55 and falls back once the orders
+  are filled. The buyers have no choice of time and don't look at the rate.
+- **Training years 2003 to 2014, no test period.** Before costs 2.8 ± 0.35 bp a trade, 846 trades, 2.7 and 2.9 in the halves. All times were chosen there.
+- **Outside evidence, before costs.** 2015 to 2019 about 2.1 bp, 2020 to 2024 2.5 bp (Mk, to 10:15); 2016 to 2020 about 2.3 bp and more since then (Akato, to 10:20). These years are our test
+  years, so a pass confirms a published claim. It isn't a discovery.
+- **Costs.** Quoted spread at the sale and at the end plus 0.7 bp commission: 1.16 and 1.15 bp on average in the two periods.
+- **Expected after costs.** About 1.0 bp in 2015 to 2019 and 1.4 to 2.1 bp in 2020 to 2024.
+- **Bets.** 357 and 358 trades, one a payment day, months apart in what moves them.
+- **Chance to pass all three marks,** from the scatter of the test years with the average taken out: 29% at 1.0 and 1.4 bp, 42% at 1.0 and 1.8, 64% at 1.2 and 2.2. My estimate 40%.
+- **Attacks before the lock.** Two readings each by [Codex](attack-T30-codex.md) ([second](attack-T30-second-codex.md)) and [Grok](attack-T30-grok.md) ([second](attack-T30-second-grok.md)). Changed because of them: a missing price at
+  the end had erased the trade; the files' clock follows New York until 2018 and Europe from 2019; the second half of the trade (buying at 09:30) was added after the first
+  attack and dropped again after the second, because published figures for 2015 to 2026 leave nothing of it after costs. That choice used published results from the test years. Codex gave the first
+  version 5% and the two-sided version 27%, and advised to lock.
+- **Seen of the test years before the lock:** coverage, spreads, scatter, and the size of moves without their sign. No average, no direction.
+- **What a pass would mean.** Small: about 70 trades a year at 1 to 2 bp. It needs borrowed money (ten times the account is usual in currencies) to matter, and a broker who charges no more than this.

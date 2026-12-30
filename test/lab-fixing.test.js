@@ -20,19 +20,20 @@ test('the clock of the files: New York until 2018, European summer time from 201
   assert.deepEqual([hours(2020, 1, 20), hours(2020, 3, 19), hours(2020, 3, 31), hours(2020, 10, 23), hours(2020, 10, 30)], [-5, -5, -4, -4, -5]);
 });
 
-// The files write 19:55:10 of the day before in winter.
-const T = Date.UTC(2024, 1, 5, 0, 55, 10), world = (rows) => new Quotes({ 202402: new Float64Array(rows.flatMap(([t, bid, ask]) => [t - 5 * 36e5, bid, ask])) }, HOLIDAYS);
+// 00:00 in Tokyo on Monday 5 February 2024, in UTC. In winter the files write five hours less than UTC.
+const DAY = Date.UTC(2024, 1, 5), T0 = DAY - 9 * 36e5, world = (rows) => new Quotes({ 202402: new Float64Array(rows.flatMap(([t, bid, ask]) => [T0 + t - 5 * 36e5, bid, ask])) }, HOLIDAYS);
 
-test('a quote is the last one known, and an old one does not count', () => {
-  const w = world([[T - 95_000, 1, 2], [T - 30_000, 3, 4], [T + 1, 5, 6]]);
-  assert.deepEqual(w.quote(T), { bid: 3, ask: 4 });
-  assert.equal(w.quote(T - 29_000 - 1001), null);
-  assert.equal(world([[T, 5, 4]]).quote(T), null, 'a bid above the ask is a fault');
+test('a quote is the last one known, an old one does not count, and on the way out the next one does', () => {
+  const T = RULE.sell, w = world([[T - 95_000, 1, 2], [T - 70_000, 3, 4], [T + 25_000, 5, 6]]);
+  assert.equal(w.quote(T0 + T), null);
+  assert.deepEqual(w.quote(T0 + T - 60_000), { bid: 3, ask: 4 });
+  assert.deepEqual(w.quote(T0 + T, { wait: true }), { bid: 5, ask: 6 });
+  assert.equal(world([[T, 5, 4]]).quote(T0 + T), null, 'a bid above the ask is a fault');
 });
 
 test('selling at the bid and buying back at the ask is the middle price less both half spreads and the commission', () => {
-  const end = T + (RULE.buy - RULE.sell) * 1000, w = world([[T, 148.00, 148.02], [end, 147.95, 147.99]]), x = trade(w, T, end);
-  const cash = (148.00 - 147.99) / 148.01;
+  const w = world([[RULE.sell, 148.00, 148.02], [RULE.buy, 147.95, 147.99]]), x = trade(w, DAY), cash = (148.00 - 147.99) / 148.01;
   assert.ok(Math.abs(-x.ret - x.cost + RULE.commission - cash) < 1e-12);
-  assert.equal(trade(w, T, end + 61_000), null);
+  assert.equal(trade(world([[RULE.buy, 147.95, 147.99]]), DAY), null, 'no price at the sale, no trade');
+  assert.ok(trade(world([[RULE.sell, 148.00, 148.02], [RULE.buy + 5000, 147.95, 147.99]]), DAY), 'a missing exit never erases a trade');
 });
