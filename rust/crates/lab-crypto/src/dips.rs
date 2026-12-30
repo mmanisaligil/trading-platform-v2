@@ -72,7 +72,7 @@ pub fn dips(coin: &Coin, from: usize, hours: usize, mut free: usize) -> Fills {
         let sold = opens.unwrap_or(due + HALT).min(n);
         let last = || (i..sold).rev().find(|&j| traded(j) && bars.c[j] > 0.0);
         let exit = opens.map_or_else(|| last().map_or(f64::NAN, |j| price(&bars.c, j)), |b| price(&bars.o, b));
-        let funding = (coin.bill[sold] - coin.bill[i]) / order;
+        let funding = (coin.bill()[sold] - coin.bill()[i]) / order;
         fills.push(Fill {
             bought: i,
             sold,

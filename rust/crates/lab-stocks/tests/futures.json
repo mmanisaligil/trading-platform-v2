@@ -1,0 +1,19 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "lab/core/clock.js": "0dd2a4d17a400a8e",
+  "lab/stocks/panel.js": "2f6371afee7a874a",
+  "lab/stocks/not-stocks.js": "fa25285e1dcddeab",
+  "lab/macro/sessions.js": "53b985b392966f9b"
+ },
+ "futures": [
+  {
+   "cut": 1591185600000,
+   "hash": "14d14c992aaa2489"
+  },
+  {
+   "cut": 1630454400000,
+   "hash": "338772d279026881"
+  }
+ ]
+}

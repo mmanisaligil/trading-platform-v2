@@ -240,9 +240,12 @@ pub fn future_leaks<T: Theory>(
     };
     let before = decided(world, moments);
     let plan = theory.moments(world);
+    let mut own_rand = Seeded::new(18);
     let mut leaks = Vec::new();
     for &cut in cuts {
         for change in [Change::Values, Change::Removed, Change::Moved] {
+            let shared = change == Change::Values || T::World::DATES_IN_JAVASCRIPT;
+            let rand = if shared { &mut *rand } else { &mut own_rand };
             let other = world.with_future(&mut Future::of(world, cut, change, rand));
             let past = |plan: &[i64]| plan.iter().copied().filter(|&t| t <= cut).collect::<Vec<i64>>();
             let (then, now) = (past(&plan), past(&theory.moments(&other)));

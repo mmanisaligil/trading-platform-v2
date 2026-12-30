@@ -19,9 +19,9 @@ fn flat(hours: usize) -> Bars {
 }
 
 fn coin(bars: Bars, funding: &[(usize, f64)]) -> Coin {
-    let mut paid: Funding = vec![None; bars.o.len() + 1];
+    let mut paid = Funding::none(bars.o.len());
     for &(hour, rate) in funding {
-        paid[hour] = Some(rate);
+        paid.add(hour, rate);
     }
     Coin::new("X".into(), 0, bars, paid)
 }

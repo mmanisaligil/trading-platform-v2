@@ -141,6 +141,10 @@ impl<'a> Future<'a> {
 
 /// The market data of one theory.
 pub trait World: Sized + Sync {
+    /// Does the JavaScript lab change the dates of this world too? If not, the changes that only Rust makes draw from random
+    /// numbers of their own, so that the changed values stay the same as there.
+    const DATES_IN_JAVASCRIPT: bool = true;
+
     /// When the first value after `cut` becomes known, in whichever series that is.
     fn next(&self, cut: i64) -> Option<i64>;
 

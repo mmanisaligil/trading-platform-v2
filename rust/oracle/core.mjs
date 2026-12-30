@@ -102,9 +102,12 @@ const rules = {
   'when the next session is': { plan: every, make: (w) => (view) => all(w).find(r => r.known > view.now)?.known ?? 0 },
   'counts back from the end of the month': { plan: monthEnds, make: () => change },
 };
+/** A world whose dates can't be changed, as in the big price tables. */
+const fixed = (w) => ({ sealedFrom: w.sealedFrom, at: (t) => w.at(t), withFutureChanged: (cut, change) => fixed(w.withFutureChanged(cut, change)) });
+rules['the same where dates stay fixed'] = { ...rules['whether the next price is higher'], world: fixed(world) };
 const leaks = {};
-for (const [name, { plan, make }] of Object.entries(rules)) {
-  const found = leakCheck({ world, times: plan(world), plan, make }, range), moments = new Set(found.filter(l => l.how.startsWith('moment')).map(l => `${l.cut} ${l.t} ${l.how.slice(7)}`));
+for (const [name, { plan, make, world: other = world }] of Object.entries(rules)) {
+  const found = leakCheck({ world: other, times: plan(world), plan, make }, range), moments = new Set(found.filter(l => l.how.startsWith('moment')).map(l => `${l.cut} ${l.t} ${l.how.slice(7)}`));
   // Rust doesn't ask a rule about a moment that is gone in the other future. It is a leak already.
   const kept = found.filter(l => !moments.has(`${l.cut} ${l.t} ${l.how}`)).map(l => `${l.cut} ${l.t} ${l.how}`), kinds = {};
   for (const l of kept) { const how = l.split(' ').slice(2).join(' '); kinds[how] = (kinds[how] ?? 0) + 1; }

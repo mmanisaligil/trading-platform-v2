@@ -56,8 +56,28 @@ impl Bars {
     }
 }
 
-/// Funding rates settled at the start of an hour, added up; none when the exchange has no record for that hour.
-pub type Funding = Vec<Option<f64>>;
+/// What was settled at the start of each hour. One longer than the bars: the last hour can end with a settlement.
+#[derive(Clone, Debug)]
+pub struct Funding {
+    /// The rates of that hour, added up.
+    pub rate: Vec<f64>,
+    /// Does the exchange have a record of that hour? A rate can be zero.
+    pub record: Vec<bool>,
+}
+
+impl Funding {
+    pub fn none(hours: usize) -> Self {
+        Self {
+            rate: vec![0.0; hours + 1],
+            record: vec![false; hours + 1],
+        }
+    }
+
+    pub fn add(&mut self, hour: usize, rate: f64) {
+        self.rate[hour] += rate;
+        self.record[hour] = true;
+    }
+}
 
 /// Hour i of a coin is hour `first` + i.
 #[derive(Clone, Debug)]
@@ -65,20 +85,22 @@ pub struct Coin {
     pub sym: String,
     pub first: i64,
     pub bars: Bars,
-    /// One longer than the bars: the last hour can end with a settlement.
     paid: Funding,
     /// Running total of the volume: hours 0 to i - 1.
     volumes: Vec<f64>,
     /// Funding paid by one coin (not one dollar) up to and including the start of hour i: rate times price then.
-    pub(crate) bill: Vec<f64>,
+    bill: Vec<f64>,
 }
 
 impl Coin {
-    /// `paid` must be one longer than the bars.
     pub fn new(sym: String, first: i64, mut bars: Bars, paid: Funding) -> Self {
         let n = bars.o.len();
         bars.each(|x| assert_eq!(x.len(), n, "lists of different length"));
-        assert_eq!(paid.len(), n + 1, "lists of different length");
+        assert_eq!(
+            (paid.rate.len(), paid.record.len()),
+            (n + 1, n + 1),
+            "lists of different length"
+        );
         let mut coin = Self {
             sym,
             first,
@@ -92,7 +114,7 @@ impl Coin {
         }
         let mut bill = 0.0;
         for i in 0..=n {
-            let rate = coin.paid[i].unwrap_or(0.0);
+            let rate = coin.paid.rate[i];
             let price = match coin.bars.o.get(i) {
                 Some(&open) if open > 0.0 => open.into(),
                 _ if rate != 0.0 => coin.last_close(i),
@@ -102,6 +124,10 @@ impl Coin {
             coin.bill[i] = bill;
         }
         coin
+    }
+
+    pub fn bill(&self) -> &[f64] {
+        &self.bill
     }
 
     /// Hours from its first trade to its last.
@@ -206,11 +232,11 @@ fn read(from: &Crypto, contract: &str) -> Result<Vec<Coin>, String> {
         (bars.o[i], bars.l[i], bars.c[i]) = (open as f32, low as f32, close as f32);
         (bars.volume[i], bars.trades[i]) = (dollars as f32, count as f32);
     }
-    let mut paid: Funding = vec![None; n + 1];
+    let mut paid = Funding::none(n);
     for [t, rate, _] in from.funding(contract)? {
         let i = jsnum::round(t / HOUR as f64) as i64 - HOUR0 - first;
-        if let Some(sum) = usize::try_from(i).ok().and_then(|i| paid.get_mut(i)) {
-            *sum = Some(sum.unwrap_or(0.0) + rate);
+        if let Some(i) = usize::try_from(i).ok().filter(|&i| i <= n) {
+            paid.add(i, rate);
         }
     }
 
@@ -253,37 +279,63 @@ fn read(from: &Crypto, contract: &str) -> Result<Vec<Coin>, String> {
             x.truncate(to);
             x.drain(..from);
         });
-        Coin::new(sym, first + from as i64, part, paid[from..=to].to_vec())
+        let paid = Funding {
+            rate: paid.rate[from..=to].to_vec(),
+            record: paid.record[from..=to].to_vec(),
+        };
+        Coin::new(sym, first + from as i64, part, paid)
     };
     Ok(cuts.windows(2).enumerate().map(part).collect())
 }
 
 impl World for Panel {
+    const DATES_IN_JAVASCRIPT: bool = false;
+
     /// Every hour brings a bar.
     fn next(&self, cut: i64) -> Option<i64> {
         Some(cut + HOUR)
     }
 
     /// Coins trade every day, so other dates mean something else here. `Removed`: a third of the coins stop trading within
-    /// two days of the cut and a third are halted for thirty hours. `Moved`: every later bar comes an hour later. The
-    /// JavaScript changes only the values of this panel.
+    /// two days of the cut and a third are halted for thirty hours. `Moved`: every later bar comes an hour later.
+    ///
+    /// The values change as in the JavaScript, number by number. It also draws for the three lists that aren't kept here.
     fn with_future(&self, future: &mut Future) -> Self {
         let hour = Self::hour(future.cut);
         let other = |coin: &Coin| {
             let n = coin.hours();
             let from = (hour - coin.first).clamp(0, n as i64) as usize;
             let mut c = coin.clone();
+            let paid = &mut c.paid;
             match future.change {
                 Change::Values => {
-                    c.bars.each(|x| {
-                        x[from..]
-                            .iter_mut()
-                            .for_each(|x| *x = (f64::from(*x) * future.factor()) as f32);
-                    });
-                    c.paid
-                        .iter_mut()
-                        .skip(from + 1)
-                        .for_each(|x| *x = Some(x.unwrap_or(0.0) * future.factor() + 0.0001));
+                    let Bars {
+                        o,
+                        l,
+                        c,
+                        volume,
+                        trades,
+                    } = &mut c.bars;
+                    let (highs, bought, premium) = (None, None, None);
+                    for mut list in [
+                        Some(o),
+                        highs,
+                        Some(l),
+                        Some(c),
+                        Some(volume),
+                        Some(trades),
+                        bought,
+                        premium,
+                    ] {
+                        for i in from..n {
+                            let factor = future.factor();
+                            if let Some(x) = &mut list {
+                                x[i] = (f64::from(x[i]) * factor) as f32;
+                            }
+                        }
+                    }
+                    let later = paid.rate.iter_mut().skip(from + 1);
+                    later.for_each(|x| *x = *x * future.factor() + 0.0001);
                 }
                 _ if from == n => {}
                 Change::Removed => {
@@ -291,7 +343,8 @@ impl World for Panel {
                     match future.rand.index(3) {
                         0 => {
                             c.bars.each(|x| x.truncate(start));
-                            c.paid.truncate(start + 1);
+                            paid.rate.truncate(start + 1);
+                            paid.record.truncate(start + 1);
                         }
                         1 => c.bars.each(|x| x[start..(start + 30).min(n)].fill(f32::NAN)),
                         _ => {}
@@ -299,7 +352,8 @@ impl World for Panel {
                 }
                 Change::Moved => {
                     c.bars.each(|x| x.insert(from, f32::NAN));
-                    c.paid.insert(from + 1, None);
+                    paid.rate.insert(from + 1, 0.0);
+                    paid.record.insert(from + 1, false);
                 }
             }
             Coin::new(c.sym, c.first, c.bars, c.paid)
@@ -352,6 +406,6 @@ impl<'a> PanelView<'a> {
     /// known yet: it is stamped a few milliseconds later.
     pub fn funding_age(&self, coin: &Coin) -> Option<usize> {
         let end = coin.place(self.back(1))?.min(coin.hours());
-        coin.paid[..=end].iter().rev().position(Option::is_some)
+        coin.paid.record[..=end].iter().rev().position(|&yes| yes)
     }
 }

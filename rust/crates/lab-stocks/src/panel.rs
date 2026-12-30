@@ -7,7 +7,6 @@
 
 use std::collections::HashMap;
 
-use jsnum::Seeded;
 use lab_core::{
     clock::{Change, Future, World},
     day::{DAY, Day, HOUR},
@@ -214,6 +213,8 @@ fn announced(d: &Session) -> i64 {
 }
 
 impl World for StockPanel {
+    const DATES_IN_JAVASCRIPT: bool = false;
+
     fn next(&self, cut: i64) -> Option<i64> {
         self.days.iter().map(announced).find(|&t| t > cut)
     }
@@ -222,23 +223,16 @@ impl World for StockPanel {
         let cut = future.cut;
         match future.change {
             Change::Values => {
+                // As in the JavaScript: stock by stock, day by day, and all six numbers of a day in this order.
                 let from = self.days.partition_point(|d| d.close <= cut);
-                let scaled = |stock: &Stock, seed: u32| {
-                    let rand = std::cell::RefCell::new(Seeded::new(seed));
-                    stock.each(|x| {
-                        let mut x = x.to_vec();
-                        x[from..].iter_mut().for_each(|x| *x *= 0.5 + rand.borrow_mut().draw());
-                        x
-                    })
-                };
-                let seed = |_| 1 + future.rand.index(1 << 30) as u32;
-                let seeds: Vec<u32> = self.stocks.iter().map(seed).collect();
-                let stocks = self
-                    .stocks
-                    .par_iter()
-                    .zip(seeds)
-                    .map(|(stock, seed)| scaled(stock, seed))
-                    .collect();
+                let mut stocks = self.stocks.clone();
+                for s in &mut stocks {
+                    for i in from..self.days.len() {
+                        for list in [&mut s.o, &mut s.h, &mut s.l, &mut s.c, &mut s.v, &mut s.dv] {
+                            list[i] *= future.factor();
+                        }
+                    }
+                }
                 Self::new(self.days.clone(), stocks)
             }
             Change::Removed => {

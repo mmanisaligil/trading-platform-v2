@@ -8,7 +8,9 @@ mod saved;
 use std::sync::LazyLock;
 
 use gate::{Saved, data, leaks, refuses_sealed_files, same_as_node};
+use jsnum::Seeded;
 use lab_core::{
+    clock::{Change, Future, World},
     day::Day,
     judge::{Bet, How, Judge, Terms, by_date, mean_test, verdict},
     run::{self, Theory},
@@ -41,27 +43,44 @@ fn t14_every_bet_and_day() {
     same_as_node(&Weekly, &PANEL, &saved(T14));
 }
 
-/// Tickers in order, and every price and volume of every stock.
-#[test]
-fn t14_the_loaded_prices() {
-    let mut bytes = PANEL
+/// The fingerprint of tickers in order, and every price and volume of every stock.
+fn prices(panel: &StockPanel) -> String {
+    let mut bytes = panel
         .stocks
         .iter()
         .map(|s| &s.sym[..])
         .collect::<Vec<_>>()
         .join("\n")
         .into_bytes();
-    for s in &PANEL.stocks {
+    for s in &panel.stocks {
         for field in [&s.o, &s.h, &s.l, &s.c, &s.v, &s.dv] {
             bytes.extend(field.iter().flat_map(|x| x.to_le_bytes()));
         }
     }
+    saved::hash(bytes)
+}
+
+/// The leak check compares with other futures. These are the same ones as in the JavaScript, to the last bit: two in
+/// a row, because they share their random numbers.
+#[test]
+fn the_other_futures_of_all_stocks() {
+    let node: serde_json::Value = serde_json::from_str(include_str!("futures.json")).unwrap();
+    let mut rand = Seeded::new(17);
+    for other in node["futures"].as_array().unwrap() {
+        let cut = other["cut"].as_i64().unwrap();
+        let mut future = Future::of(&*PANEL, cut, Change::Values, &mut rand);
+        assert_eq!(prices(&PANEL.with_future(&mut future)), other["hash"], "{cut}");
+    }
+}
+
+#[test]
+fn t14_the_loaded_prices() {
     let node = saved(T14).0["data"].clone();
     assert_eq!(
         (PANEL.days.len(), PANEL.stocks.len()),
         (count(&node["days"]), count(&node["names"]))
     );
-    assert_eq!(saved::hash(bytes), node["hash"]);
+    assert_eq!(prices(&PANEL), node["hash"]);
 }
 
 fn count(value: &serde_json::Value) -> usize {

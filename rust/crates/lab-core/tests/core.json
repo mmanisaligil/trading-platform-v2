@@ -246,6 +246,19 @@
     "1282856400000 1282770000000 moment removed",
     "1282856400000 1282856400000 moment moved"
    ]
+  },
+  "the same where dates stay fixed": {
+   "moments": 1480,
+   "dropped": 0,
+   "kinds": {
+    "values": 6
+   },
+   "hash": "fde075d6261f9f9a",
+   "first": [
+    "1281042000000 1280869200000 values",
+    "1334091600000 1334005200000 values",
+    "1360616400000 1360616400000 values"
+   ]
   }
  },
  "accounts": "1cdbe1478a70b16d",

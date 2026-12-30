@@ -8,7 +8,9 @@ mod saved;
 use std::sync::LazyLock;
 
 use gate::{Saved, data, leaks, refuses_sealed_files, same_as_node};
+use jsnum::Seeded;
 use lab_core::{
+    clock::{Change, Future, World},
     day::{DAY, HOUR},
     judge::Judge,
     list::Stage,
@@ -111,6 +113,26 @@ fn the_loaded_coins() {
         let node = saved(text).0["data"].clone();
         assert_eq!(coins.len() as u64, node["coins"].as_u64().unwrap());
         assert_eq!(saved::lines(&coins), node["hash"]);
+    }
+}
+
+/// The leak check compares with other futures. These are the same ones as in the JavaScript, to the last bit: two in
+/// a row, because they share their random numbers.
+#[test]
+fn the_other_futures_of_all_coins() {
+    let node: serde_json::Value = serde_json::from_str(include_str!("futures.json")).unwrap();
+    let mut rand = Seeded::new(17);
+    for other in node["futures"].as_array().unwrap() {
+        let cut = other["cut"].as_i64().unwrap();
+        let world = PANEL.with_future(&mut Future::of(&*PANEL, cut, Change::Values, &mut rand));
+        let mut bytes = Vec::new();
+        for c in &world.coins {
+            for list in [&c.bars.o, &c.bars.l, &c.bars.c, &c.bars.volume, &c.bars.trades] {
+                bytes.extend(list.iter().flat_map(|x| x.to_le_bytes()));
+            }
+            bytes.extend(c.bill().iter().flat_map(|x| x.to_le_bytes()));
+        }
+        assert_eq!(saved::hash(bytes), other["hash"], "{cut}");
     }
 }
 

@@ -60,6 +60,44 @@ struct Markets {
     calendar: Vec<i64>,
 }
 
+/// The same prices in a world whose dates JavaScript leaves alone, like its big price tables.
+struct FixedDates(Markets);
+
+impl World for FixedDates {
+    const DATES_IN_JAVASCRIPT: bool = false;
+
+    fn next(&self, cut: i64) -> Option<i64> {
+        self.0.next(cut)
+    }
+    fn with_future(&self, future: &mut Future) -> Self {
+        Self(self.0.with_future(future))
+    }
+}
+
+struct OnFixedDates(Rule);
+
+impl Theory for OnFixedDates {
+    type Data = ();
+    type World = FixedDates;
+    type More = f64;
+
+    fn info(&self) -> Info {
+        self.0.info()
+    }
+    fn load(&self, _: &()) -> Result<FixedDates, String> {
+        Ok(FixedDates(markets()))
+    }
+    fn moments(&self, world: &FixedDates) -> Vec<i64> {
+        self.0.moments(&world.0)
+    }
+    fn decide(&self, world: &FixedDates, moments: &[i64]) -> Vec<Vec<Pick<f64>>> {
+        self.0.decide(&world.0, moments)
+    }
+    fn outcome(&self, _: &FixedDates, _: i64, _: &Pick<f64>) -> Option<Outcome> {
+        None
+    }
+}
+
 impl World for Markets {
     fn next(&self, cut: i64) -> Option<i64> {
         self.prices.next(cut).into_iter().chain(self.yields.next(cut)).min()
@@ -74,7 +112,7 @@ impl World for Markets {
 }
 
 /// The same as in Node: a price every weekday, and every other weekday a yield that is known in the morning.
-static MARKETS: LazyLock<Markets> = LazyLock::new(|| {
+fn markets() -> Markets {
     let mut rand = Seeded::new(9);
     let (mut prices, mut yields) = (Vec::new(), Vec::new());
     let mut c = 100.0;
@@ -97,7 +135,9 @@ static MARKETS: LazyLock<Markets> = LazyLock::new(|| {
         prices: Series::new(Market::Stocks, prices),
         yields: Series::new(Market::Stocks, yields),
     }
-});
+}
+
+static MARKETS: LazyLock<Markets> = LazyLock::new(markets);
 
 /// Ways of deciding. The first six are also in `core.mjs`.
 #[derive(Clone, Copy, PartialEq)]
@@ -236,12 +276,25 @@ fn the_same_leaks_as_in_node() {
         ("when the next session is", Rule::NextSession),
         ("counts back from the end of the month", Rule::MonthEnds),
     ];
-    assert_eq!(NODE["leaks"].as_object().unwrap().len(), rules.len());
+    assert_eq!(NODE["leaks"].as_object().unwrap().len(), rules.len() + 1);
     for (name, rule) in rules {
+        assert_eq!(
+            rule.moments(&MARKETS).len() as u64,
+            NODE["leaks"][name]["moments"],
+            "{name}"
+        );
+        compare(name, &check(rule), last_cut(rule));
+    }
+
+    // Only JavaScript's part: the values. This rule is caught or not depending on the random numbers.
+    let theory = OnFixedDates(Rule::HigherOrLower);
+    let mut leaks = leak_check(&theory, &theory.load(&()).unwrap());
+    leaks.retain(|l| l.change == Change::Values);
+    compare("the same where dates stay fixed", &leaks, last_cut(theory.0));
+
+    fn compare(name: &str, leaks: &[Leak], extra: i64) {
         let node = &NODE["leaks"][name];
-        assert_eq!(rule.moments(&MARKETS).len() as u64, node["moments"], "{name}");
-        let extra = last_cut(rule);
-        let ours: Vec<Leak> = check(rule).into_iter().filter(|l| l.cut != extra).collect();
+        let ours: Vec<&Leak> = leaks.iter().filter(|l| l.cut != extra).collect();
         let text: Vec<String> = ours.iter().map(|l| format!("{} {} {}", l.cut, l.t, l.how())).collect();
         let first: Vec<&String> = text.iter().take(3).collect();
         assert_eq!(serde_json::json!(first), node["first"], "{name}");
