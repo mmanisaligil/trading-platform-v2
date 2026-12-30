@@ -60,10 +60,16 @@ export function buildBoard(results, entries) {
   });
 }
 
-/** The scenario the structural map and levels follow: a paper signal first, then research, then sub-floor. */
+const paperLowRisk = (b) => b.status === STATUS.PAPER && b.pip.pip === PIP.LOWRISK;
+
+/**
+ * The scenario the structural map and levels follow: a paper signal first, then a
+ * paper setup below the minimum risk (the verdict names it), then research, then sub-floor.
+ */
 export function focusOf(board) {
-  for (const kind of [PIP.SIGNAL, PIP.RESEARCH, PIP.SUBR]) {
-    const hit = board.find(b => b.pip.pip === kind);
+  const is = (kind) => (b) => b.pip.pip === kind;
+  for (const match of [is(PIP.SIGNAL), paperLowRisk, is(PIP.RESEARCH), is(PIP.LOWRISK), is(PIP.SUBR)]) {
+    const hit = board.find(match);
     if (hit) return hit;
   }
   return null;
@@ -73,6 +79,7 @@ export function focusOf(board) {
  * verdictOf(board, { tf, bookTf, inBook }) → { kind, headline, signals[], research[] }
  *   kind: 'signal'    paper scenario eligible + viable, on the book's tf and universe
  *         'untested'  the same shape, but off the book's tf or universe
+ *         'lowrisk'   a paper scenario is eligible, but below the simulator's minimum risk
  *         'research'  only parked/retired scenarios eligible
  *         'none'      nothing eligible and viable on this bar
  */
@@ -88,6 +95,10 @@ export function verdictOf(board, { tf, bookTf = '4h', inBook }) {
       headline: onBook ? `PAPER SIGNAL · ${signals.map(name).join(' + ')}` : `SIGNAL SHAPE ON UNTESTED GROUND · ${signals.map(name).join(' + ')} · ${where}`,
       signals, research,
     };
+  }
+  const lowRisk = board.filter(paperLowRisk);
+  if (lowRisk.length) {
+    return { kind: 'lowrisk', headline: `BELOW THE MINIMUM RISK · ${lowRisk.map(name).join(' + ')} · the paper book refuses a fill this close to the stop`, signals, research };
   }
   if (research.length) {
     return { kind: 'research', headline: `NO PAPER SIGNAL · research-only eligible: ${research.map(name).join(', ')}`, signals, research };

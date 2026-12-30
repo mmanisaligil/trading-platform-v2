@@ -208,7 +208,7 @@ test('a step or tick that is not a power of ten keeps its own grid', () => {
 function form() {
   const els = new Map(), on = {};
   const el = (sel) => {
-    if (!els.has(sel)) els.set(sel, { value: '', innerHTML: '', textContent: '', listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; }, querySelector: () => null });
+    if (!els.has(sel)) els.set(sel, { value: '', innerHTML: '', textContent: '', dataset: {}, contains: () => false, listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; }, querySelector: () => null });
     return els.get(sel);
   };
   const root = { querySelector: el, querySelectorAll: () => [], addEventListener(t, fn) { on[t] = fn; } };
@@ -229,6 +229,7 @@ async function mounted(t, run) {
   let hold = false, holdLoads = false, failLoads = null, loads = 0;
   const reply = (body) => ({ ok: true, status: 200, json: async () => body, headers: { get: () => null } });
   const realFetch = globalThis.fetch;
+  globalThis.document ??= { activeElement: null };   // repaint() asks who has the focus
   globalThis.fetch = async (url) => {
     const u = new URL(url), all = (f) => Object.entries(prices).map(([symbol, p]) => ({ symbol, ...f(String(p)) }));
     switch (u.pathname) {

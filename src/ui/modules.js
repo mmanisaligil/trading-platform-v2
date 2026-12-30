@@ -13,7 +13,7 @@ export const HUBS = [
   {
     id: 'stocks', icon: '$', name: 'STOCK TRADING', color: 'var(--green)',
     desc: 'US equities on Binance TradFi perps · Alpaca tape · intraday, manual entry · $10 × 3x, 5 slots',
-    tag: 'RESEARCH · P0–P1',
+    tag: 'RESEARCH · NO SETUP HAS PASSED YET',
   },
 ];
 export const hubById = (id) => HUBS.find(h => h.id === id) ?? null;
