@@ -6,6 +6,8 @@
 //   load() → { world, times, make, outcome, rival? }
 //     world    lab/core/clock.js or a panel with the same promise, cut at the sealed date
 //     times    decision moments, ascending
+//     plan     (world) → the same moments, built from that world alone; or
+//     datesKnown  why the moments can't depend on later data, in words
 //     make     (world) → decide(view) → [{ key, side, … }]
 //     outcome  (t, bet) → { ret, cost, end, start?, base? } | null
 //                start when the position is entered, if that is later than t
@@ -47,10 +49,17 @@ function versus(bets, rivalBets) {
   return bets.filter(b => net.has(b.t)).map(b => ({ ...b, skill: b.side * b.ret - Math.abs(b.side) * b.cost - net.get(b.t) }));
 }
 
-/** Sixty moments and three cuts spread over the first period. */
+/**
+ * Sixty moments spread over the first period and six cuts, each at a decision, with the three decisions up to each cut.
+ * A rule says where its dates come from: `plan(world)` builds its moments, or `datesKnown` gives the reason why they
+ * can't depend on later data (a clock, or a calendar published in advance). Without either it can't run.
+ */
 export function leakCheck(loaded, [from, to], moments = 60) {
-  const inside = loaded.times.filter(t => t >= from && t < to), pick = (n) => Array.from({ length: n }, (_, i) => inside[Math.floor(((i + 0.5) * inside.length) / n)]);
-  return futureLeaks({ world: loaded.world, make: loaded.make, times: pick(moments), cuts: pick(5).slice(1, 4), rand: seeded(17) });
+  if (!loaded.plan && !loaded.datesKnown) throw new Error('say where the dates come from: plan(world), or datesKnown with the reason');
+  const inside = loaded.times.filter(t => t >= from && t < to), n = inside.length, spot = (k, of) => Math.floor(((k + 0.5) * n) / of);
+  const cuts = Array.from({ length: 6 }, (_, k) => spot(k, 6)), close = cuts.flatMap(i => [i - 2, i - 1, i]).filter(i => i >= 0);
+  const chosen = [...new Set([...Array.from({ length: moments }, (_, k) => spot(k, moments)), ...close])].sort((a, b) => a - b);
+  return futureLeaks({ world: loaded.world, make: loaded.make, plan: loaded.plan, times: chosen.map(i => inside[i]), cuts: [...new Set(cuts)].map(i => inside[i]), rand: seeded(17) });
 }
 
 export function years(bets) {
@@ -101,5 +110,5 @@ export const brief = (s) => ({
   bets: s.bets, dates: s.dates, grossBp: +(1e4 * s.gross.mean).toFixed(2), netBp: +(1e4 * s.net.mean).toFixed(2),
   errorBp: +(1e4 * s.net.se).toFixed(2), pGross: +s.gross.p.toPrecision(3), p: +s.net.p.toPrecision(3),
   ...(s.skill ? { skillBp: +(1e4 * s.skill.mean).toFixed(2), pSkill: +s.skill.p.toPrecision(3) } : {}),
-  mark: +s.mark.toPrecision(3), pass: s.pass,
+  mark: +s.mark.toPrecision(3), pass: s.pass, ...(s.tie ? { tie: true } : {}),
 });

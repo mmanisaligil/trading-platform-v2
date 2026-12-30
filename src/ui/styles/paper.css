@@ -6,24 +6,12 @@
    Neon --cyan (#00d4ff) FAILS the dark lightness band as a data mark, so it
    stays chrome-only. Colour follows the sleeve: S2 → series-1, S1 → series-2.
    ══════════════════════════════════════════════════════════════════ */
-:root {
-  --series-1: #0099cc;   /* S2 core    (= --cyan2)  */
-  --series-2: #9966ff;   /* S1 overlay (= --purple) */
-  --series-3: var(--text2); /* unknown sleeve: neutral until a third hue is validated */
-}
-
 .paper-banner {
   font-size: 13px; color: var(--text2); line-height: 1.5;
-  border: 1px solid rgba(255,208,96,0.3); background: rgba(255,208,96,0.05);
+  border: 1px solid rgb(var(--yellow-rgb) / 0.3); background: rgb(var(--yellow-rgb) / 0.05);
   border-radius: var(--radius2); padding: 8px 14px;
 }
-.paper-banner b { color: var(--text1); }
-.paper-banner code, .integrity code { font-family: var(--font-data); font-size: 11px; color: var(--text2); }
-.pb-tag {
-  font-family: var(--font-data); font-size: 9px; letter-spacing: 0.15em; color: var(--yellow);
-  border: 1px solid rgba(255,208,96,0.45); border-radius: 20px; padding: 1px 8px; margin-right: 8px;
-}
-
+.paper-banner code, .integrity code { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text2); }
 /* ── sleeve cards ─────────────────────────────────────────────────── */
 .sleeve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 10px; }
 .sleeve-card { border-top: 2px solid var(--sc); }
@@ -32,27 +20,29 @@
 .sleeve-top { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
 .sleeve-reading { font-size: 13px; color: var(--text2); line-height: 1.45; }
 .sleeve-reading b { color: var(--text1); font-weight: 600; }
-.sleeve-reading .dim { font-family: var(--font-data); font-size: 10px; margin-top: 2px; }
+.sleeve-reading .dim { font-family: var(--font-data); font-size: var(--fs-label); margin-top: 2px; }
+
+.wdv2-ptitle.solo { margin-bottom: 0; }
 
 .state-badge {
   font-family: var(--font-title); font-size: 14px; font-weight: 700; letter-spacing: 0.15em;
   padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--border2);
   color: var(--text2); background: var(--bg3); white-space: nowrap;
 }
-.state-badge.sm { font-size: 9px; padding: 2px 8px; }
-.st-collect { color: var(--cyan);   border-color: rgba(0,212,255,0.35);  background: rgba(0,212,255,0.06); }
-.st-go      { color: var(--green);  border-color: rgba(0,245,160,0.45);  background: rgba(0,245,160,0.07); }
-.st-watch   { color: var(--yellow); border-color: rgba(255,208,96,0.45); background: rgba(255,208,96,0.07); }
-.st-kill    { color: var(--red);    border-color: rgba(255,45,85,0.45);  background: rgba(255,45,85,0.07); }
+.state-badge.sm { font-size: var(--fs-label); padding: 2px 8px; }
+.st-collect { color: var(--cyan);   border-color: rgb(var(--cyan-rgb) / 0.35);  background: rgb(var(--cyan-rgb) / 0.06); }
+.st-go      { color: var(--green);  border-color: rgb(var(--green-rgb) / 0.45);  background: rgb(var(--green-rgb) / 0.07); }
+.st-watch   { color: var(--yellow); border-color: rgb(var(--yellow-rgb) / 0.45); background: rgb(var(--yellow-rgb) / 0.07); }
+.st-kill    { color: var(--red);    border-color: rgb(var(--red-rgb) / 0.45);  background: rgb(var(--red-rgb) / 0.07); }
 
 .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 .stat { background: var(--bg1); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; min-width: 0; }
-.stat-lbl { font-family: var(--font-data); font-size: 9px; letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; }
+.stat-lbl { font-family: var(--font-data); font-size: var(--fs-label); letter-spacing: 0.12em; color: var(--text3); text-transform: uppercase; }
 .stat-val { font-family: var(--font-ui); font-size: 22px; font-weight: 600; color: var(--text1); line-height: 1.2; }
-.stat-sub { font-family: var(--font-data); font-size: 10px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-sub { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); }
 
 .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.meter-lbl { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: 10px; color: var(--text3); letter-spacing: 0.08em; margin-bottom: 4px; }
+.meter-lbl { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); letter-spacing: 0.08em; margin-bottom: 4px; }
 .meter-lbl b { color: var(--text2); font-weight: 400; }
 .meter-track { height: 4px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
 .meter-fill { height: 100%; background: var(--cyan2); border-radius: 2px; }
@@ -60,12 +50,15 @@
 
 .paper-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 10px; align-items: start; }
 .closed-wrap { max-height: 380px; }
+/* The first column stays in view when a narrow window scrolls the table sideways. */
+.first-fixed :is(th, td):first-child { position: sticky; left: 0; background: var(--bg2); }
+.first-fixed th:first-child, .first-fixed tbody tr:hover td:first-child { background: var(--bg3); }
 
 .integrity { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text2); }
 .integrity .ok   { color: var(--green); }
 .integrity .bad  { color: var(--red); }
 .integrity .warn { color: var(--yellow); }
-.integrity .sub  { padding-left: 14px; font-size: 12px; }
+.integrity .sub  { padding-left: 14px; font-size: var(--fs-data); }
 
 @media (max-width: 720px) {
   .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -73,7 +66,7 @@
 }
 
 /* ── cumulative-R chart ───────────────────────────────────────────── */
-.cr-legend { display: flex; gap: 16px; margin-bottom: 6px; font-family: var(--font-data); font-size: 11px; color: var(--text2); }
+.cr-legend { display: flex; gap: 16px; margin-bottom: 6px; font-family: var(--font-data); font-size: var(--fs-label); color: var(--text2); }
 .cr-legend-item { display: flex; align-items: center; gap: 6px; }
 .cr-key { width: 14px; height: 2px; border-radius: 1px; }
 .cr-plot { position: relative; width: 100%; }
@@ -81,21 +74,21 @@
 .cr-svg:focus-visible { outline: 1px solid var(--cyan2); outline-offset: 2px; }
 .cr-grid { stroke: var(--border); stroke-width: 1; }
 .cr-zero { stroke: var(--text3); stroke-width: 1; }
-.cr-axis { fill: var(--text3); font-family: var(--font-data); font-size: 10px; font-variant-numeric: tabular-nums; }
+.cr-axis { fill: var(--text3); font-family: var(--font-data); font-size: var(--fs-label); font-variant-numeric: tabular-nums; }
 .cr-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .cr-dot { stroke: var(--bg2); stroke-width: 2; }
 .cr-endkey { stroke-width: 2; }
-.cr-endlabel { fill: var(--text2); font-family: var(--font-data); font-size: 11px; }
+.cr-endlabel { fill: var(--text2); font-family: var(--font-data); font-size: var(--fs-label); }
 .cr-cross { stroke: var(--text3); stroke-width: 1; }
 .cr-hit { fill: transparent; cursor: crosshair; }
 .cr-tip {
   position: absolute; top: 8px; min-width: 180px; max-width: 280px; background: var(--bg1);
   border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 10px;
-  pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,0.5); z-index: 5;
+  pointer-events: none; box-shadow: 0 6px 18px rgb(var(--black-rgb) / 0.5); z-index: 5;
 }
-.cr-tip-head { font-family: var(--font-data); font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+.cr-tip-head { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); margin-bottom: 4px; }
 .cr-tip-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-data); }
 .cr-tip-key { width: 12px; height: 2px; border-radius: 1px; flex-shrink: 0; }
 .cr-tip-val { color: var(--text1); font-size: 13px; font-weight: 700; min-width: 64px; font-variant-numeric: tabular-nums; }
-.cr-tip-lbl { color: var(--text3); font-size: 11px; }
-.cr-tip-note { font-family: var(--font-data); font-size: 10px; color: var(--text2); margin-top: 4px; border-top: 1px solid var(--border); padding-top: 4px; }
+.cr-tip-lbl { color: var(--text3); font-size: var(--fs-label); }
+.cr-tip-note { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text2); margin-top: 4px; border-top: 1px solid var(--border); padding-top: 4px; }

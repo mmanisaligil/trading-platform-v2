@@ -66,6 +66,31 @@ export class World {
     for (const [name, s] of this.#series) w.add(name, s.rows.map(r => (r.known > cut ? { ...change(r, name), known: r.known } : r)));
     return w;
   }
+
+  /**
+   * A copy whose calendar after `cut` is different, as if markets had closed without notice.
+   *   'removed'  the first day after the cut is missing in every series, and so is about one later day in ten
+   *   'moved'    everything after the cut comes a day later
+   * Values stay as they are. For the same check: nobody can know such days in advance.
+   */
+  withFutureDates(cut, how, rand) {
+    const w = new World({ sealedFrom: this.sealedFrom }), day = (r) => Math.floor(r.known / DAY), gone = new Map();
+    let first = Infinity;
+    for (const s of this.#series.values()) { const r = s.rows.find(x => x.known > cut); if (r) first = Math.min(first, day(r)); }
+    const missing = (d) => { if (!gone.has(d)) gone.set(d, d === first || rand() < 0.1); return gone.get(d); };
+    for (const [name, s] of this.#series) {
+      w.add(name, s.rows.flatMap(r => (r.known <= cut ? [r] : how === 'moved' ? [aDayLater(r)] : missing(day(r)) ? [] : [r])));
+    }
+    return w;
+  }
+}
+
+const DAY = 864e5;
+function aDayLater(row) {
+  const r = { ...row, known: row.known + DAY };
+  for (const k of ['at', 't']) if (Number.isFinite(r[k])) r[k] += DAY;
+  if (/^\d{4}-\d\d-\d\d$/.test(r.date)) r.date = new Date(Date.parse(r.date) + DAY).toISOString().slice(0, 10);
+  return r;
 }
 
 /** Multiply every number in a row (except its times) by a random factor: a different future. */
@@ -76,17 +101,24 @@ export const scramble = (rand) => {
 };
 
 /**
- * futureLeaks({ world, make, times, cuts, rand }) → the decisions that changed although only later data did.
+ * futureLeaks({ world, make, plan, times, cuts, rand }) → the decisions that changed although only the future did:
+ * [{ cut, t, how }]. An empty list is a pass. The future is changed in its values and, where the world can do it, in its dates.
  * make(world) returns decide(view), so a rule that keeps a cache or fits a model builds it anew from each world.
- * decide returns anything JSON can hold. An empty list is a pass.
+ * decide returns anything JSON can hold. A bet that ends on a planned day has to name that day, or the plan can't be checked.
+ * plan(world) returns every decision moment. Up to the cut they must stay the same: a rule that counts back from the last day
+ * of a month over finished prices knows of closures before they happen (this fault was in T27).
  */
-export function futureLeaks({ world, make, times, cuts, rand }) {
-  const decide = make(world), base = times.map(t => JSON.stringify(decide(world.at(t)) ?? null)), leaks = [];
-  for (const cut of cuts) {
-    const other = world.withFutureChanged(cut, scramble(rand)), again = make(other);
+export function futureLeaks({ world, make, plan, times, cuts, rand }) {
+  const decide = make(world), base = times.map(t => JSON.stringify(decide(world.at(t)) ?? null)), leaks = [], moments = plan?.(world);
+  const futures = ['values', ...(world.withFutureDates ? ['removed', 'moved'] : [])];
+  for (const cut of cuts) for (const how of futures) {
+    const other = how === 'values' ? world.withFutureChanged(cut, scramble(rand)) : world.withFutureDates(cut, how, rand), again = make(other);
     times.forEach((t, i) => {
-      if (t <= cut && JSON.stringify(again(other.at(t)) ?? null) !== base[i]) leaks.push({ cut, t });
+      if (t <= cut && JSON.stringify(again(other.at(t)) ?? null) !== base[i]) leaks.push({ cut, t, how });
     });
+    if (!moments) continue;
+    const before = new Set(moments.filter(t => t <= cut)), after = new Set(plan(other).filter(t => t <= cut));
+    for (const t of new Set([...before, ...after])) if (before.has(t) !== after.has(t)) leaks.push({ cut, t, how: `moment ${how}` });
   }
   return leaks;
 }

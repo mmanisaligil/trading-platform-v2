@@ -11,29 +11,31 @@
 // Scans share TradeRecon's bar-keyed cache (src/ui/scan-service.js).
 // ══════════════════════════════════════════════════════════════════
 
-import { html, render } from '../lib/html.js';
-import { px, utc, ago } from '../lib/format.js';
+import { html, render, repaint } from '../lib/html.js';
+import { answerSlot, setAnswer } from '../lib/answer.js';
+import { createPrefs } from '../lib/prefs.js';
+import { px, utc } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openOrderFlowStream, fetchDepth, fetchAggTrades } from '../../adapters/binance.js';
 import { CancelledError } from '../../adapters/queue.js';
 import { getUniverse } from '../universe.js';
 import { scanQueue, scanner } from '../scan-service.js';
 import { lastClosedOpen } from '../recon/scanner.js';
+import { watchResult } from '../recon/result.js';
 import { PIP_GLYPH, pipTitle } from '../recon/pips.js';
 import { createFlowBook } from '../predictive/orderflow.js';
 
 const TFS = ['15m', '1h', '4h'];                  // S2's declared timeframes
 const BOOK_TF = '4h';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
-const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOL', top100: 'TOP 100 BY VOL' };
+const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME' };
 const SHOW = { watch: 'COMPRESSED + RELEASED', all: 'ALL SCANNED' };
-const PREFS_KEY = 'ss.predictive.prefs.v1';
+const store = createPrefs('ss.predictive.prefs.v1');
 const SQUEEZE_CAP = 50;                           // detectBBKCSqueeze stops counting at 50 bars
 const COLS = 9;
+const RELOAD_MS = 20_000;                         // a pair list that failed to load is tried again
 
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) ?? {}; } catch { return {}; } }
-function savePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage blocked */ } }
 
 const usd = (v, signed = false) => {
   if (!Number.isFinite(v)) return '—';
@@ -46,7 +48,7 @@ const cls = (v) => (!Number.isFinite(v) || v === 0 ? '' : v > 0 ? 'pos' : 'neg')
 const LEAN = { up: ['▲', 'long', 'up'], down: ['▼', 'short', 'down'], flat: ['·', 'dim', 'flat'] };
 
 export function mountPredictive(root, { params = [] }) {
-  const prefs = loadPrefs();
+  const prefs = store.load();
   const st = {
     tf: TFS.includes(params[1]) ? params[1] : TFS.includes(prefs.tf) ? prefs.tf : BOOK_TF,
     scope: SCOPES[prefs.scope] ? prefs.scope : 'book',
@@ -55,10 +57,13 @@ export function mountPredictive(root, { params = [] }) {
     selected: sanitize(params[0]) || sanitize(prefs.symbol) || null,
     run: null, flow: 'off',
   };
-  const persist = () => savePrefs({ tf: st.tf, scope: st.scope, show: st.show, auto: st.auto, symbol: st.selected });
+  const persist = () => store.save({ tf: st.tf, scope: st.scope, show: st.show, auto: st.auto, symbol: st.selected });
 
   let universe = [];
   const inflight = new Set();
+  const failures = new Map();                    // `symbol|tf` → error text, until a scan of it succeeds
+  const failureOf = (sym) => failures.get(`${sym}|${st.tf}`) ?? null;
+  let closed = false, loading = false, loadError = null, loadTriedAt = 0;
   let runToken = 0, lastSeenClose = lastClosedOpen(st.tf);
   let book = null, closeFlow = null, lastAggId = 0, flowSince = 0, lastDepthPoll = 0, lastTradePoll = 0, warnedFlow = false, restFlow = false;
   // Adds trades once each (by aggregate id), whether they came from the stream or a REST sample.
@@ -66,43 +71,43 @@ export function mountPredictive(root, { params = [] }) {
 
   root.className = 'screen';
   render(root, html`
-    <div class="module-header">
-      <div class="mh-left">
+    <div class="module-header answer-header">
+      <div class="mh-left" title="Compression watch · S2’s precondition">
         <span class="mh-icon" style="color:var(--green)">◬</span><span class="mh-title">PREDICTIVE ENGINE</span>
-        <span class="mh-sub">Compression watch · S2’s precondition · a watch list, never a signal</span>
       </div>
-      <div class="mh-right"><div class="ctx-chips" data-chips></div></div>
+      ${answerSlot()}
     </div>
     <div class="module-toolbar">
-      <button class="btn-primary" data-act="scan">◬ SCAN SCOPE</button>
-      <button class="btn-ghost" data-act="stop">■ STOP</button>
-      <button class="btn-ghost" data-act="auto"></button>
-      <div class="tf-selector"><span class="tf-label">TF</span>
+      <div class="toolbar-filters">
+        <select class="filter-sel" data-scope aria-label="Scope">${Object.entries(SCOPES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+        <select class="filter-sel" data-show aria-label="Rows to show">${Object.entries(SHOW).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+      </div>
+      <div class="tf-selector" role="group" aria-label="Timeframe"><span class="tf-label">TF</span>
         ${TFS.map(t => html`<button class="tf-btn" data-tf="${t}" title="${t === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
       </div>
-      <div class="toolbar-filters">
-        <select class="filter-sel" data-scope>${Object.entries(SCOPES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
-        <select class="filter-sel" data-show>${Object.entries(SHOW).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+      <div class="toolbar-group">
+        <button class="btn-primary recon-scan" data-act="scan"></button>
+        <button class="btn-ghost" data-act="stop" title="Cancel the running scan">STOP</button>
+        <button class="btn-ghost" data-act="auto"></button>
       </div>
-      <span class="ws-status-chip"><span class="ws-dot" data-wsdot></span><span class="toolbar-note" data-wslabel>FLOW OFF</span></span>
+      <span class="toolbar-note toolbar-spacer" title="Requests running and waiting">QUEUE <b data-queue></b></span>
     </div>
     <div class="pe-banner">
-      <b>WATCH LIST.</b> A squeeze is S2’s precondition, not a signal. S2 resolves a direction only on the release bar, and signals only if its vetoes pass.
-      Nothing here predicts direction, timing or outcome.<span data-tfwarn></span>
+      Watch list, not a forecast: a squeeze is S2’s precondition. S2 picks a direction only on the release bar, and signals only if its vetoes pass.
     </div>
     <div class="pe-body">
       <div class="pe-left table-wrap">
         <table class="data-table recon-table pe-table">
           <thead><tr>
-            <th>PAIR</th><th>STATE</th><th class="num">SQUEEZE</th><th>LEAN</th><th class="num">RANGE DEPTH</th>
+            <th class="pair-th">PAIR</th><th>STATE</th><th class="num">SQUEEZE</th><th>LEAN</th><th class="num">RANGE DEPTH</th>
             <th class="num">TO EDGES</th><th class="num">VOL NOW</th><th class="pip-th st-paper" title="S2 on this bar">S2</th><th>BAR</th>
           </tr></thead>
-          <tbody data-body><tr><td colspan="${COLS}" class="table-empty">Loading the universe…</td></tr></tbody>
+          <tbody data-body></tbody>
         </table>
       </div>
       <div class="pe-right">
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span data-selttl>◬ SELECTED PAIR</span><span class="wdv2-ptitle-right" data-selsub>—</span></div><div data-p="detail"><div class="wdv2-empty">SELECT A ROW</div></div></div>
-        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◬ LIVE ORDER FLOW</span><span class="wdv2-ptitle-right">display only · unvalidated</span></div><div data-p="flow"><div class="wdv2-empty">SELECT A ROW</div></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span data-selttl>◬ SELECTED PAIR</span><span class="wdv2-ptitle-right" data-selsub>—</span></div><div data-p="detail"><div class="wdv2-empty">Select a pair in the table.</div></div></div>
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◬ LIVE ORDER FLOW</span><span class="wdv2-ptitle-right"><span class="ws-status-chip"><span class="ws-dot" data-wsdot></span><span data-wslabel></span></span></span></div><div data-p="flow"><div class="wdv2-empty">Select a pair in the table.</div></div></div>
       </div>
     </div>
     <div class="module-log" data-log></div>`);
@@ -139,53 +144,63 @@ export function mountPredictive(root, { params = [] }) {
 
   // ── rendering ───────────────────────────────────────────────────
   let raf = 0;
-  const renderSoon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderAll(); }); };
-  function renderAll() { renderToolbar(); renderChips(); renderTable(); renderDetail(); }
+  const renderSoon = () => { if (!raf && !closed) raf = requestAnimationFrame(() => { raf = 0; renderAll(); }); };
+  function renderAll() { renderToolbar(); renderAnswer(); renderTable(); renderDetail(); }
 
   function renderToolbar() {
-    root.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === st.tf));
+    root.querySelectorAll('.tf-btn').forEach(b => { b.classList.toggle('active', b.dataset.tf === st.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === st.tf)); });
     $('[data-scope]').value = st.scope;
     $('[data-show]').value = st.show;
     const auto = $('[data-act="auto"]');
     auto.textContent = `AUTO: ${st.auto ? 'ON' : 'OFF'}`;
     auto.classList.toggle('on', st.auto);
+    auto.setAttribute('aria-pressed', String(st.auto));
     auto.title = 'Rescan scanned pairs in scope when a new bar closes';
-    $('[data-act="scan"]').textContent = st.run ? `◬ ${st.run.done}/${st.run.total}` : '◬ SCAN SCOPE';
-    $('[data-tfwarn]').textContent = st.tf === BOOK_TF ? '' : ` ${st.tf.toUpperCase()} is untested: the forward evidence is 4h only.`;
+    const n = scopeRows().length;
+    const scan = $('[data-act="scan"]');
+    scan.textContent = st.run ? `SCANNING ${st.run.done}/${st.run.total}` : `SCAN ${universe.length ? `${n} ` : ''}PAIRS`;
+    scan.title = 'Read every pair of the scope on the newest closed bar. Pairs already read on it cost no request.';
+    scan.setAttribute('aria-disabled', String(!!st.run || !n));
+    $('[data-act="stop"]').setAttribute('aria-disabled', String(!st.run));
+    $('[data-queue]').textContent = `${scanQueue.active} · ${scanQueue.pending}`;
     const s = st.flow;
-    $('[data-wsdot]').className = `ws-dot ${s === 'live' ? 'live' : s === 'error' || s === 'stale' ? 'error' : s === 'off' ? '' : 'connecting'}`;
-    $('[data-wslabel]').textContent = `FLOW ${s.toUpperCase()}${restFlow ? ' · REST SAMPLE' : ''}`;
+    $('[data-wsdot]').className = `ws-dot ${s === 'live' ? 'live' : s === 'off' ? '' : restFlow ? 'connecting' : s === 'error' || s === 'stale' ? 'error' : 'connecting'}`;
+    $('[data-wslabel]').textContent = s === 'live' ? 'live' : s === 'off' ? 'off' : restFlow ? 'sampled over REST' : s === 'error' || s === 'stale' ? 'not delivering' : 'connecting';
   }
 
-  function renderChips() {
-    const rows = scopeRows();
-    const recs = rows.map(u => recOf(u.symbol)).filter(Boolean);
-    const count = (s) => recs.filter(r => r.compression.state === s).length;
-    const chip = (l, v, c = '') => html`<div class="ctx-chip"><span class="cc-lbl">${l}</span><span class="cc-val ${c}">${v}</span></div>`;
-    render($('[data-chips]'), [
-      chip('SCOPE', `${rows.length}`), chip('SCANNED', `${rows.filter(u => fresh(u.symbol)).length} @ ${st.tf.toUpperCase()}`),
-      chip('COMPRESSED', count('compressed'), count('compressed') ? 'cyan' : ''), chip('RELEASED', count('released'), count('released') ? 'warn' : ''),
-      chip('BAR', utc(lastClosedOpen(st.tf)).slice(5)), chip('QUEUE', `${scanQueue.active} · ${scanQueue.pending}`),
-    ]);
+  // The answer: is anything squeezed or releasing on this bar, and what does that rest on?
+  function renderAnswer() {
+    const res = watchResult({
+      loaded: universe.length > 0, loadError, symbols: scopeRows().map(u => u.symbol), recOf, isFresh: scanner.isFresh,
+      failedOf: failureOf, run: st.run, tf: st.tf, bookTf: BOOK_TF, bar: utc(lastClosedOpen(st.tf)).slice(5),
+    });
+    const chips = [...res.released.map(s => [s, 'released']), ...res.compressed.map(s => [s, 'compressed'])];
+    setAnswer(root, { kind: res.kind, head: res.head, body: html`
+      ${chips.slice(0, 6).map(([s, state]) => html`<button class="answer-setup" data-pick="${s}" data-k="res:${s}" title="Show ${s} below">${s} · <span class="pe-word-${state}">${state}</span></button>`)}
+      ${chips.length > 6 && html`<span class="answer-detail">and ${chips.length - 6} more</span>`}
+      <span class="answer-detail">${res.detail}</span>
+      ${res.action === 'retry' && html`<button class="btn-ghost" data-act="retry" data-k="res:retry">RETRY FAILED</button>`}
+      ${res.action === 'reload' && html`<button class="btn-ghost" data-act="reload" data-k="res:reload">RETRY NOW</button>`}` });
   }
 
   function renderTable() {
-    if (!universe.length) return;
+    const message = (text, act = '') => repaint(tbody, html`<tr><td colspan="${COLS}" class="table-empty">${text}${act}</td></tr>`);
+    if (!universe.length) return message(loadError ? 'No pair list, so there is nothing to show yet.' : 'Loading the pair list…');
     const rows = visibleRows();
     const b = bookSet();
-    const pending = scopeRows().filter(u => !recOf(u.symbol)).length;
     if (!rows.length) {
-      render(tbody, html`<tr><td colspan="${COLS}" class="table-empty">${pending ? `${pending} pair(s) not scanned at ${st.tf} yet — SCAN SCOPE` : `No pair in scope is compressed or releasing on this ${st.tf} bar.`}</td></tr>`);
-      return;
+      const read = scopeRows().filter(u => recOf(u.symbol)).length;
+      return message(st.run ? 'Scanning…' : read ? `None of the ${read} pairs read is compressed or releasing.` : 'No pair in this scope has been read yet.',
+        read && st.show === 'watch' && html`<button class="btn-ghost" data-act="showall" data-k="showall">SHOW ALL SCANNED</button>`);
     }
-    render(tbody, rows.map(({ u, rec }) => {
+    repaint(tbody, html`${rows.map(({ u, rec }) => {
       const c = rec.compression;
       const s2 = rec.pips.find(p => p.code === 'S2');
       const [arrow, lcls, lword] = LEAN[c.lean] ?? LEAN.flat;
       const isFresh = scanner.isFresh(rec);
       return html`
-        <tr data-sym="${u.symbol}" class="has-rec ${st.selected === u.symbol ? 'open' : ''} ${c.state === 'none' ? 'pe-dim' : ''}">
-          <td class="cell-symbol">${u.symbol}${b.has(u.symbol) && html`<span class="tag tag-book">BOOK</span>`}</td>
+        <tr data-sym="${u.symbol}" class="${st.selected === u.symbol ? 'open' : ''} ${c.state === 'none' ? 'pe-dim' : ''}">
+          <td class="cell-symbol"><button class="row-toggle" data-pick="${u.symbol}" data-k="row:${u.symbol}" aria-pressed="${st.selected === u.symbol}" title="Show ${u.symbol} beside the table">${u.symbol}</button>${st.scope !== 'book' && b.has(u.symbol) && html`<span class="tag tag-book">BOOK</span>`}</td>
           <td><span class="pe-state pe-${c.state}">${c.state === 'compressed' ? 'COMPRESSED' : c.state === 'released' ? 'RELEASED' : '—'}</span></td>
           <td class="num">${c.state === 'compressed' ? html`<span class="pe-meter" title="${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''} bars in squeeze"><span style="width:${Math.min(100, (c.bars / SQUEEZE_CAP) * 100).toFixed(0)}%"></span></span> ${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''}` : '—'}</td>
           <td class="${lcls}" title="Squeeze momentum — a lean, not a direction">${arrow} ${lword}</td>
@@ -193,9 +208,9 @@ export function mountPredictive(root, { params = [] }) {
           <td class="num dim">↑${Number.isFinite(c.toHighAtr) ? c.toHighAtr.toFixed(2) : '—'} · ↓${Number.isFinite(c.toLowAtr) ? c.toLowAtr.toFixed(2) : '—'}</td>
           <td class="num ${c.volRatio >= c.volNeeded ? 'pos' : ''}" title="S2 V2 needs ≥ ${c.volNeeded}× on the release bar">${Number.isFinite(c.volRatio) ? `${c.volRatio.toFixed(2)}×` : '—'}</td>
           <td class="pip-td">${s2 && html`<span class="pip pip-${s2.pip} st-${s2.status} ${isFresh ? '' : 'old'}" title="${pipTitle(s2)}">${PIP_GLYPH[s2.pip]}</span>`}</td>
-          <td class="${inflight.has(u.symbol) ? 'scanning' : isFresh ? 'dim' : 'stale'}">${inflight.has(u.symbol) ? 'SCANNING…' : `${utc(rec.barOpen).slice(5)}${isFresh ? '' : ' · OLD'}`}</td>
+          <td class="${inflight.has(u.symbol) ? 'scanning' : isFresh ? '' : failureOf(u.symbol) ? 'failed' : 'stale'}">${inflight.has(u.symbol) ? 'SCANNING…' : `${utc(rec.barOpen).slice(5)}${isFresh ? '' : failureOf(u.symbol) ? ' · OLD, FAILED' : ' · OLD'}`}</td>
         </tr>`;
-    }));
+    })}`);
   }
 
   function renderDetail() {
@@ -203,8 +218,14 @@ export function mountPredictive(root, { params = [] }) {
     $('[data-selttl]').textContent = sym ? `◬ ${sym} · ${st.tf.toUpperCase()}` : '◬ SELECTED PAIR';
     if (!sym) return;
     const rec = recOf(sym);
-    $('[data-selsub]').textContent = rec ? `bar ${utc(rec.barOpen)} UTC` : 'not scanned';
-    if (!rec) { render($('[data-p="detail"]'), html`<div class="wdv2-empty">${inflight.has(sym) ? 'SCANNING…' : `NOT SCANNED AT ${st.tf.toUpperCase()}`}</div>`); return; }
+    $('[data-selsub]').textContent = rec ? `${fresh(sym) ? '' : 'OLD BAR · '}bar ${utc(rec.barOpen)} UTC` : '';
+    const detail = $('[data-p="detail"]');
+    if (!rec) {
+      const err = failureOf(sym);
+      repaint(detail, inflight.has(sym) ? html`<div class="wdv2-empty">Scanning…</div>`
+        : html`<div class="wdv2-empty">${err ? `The scan of ${sym} failed: ${err}` : `${sym} is not read on ${st.tf} yet.`} <button class="btn-ghost" data-scan1="${sym}" data-k="scan1">SCAN ${sym}</button></div>`);
+      return;
+    }
     const c = rec.compression;
     const s2 = rec.pips.find(p => p.code === 'S2');
     const live = book?.metrics().last?.price ?? null;
@@ -227,17 +248,18 @@ export function mountPredictive(root, { params = [] }) {
     }
     if (!placed) rows.push(null);
 
-    render($('[data-p="detail"]'), html`
+    repaint(detail, html`
       <div class="pe-detail-head">
         <span class="pe-state pe-${c.state} lg">${c.state === 'compressed' ? `COMPRESSED · ${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''} BARS` : c.state === 'released' ? 'RELEASED THIS BAR' : 'NOT IN COMPRESSION'}</span>
         <span class="${lcls}" title="Squeeze momentum — a lean, not a direction">lean ${arrow} ${lword}</span>
-        <button class="act-btn act-detail" data-wd="${sym}" title="Open in Watchdog">◉ WATCHDOG</button>
+        <button class="act-btn act-detail" data-wd="${sym}" data-k="wd" title="Open ${sym} in Watchdog">WATCHDOG</button>
       </div>
-      ${c.state === 'released' && s2 && html`<div class="pe-released"><span class="pip pip-${s2.pip} st-${s2.status}">${PIP_GLYPH[s2.pip]}</span> S2 on this bar: ${s2.summary}${s2.vetoes.length ? ` — ${s2.vetoes.join('; ')}` : ''}</div>`}
+      ${c.state === 'released' && s2 && html`<div class="pe-s2note"><span class="pip pip-${s2.pip} st-${s2.status}">${PIP_GLYPH[s2.pip]}</span> S2 on this bar: ${s2.summary}${s2.vetoes.length ? ` — ${s2.vetoes.join('; ')}` : ''}</div>`}
       <div class="pe-needs">
         <div class="pe-need ${c.depthOk ? 'ok' : 'bad'}"><span>${c.depthOk ? '✓' : '✕'}</span>V4 range depth ${atrTxt(c.heightAtr)} · needs ≥ ${c.minDepthAtr} ATR (as of this bar)</div>
         <div class="pe-need"><span>·</span>V2 the release bar’s volume must be ≥ ${c.volNeeded}× average · this bar ${Number.isFinite(c.volRatio) ? c.volRatio.toFixed(2) : '—'}×</div>
         <div class="pe-need"><span>·</span>V3 the release close must stay within ${c.maxBeyondAtr} ATR past the edge (zones below)</div>
+        <div class="pe-need"><span>·</span>Minimum risk: a release close less than ${c.minBeyondAtr.toFixed(2)} ATR past the edge leaves under ${c.minRiskAtr.toFixed(2)} ATR to the stop, and the paper book refuses a fill that close</div>
       </div>
       ${ladder.length ? html`<div class="wd-price-ladder">${rows.map(r => r === null
         ? html`<div class="wdl-item wdl-current"><span class="wdl-label">${live != null ? 'LIVE' : 'CLOSE'}</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">${live != null ? 'last trade' : 'evaluated close'}</span></div>`
@@ -263,12 +285,12 @@ export function mountPredictive(root, { params = [] }) {
       ${cvdRow('1m', m.cvd1m, 1)}${cvdRow('5m', m.cvd5m, 5)}${cvdRow('15m', m.cvd15m, 15)}
       <div class="pe-sec">ORDER BOOK · top 10 levels · snapshot</div>
       ${m.depth ? html`<div class="pe-flow-row"><span class="pe-fl">OBI</span><span class="pe-fv ${cls(m.depth.obi)}">${(m.depth.obi * 100).toFixed(1)}%</span>${split(m.depth.bid, m.depth.ask)}<span class="pe-fn dim">bid ${usd(m.depth.bid)} · ask ${usd(m.depth.ask)} · ${age(m.depth.time)}</span></div>`
-                : html`<div class="wdv2-empty">NO BOOK SNAPSHOT YET</div>`}
+                : html`<div class="wdv2-empty">No book snapshot yet.</div>`}
       <div class="pe-sec">LIQUIDATIONS · last 15 min · this pair</div>
       <div class="pe-flow-row"><span class="pe-fl">LONGS</span><span class="pe-fv neg">${usd(m.liqLongUsd)}</span><span class="pe-fl">SHORTS</span><span class="pe-fv pos">${usd(m.liqShortUsd)}</span></div>
       ${m.liqs.length ? html`<ul class="pe-liqs">${m.liqs.slice(0, 5).map(l => html`<li><span class="dim">${new Date(l.time).toISOString().slice(11, 19)}</span> ${l.liquidated} liquidated · ${usd(l.usd)} @ ${px(l.price)}</li>`)}</ul>`
                   : html`<div class="pe-none dim">none in the last 15 minutes</div>`}
-      <div class="pe-foot">No scenario reads order flow. S5 would, and it is untestable in backtest (docs/S5-FINDINGS.md). Context only.</div>`);
+      <div class="pe-foot">No scenario reads order flow. S5 would, and it is untestable in backtest (docs/S5-FINDINGS.md). Display only, not validated.</div>`);
   }
 
   // ── order flow ──────────────────────────────────────────────────
@@ -282,6 +304,7 @@ export function mountPredictive(root, { params = [] }) {
       onDepth: (d) => book.setDepth(d),
       onLiquidation: (l) => book.addLiquidation(l),
       onStatus: (s) => {
+        if (closed) return;
         st.flow = s;
         if (s === 'live') { restFlow = false; if (warnedFlow) { warnedFlow = false; log('Order-flow stream live', 'log-ok'); } }
         else if ((s === 'stale' || s === 'error') && !warnedFlow) { warnedFlow = true; log('Order-flow stream not delivering — sampling REST (book 5s, trades 15s)', 'log-warn'); }
@@ -307,12 +330,25 @@ export function mountPredictive(root, { params = [] }) {
     if (!sym) return;
     st.selected = sym; persist();
     openFlow(sym);
-    if (!recOf(sym)) scanList([sym], `Scan ${sym}`);
+    if (!recOf(sym) && universe.length) scanPair(sym, st.tf);
     renderSoon();
     renderFlow();
   }
 
   // ── scans ───────────────────────────────────────────────────────
+  /** One pair: scan, and remember a failure until a later scan of it succeeds. */
+  async function scanPair(sym, tf) {
+    inflight.add(sym);
+    renderSoon();
+    try { await scanner.scan(sym, tf); failures.delete(`${sym}|${tf}`); return true; }
+    catch (e) {
+      if (e instanceof CancelledError) return true;
+      failures.set(`${sym}|${tf}`, e.message);
+      log(`${sym}: ${e.message}`, 'log-err');
+      return false;
+    } finally { inflight.delete(sym); renderSoon(); }
+  }
+
   async function scanList(symbols, label) {
     if (!symbols.length) return;
     const token = ++runToken, tf = st.tf;
@@ -320,18 +356,15 @@ export function mountPredictive(root, { params = [] }) {
     renderSoon();
     let failed = 0;
     await Promise.all(symbols.map(async (sym) => {
-      if (token !== runToken) return;
-      inflight.add(sym);
-      try { await scanner.scan(sym, tf); }
-      catch (e) { if (!(e instanceof CancelledError)) { failed++; log(`${sym}: ${e.message}`, 'log-err'); } }
-      finally { inflight.delete(sym); if (st.run && token === runToken) st.run.done++; renderSoon(); }
+      if (!await scanPair(sym, tf)) failed++;
+      if (st.run && token === runToken) { st.run.done++; renderSoon(); }
     }));
     if (token !== runToken) return;
     st.run = null;
     const recs = symbols.map(s => scanner.get(s, tf)).filter(Boolean);
     const comp = recs.filter(r => r.compression.state === 'compressed').map(r => r.symbol);
     const rel = recs.filter(r => r.compression.state === 'released').map(r => r.symbol);
-    log(`${label} @ ${tf}: ${recs.length} scanned${failed ? ` · ${failed} failed` : ''} · compressed: ${comp.join(', ') || 'none'} · released: ${rel.join(', ') || 'none'}`, comp.length || rel.length ? 'log-ok' : 'log-info');
+    log(`${label} on ${tf}: ${recs.length} scanned${failed ? ` · ${failed} failed` : ''} · compressed: ${comp.join(', ') || 'none'} · released: ${rel.join(', ') || 'none'}`, comp.length || rel.length ? 'log-ok' : 'log-info');
     if (!st.selected) select(rel[0] ?? comp[0] ?? symbols[0]);
     renderSoon();
   }
@@ -339,8 +372,13 @@ export function mountPredictive(root, { params = [] }) {
   // ── events ──────────────────────────────────────────────────────
   root.addEventListener('click', (ev) => {
     const t = ev.target.closest('button, tr[data-sym]');
-    if (!t) return;
-    if (t.dataset.act === 'scan') { if (!st.run) scanList(scopeRows().map(u => u.symbol), 'Scope scan'); }
+    if (!t || t.getAttribute('aria-disabled') === 'true') return;
+    if (t.dataset.pick) select(t.dataset.pick);
+    else if (t.dataset.scan1) scanPair(t.dataset.scan1, st.tf);
+    else if (t.dataset.act === 'reload') loadUniverse();
+    else if (t.dataset.act === 'retry') scanList(scopeRows().map(u => u.symbol).filter(s => failureOf(s) && !fresh(s)), 'Retry');
+    else if (t.dataset.act === 'showall') { st.show = 'all'; persist(); renderSoon(); $('[data-show]').focus(); }
+    else if (t.dataset.act === 'scan') { if (!st.run) scanList(scopeRows().map(u => u.symbol), 'Scope scan'); }
     else if (t.dataset.act === 'stop') { runToken++; const n = scanQueue.clear(); st.run = null; log(`Stopped — ${n} queued request(s) cancelled`, 'log-warn'); renderSoon(); }
     else if (t.dataset.act === 'auto') { st.auto = !st.auto; persist(); renderToolbar(); log(`Auto-rescan ${st.auto ? 'ON' : 'OFF'}`); }
     else if (t.dataset.tf) { if (t.dataset.tf !== st.tf) { st.tf = t.dataset.tf; lastSeenClose = lastClosedOpen(st.tf); persist(); renderSoon(); scanList(scopeRows().map(u => u.symbol).filter(s => !fresh(s)), `Scope scan`); } }
@@ -353,7 +391,9 @@ export function mountPredictive(root, { params = [] }) {
   const tick = setInterval(() => {
     pollFlowRest();
     renderFlow();
-    renderChips();
+    if (!universe.length && loadError && Date.now() - loadTriedAt > RELOAD_MS) loadUniverse();
+    renderToolbar();
+    renderAnswer();
     const lc = lastClosedOpen(st.tf);
     if (lc !== lastSeenClose) {
       lastSeenClose = lc;
@@ -368,16 +408,40 @@ export function mountPredictive(root, { params = [] }) {
   const unsub = appState.subscribe(() => renderSoon());
 
   renderAll();
-  getUniverse().then(u => {
-    universe = u;
-    log(`Universe: ${u.length} trading perpetuals`);
-    if (st.selected) select(st.selected);
-    scanList(scopeRows().map(x => x.symbol).filter(s => !fresh(s)), st.scope === 'book' ? 'Book scan' : 'Scope scan')
-      .then(() => { if (!scopeRows().some(x => !fresh(x.symbol))) log('Scope is fresh for this bar (shared cache with TradeRecon)'); });
-    renderSoon();
-  }).catch(e => { log(`Universe load failed: ${e.message}`, 'log-err'); render(tbody, html`<tr><td colspan="${COLS}" class="table-empty">Universe load failed — ${e.message}</td></tr>`); });
+  // ↑ ↓ move along the pairs.
+  tbody.addEventListener('keydown', (ev) => {
+    if (!ev.target.dataset?.pick || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;
+    ev.preventDefault();
+    const col = [...tbody.querySelectorAll('[data-pick]')];
+    const next = col[col.indexOf(ev.target) + (ev.key === 'ArrowDown' ? 1 : -1)];
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: 'nearest' });
+  });
+
+  async function loadUniverse() {
+    if (loading) return;
+    loading = true;
+    loadTriedAt = Date.now();
+    try {
+      universe = await getUniverse();
+      if (closed) return;
+      loadError = null;
+      log(`Universe: ${universe.length} trading perpetuals`);
+      if (st.selected) select(st.selected);
+      scanList(scopeRows().map(x => x.symbol).filter(s => !fresh(s)), st.scope === 'book' ? 'Book scan' : 'Scope scan')
+        .then(() => { if (!closed && !scopeRows().some(x => !fresh(x.symbol))) log('Scope is fresh for this bar (shared cache with TradeRecon)'); });
+    } catch (e) {
+      if (e.message !== loadError) log(`Universe load failed: ${e.message}`, 'log-err');
+      loadError = e.message;
+    } finally {
+      loading = false;
+      renderSoon();
+    }
+  }
+  loadUniverse();
 
   return () => {
+    closed = true;
     runToken++;
     scanQueue.clear();
     clearInterval(tick);

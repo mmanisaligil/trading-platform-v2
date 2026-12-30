@@ -3,6 +3,7 @@ import { utcClock, utc } from '../lib/format.js';
 import { HUBS, modulesOf } from '../modules.js';
 import { sessionView } from '../stocks/session-view.js';
 import { appState } from '../app-state.js';
+import { barsBehind } from '../paper/book-model.js';
 import { startLandingCanvas } from '../landing-canvas.js';
 import { ENGINE_VERSION } from '../version.js';
 
@@ -48,19 +49,22 @@ export function mountLanding(root, { go }) {
   return () => { stopCanvas(); unsub(); clearInterval(clock); };
 }
 
+const behind = (data) => {
+  const n = barsBehind(data, Date.now());
+  return n ? `${n} BAR${n === 1 ? '' : 'S'} BEHIND` : `TO ${utc(data.asOf).slice(5)}`;
+};
+
 function statusBar({ exchange, ledger, market }) {
   const ex = exchange.status === 'online'
     ? ['dot-green', `ONLINE · ${exchange.rttMs}ms`]
     : exchange.status === 'offline' ? ['dot-red', 'OFFLINE'] : ['dot-yellow', 'CONNECTING'];
   const lg = ledger.status === 'ready' || ledger.status === 'stale'
-    ? [ledger.status === 'ready' ? 'dot-green' : 'dot-yellow', `${ledger.data.book.id} · AS OF ${utc(ledger.data.asOf)}`]
+    ? [ledger.status === 'ready' && !barsBehind(ledger.data, Date.now()) ? 'dot-green' : 'dot-old', `${ledger.data.book.id} · ${behind(ledger.data)}`]
     : ledger.status === 'error' ? ['dot-red', 'NOT FOUND'] : ['dot-yellow', 'LOADING'];
   return html`
     <div class="lsb-item"><div class="lsb-dot ${ex[0]}"></div><span class="lsb-label">BINANCE FAPI</span><span class="lsb-val">${ex[1]}</span></div>
     <div class="lsb-divider"></div>
     <div class="lsb-item"><div class="lsb-dot ${lg[0]}"></div><span class="lsb-label">PAPER LEDGER</span><span class="lsb-val">${lg[1]}</span></div>
-    <div class="lsb-divider"></div>
-    <div class="lsb-item"><div class="lsb-dot dot-green"></div><span class="lsb-label">ENGINE</span><span class="lsb-val">v${ENGINE_VERSION} · GOLDEN</span></div>
     <div class="lsb-divider"></div>
     ${usMarket(market)}`;
 }

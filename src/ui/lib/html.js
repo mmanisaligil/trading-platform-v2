@@ -25,3 +25,24 @@ export function html(strings, ...vals) {
 export function render(el, content) { el.innerHTML = part(content); }
 
 export const $ = (sel, root = document) => root.querySelector(sel);
+
+const painted = new WeakMap();
+
+/**
+ * render() for a region that repaints while the user works in it: skips the
+ * write when nothing changed, and gives focus back to the control that had it
+ * (matched by its data-k attribute).
+ */
+export function repaint(el, content) {
+  const s = part(content);
+  if (painted.get(el) === s) return;
+  painted.set(el, s);
+  keepFocus(el, () => { el.innerHTML = s; });
+}
+
+/** Run a change to el's content and give focus back to the same control (by data-k). */
+export function keepFocus(el, change) {
+  const held = el.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  change();
+  if (held) el.querySelector(`[data-k="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+}

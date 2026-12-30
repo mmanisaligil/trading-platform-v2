@@ -22,14 +22,17 @@ import { theories as index }from './stocks/index.js';
 import { theories as noise } from './stocks/noise.js';
 import { theories as noiseSix } from './stocks/noise-six.js';
 import { theories as stockMacro } from './stocks/macro.js';
+import { theories as jumpers } from './stocks/jumpers.js';
 import { theories as cryptoMacro } from './crypto/macro.js';
 import { theories as carry } from './crypto/carry.js';
 import { theories as cross } from './crypto/cross.js';
 import { theories as rollout } from './crypto/rollout.js';
 import { theories as young } from './crypto/young.js';
 import { theories as listed } from './crypto/listed.js';
+import { theories as dips } from './crypto/dips.js';
+import { theories as fixing } from './fx/fixing.js';
 
-const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed];
+const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...jumpers, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed, ...dips, ...fixing];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 

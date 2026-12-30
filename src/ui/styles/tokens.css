@@ -18,34 +18,58 @@
   --bg4:       #132536;
   --border:    #1a3050;
   --border2:   #243d58;
+  --border-ctl: var(--text4);   /* edge of a control, 3:1 */
 
   --text1:     #d0e8ff;
-  --text2:     #7aa8cc;
-  --text3:     #3a6080;
-  --text4:     #1e3a52;
+  /* Contrast on --bg3, the lightest surface text sits on: text2 8.2:1,
+     text3 4.5:1 (labels), text4 3.2:1 (glyphs and disabled only, never text). */
+  --text2:     #8fbadb;
+  --text3:     #5f89aa;
+  --text4:     #48708f;
 
   --green:     #00f5a0;
   --green2:    #00c97a;
   --red:       #ff2d55;
   --red2:      #cc2244;
   --yellow:    #ffd060;
+  --yellow2:   #c09020;
   --cyan:      #00d4ff;
   --cyan2:     #0099cc;
+  --cyan-hot:  #00eeff;   /* primary button, hover */
   --orange:    #ff8c00;
   --purple:    #9966ff;
-  --watch:     #ff9900;
 
-  --accent:    #00d4ff;
-  --accent2:   #00f5a0;
+  /* The same hues as channels, for tints: rgb(var(--cyan-rgb) / 0.08) */
+  --cyan-rgb:   0 212 255;
+  --green-rgb:  0 245 160;
+  --yellow-rgb: 255 208 96;
+  --red-rgb:    255 45 85;
+  --purple-rgb: 153 102 255;
+  --border-rgb: 26 48 80;
+  --white-rgb:  255 255 255;
+  --black-rgb:  0 0 0;
+
+  /* Chart series: colour follows the sleeve (validation notes in paper.css) */
+  --series-1: var(--cyan2);   /* S2 core */
+  --series-2: var(--purple);  /* S1 overlay */
+  --series-3: var(--text2);   /* unknown sleeve: neutral until a third hue is validated */
+
+  /* Landing canvas (read by landing-canvas.js) */
+  --canvas-grid: rgb(10 28 48 / 0.8);
 
   /* v0.9 — research status of a scenario (src/scenarios/registry.js) */
   --st-paper:   var(--cyan);
   --st-parked:  var(--text3);
   --st-retired: var(--red2);
 
-  --font-title: 'Orbitron', 'Rajdhani', system-ui, sans-serif;
-  --font-ui:    'Rajdhani', system-ui, sans-serif;
-  --font-data:  'Share Tech Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --font-title: 'Orbitron', 'Rajdhani', 'Panel Glyphs', system-ui, sans-serif;
+  --font-ui:    'Rajdhani', 'Panel Glyphs', system-ui, sans-serif;
+  --font-data:  'Share Tech Mono', 'Panel Glyphs', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Type sizes for the shared parts and reworked screens */
+  --fs-label: 11px;   /* labels, tags, table heads */
+  --fs-data:  12px;   /* data, buttons, notes */
+  --fs-answer: 16px;  /* the one line a screen exists for */
 
   --nav-h: 48px;
   --radius: 4px;
@@ -63,6 +87,11 @@ html, body {
   overflow: hidden;
 }
 button { font: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 
 @keyframes pulse {
   0%,100% { opacity: 1; }
