@@ -189,13 +189,13 @@ fn a_price_known_too_early_is_caught() {
     assert!(caught_by(Rule::WholeAverage)[0]);
 }
 
-/// The JavaScript lab checks sixty moments and not the cuts themselves, so it can miss a look of one day.
+/// The JavaScript lab of `0b1165a` checks sixty moments and not the cuts themselves, so it can miss a look of one day.
 #[test]
 fn a_look_of_a_single_day_is_caught() {
     assert!(caught_by(Rule::Tomorrow)[0]);
 }
 
-/// The JavaScript lab compares no decision of the last 30% of the period.
+/// The JavaScript lab of `0b1165a` compares no decision of the last 30% of the period.
 #[test]
 fn a_look_ahead_late_in_the_period_is_caught() {
     assert!(caught_by(Rule::TomorrowAtTheEnd)[0]);

@@ -1,7 +1,8 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
 **Status: approved by the user on 2026-12-30.** Phases 0 and 2 are built on this branch (`rust/README.md`), and phase 2 passed its gate
-(section 5). Written on commit `33d4635`, reviewed by Codex, and corrected.
+(section 5). **The JavaScript judge changed while phase 2 was being built, so Rust needs that change before its first new theory** (section 10).
+Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
 go wrong. **Read sections 1, 4 and 11 for the ten-minute version.** The other sections give the
@@ -259,8 +260,12 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
   Only the few needed for the gate are ported.
 - **The Rust lab's rules are frozen the same way.** Each lock also covers the libraries and the compiler, and the program refuses to run
   if it was built from different code.
-- **JavaScript's leak check is weaker than Rust's.** It changes values but not dates, never tries the last 30% of a period or the last moment before
-  a cut, and leaves out the rule a theory is compared with. The 27 tests that were not ported haven't been checked the stricter way.
+- **Phase 2 copied the lab of `0b1165a`, and the lab has changed since** (`f488772`, the same evening). The judge now draws more resamples when a
+  result lies near its mark, and a tie is no pass. The leak check now also changes dates. Until Rust has both, theories are locked in JavaScript.
+- **Merging today's `feat/lab` turns one Rust check red, on purpose:** it notices that the JavaScript behind the comparison files has changed. The
+  four old theories no longer run under the new judge, so their comparison files can only be made again from `0b1165a`.
+- **The 27 tests that were not ported were locked under the older leak check.** It changed values but not dates, never tried the last 30% of a
+  period, and left out the rule a theory is compared with. Rust's check does all of that. The new JavaScript one still leaves out the last.
 
 **The biggest risks:**
 
@@ -443,7 +448,7 @@ Exact versions are in `rust/Cargo.lock`. Encrypted connections use Windows' own 
 - `lab/macro/fetch.js` stores macro series past the sealed dates. No test I checked used them.
 - `test/live-parity.test.js` passes with a single signal across all scenarios.
 
-Found while building phase 2, in the JavaScript lab. Rust copies the first two, so that its results stay the same, and avoids the others:
+Found while building phase 2, in the JavaScript lab of `0b1165a`. Rust copies the first two, so that its results stay the same, and avoids the others:
 
 - T14 can leave a position late when a stock has no price on the planned day. It never happened in the first period (0 of 13,897 positions).
 - The crypto lab knows a trading halt before it happens. Without that, T19 would have 5,418 bets instead of 5,410.

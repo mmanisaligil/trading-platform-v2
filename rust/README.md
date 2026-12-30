@@ -14,6 +14,8 @@ cargo build -p app                  # the desktop window, from phase 1 on
 
 ## The lab
 
+- **Lock nothing in Rust yet: the judge here is an older one.** This is the lab of commit `0b1165a`. Commit `f488772` has since changed the
+  JavaScript judge (more resamples when a result lies near its mark, and a tie is no pass) and its leak check. Copy both first.
 - **Four finished theories are here, to prove the move:** T14 (stocks), T19 (crypto), T18b (index) and T27 (Treasuries). They give
   every bet and every day that the JavaScript lab gives. Only the core, the readers and these four are ported.
 - **`lab` without a command lists what it can do.** `lock`, `find` and `confirm` write to `lab/tests.jsonl`, for good. `replay` and
@@ -23,9 +25,9 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - **A lock covers every source, setting and library version of an engine,** and the program knows what it was built from. Changing
   `lab-core` between lock and result ends the test, so build the program first and lock then.
 - **Sealed data is cut in `store`, which is the only part that opens market data.** There is no option to go past it.
-- **The leak check also moves and removes dates.** That finds T27's fault, which the JavaScript check misses. T18b has the same fault,
+- **The leak check also moves and removes dates.** That finds T27's fault, which the JavaScript check of that commit misses. T18b has the same fault,
   so both can be replayed here but not run as new tests. The check also covers the end of the period and the rule a theory is
-  compared with, which the JavaScript one doesn't.
+  compared with.
 - **T14's second period stays closed,** in both languages. It failed the first one, and a look would use the second one up.
 - **Market data** comes from the nearest `data/` folder above, or from `VIVIENNE_DATA_DIR`. It is only read. Without it the checks fail
   instead of being skipped. One check also needs `results/lab/` of the main checkout.
@@ -34,7 +36,7 @@ cargo build -p app                  # the desktop window, from phase 1 on
 
 Node 22.14.0 is the reference. The scripts in `oracle/` save what the JavaScript answers in `crates/*/tests/*.json`, and the Rust tests
 compare with it. **Never edit a saved answer.** A test fails when the JavaScript behind one has changed: run its script again, then
-the Rust tests.
+the Rust tests. Under the changed judge the four old theories no longer run in JavaScript, so their scripts need the lab of `0b1165a`.
 
 | Script | Saves |
 |---|---|

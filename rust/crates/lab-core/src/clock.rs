@@ -81,7 +81,7 @@ impl<R: Row> Series<R> {
 /// What is different in the other future.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// Every number is multiplied by its own random factor. The JavaScript lab checks only this.
+    /// Every number is multiplied by its own random factor. The JavaScript lab of `0b1165a` checks only this.
     Values,
     /// A third of the later dates is gone and the rest come later. This finds a rule that knows a calendar
     /// too early, as T27's did.
