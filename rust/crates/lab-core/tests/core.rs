@@ -84,7 +84,7 @@ fn prices(days: i64) -> Prices {
 enum Rule {
     /// Ten days up or down.
     Honest,
-    /// Knows the next day's price.
+    /// Bets by the next day's change.
     Tomorrow,
     /// Compares with the average of all prices, later ones included.
     WholeAverage,
@@ -92,9 +92,14 @@ enum Rule {
     LastDays,
     /// Bets on every day with a price on the next two days.
     NoHoliday,
+    /// Honest at first, and knows the next day's price in the last fifth of the period.
+    TomorrowAtTheEnd,
+    /// Honest itself, but it is compared with a rule that knows the next day's price.
+    PeekingRival,
 }
 
 impl Theory for Rule {
+    type Data = ();
     type World = Prices;
     type More = ();
 
@@ -115,6 +120,10 @@ impl Theory for Rule {
         }
     }
 
+    fn load(&self, _: &()) -> Result<Prices, String> {
+        Ok(prices(1500))
+    }
+
     fn moments(&self, world: &Prices) -> Vec<i64> {
         let days: Vec<i64> = world.0.finished().iter().map(|p| p.known).collect();
         let month = |i: usize| Day::at(days[i]).month();
@@ -125,17 +134,21 @@ impl Theory for Rule {
     fn decide(&self, world: &Prices, moments: &[i64]) -> Vec<Vec<Pick<()>>> {
         let all = world.0.finished();
         let average = all.iter().map(|p| p.c).sum::<f64>() / all.len() as f64;
-        let long = |t: i64| {
+        let sign = |up: bool| if up { 1.0 } else { -1.0 };
+        let side = |t: i64| {
             let known = world.0.at(t);
             let now = known[known.len() - 1].c;
+            let tomorrow = || world.0.at(t + DAY).last().unwrap().c / now - 1.0;
             match self {
-                Rule::Honest | Rule::LastDays => now > known[known.len() - 11].c,
-                Rule::Tomorrow => world.0.at(t + DAY).last().unwrap().c > now,
-                Rule::WholeAverage => now > average,
-                Rule::NoHoliday => world.0.at(t + 2 * DAY).len() == known.len() + 2,
+                Rule::TomorrowAtTheEnd if t > 1200 * DAY => tomorrow(),
+                Rule::Tomorrow => tomorrow(),
+                Rule::Honest | Rule::LastDays | Rule::TomorrowAtTheEnd | Rule::PeekingRival => {
+                    sign(now > known[known.len() - 11].c)
+                }
+                Rule::WholeAverage => sign(now > average),
+                Rule::NoHoliday => sign(world.0.at(t + 2 * DAY).len() == known.len() + 2),
             }
         };
-        let side = |t: i64| if long(t) { 1.0 } else { -1.0 };
         moments
             .iter()
             .map(|&t| {
@@ -148,13 +161,17 @@ impl Theory for Rule {
             .collect()
     }
 
+    fn rival(&self, world: &Prices, moments: &[i64]) -> Option<Vec<Vec<Pick<()>>>> {
+        (*self == Rule::PeekingRival).then(|| Rule::Tomorrow.decide(world, moments))
+    }
+
     fn outcome(&self, _: &Prices, _: i64, _: &Pick<()>) -> Option<Outcome> {
         None
     }
 }
 
 fn caught_by(rule: Rule) -> [bool; 2] {
-    let leaks = leak_check(&rule, &prices(1500));
+    let leaks = leak_check(&rule, &rule.load(&()).unwrap());
     assert!(
         leaks.iter().all(|l| l.t <= l.cut),
         "a decision after the cut may change"
@@ -176,6 +193,17 @@ fn a_price_known_too_early_is_caught() {
 #[test]
 fn a_look_of_a_single_day_is_caught() {
     assert!(caught_by(Rule::Tomorrow)[0]);
+}
+
+/// The JavaScript lab compares no decision of the last 30% of the period.
+#[test]
+fn a_look_ahead_late_in_the_period_is_caught() {
+    assert!(caught_by(Rule::TomorrowAtTheEnd)[0]);
+}
+
+#[test]
+fn a_rival_that_looks_ahead_is_caught() {
+    assert!(caught_by(Rule::PeekingRival)[0]);
 }
 
 /// T27's fault: only the other future with other dates shows it.
@@ -412,6 +440,24 @@ fn slots_margin_and_arrival() {
     .unwrap();
     assert_eq!(freed.taken, 3);
     assert!(run(&[order("a", 5.0, 1.0, 0.0, 0.0)]).is_err());
+}
+
+/// JavaScript takes -0 and 0 for the same moment, so the rank decides.
+#[test]
+fn a_negative_zero_is_no_earlier_moment() {
+    let rules = Rules {
+        start: 50.0,
+        slots: 1,
+        notional: 10.0,
+        margin: 0.0,
+        one_per_key: false,
+    };
+    let a = run_account(
+        &[order("a", -0.0, 1.0, -0.1, 0.0), order("b", 0.0, 1.0, 0.1, 1.0)],
+        &rules,
+    )
+    .unwrap();
+    assert_eq!((a.trades, a.end), (vec![1], 51.0));
 }
 
 #[test]

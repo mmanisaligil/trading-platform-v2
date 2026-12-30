@@ -108,7 +108,7 @@ pub struct Treasuries {
 }
 
 impl Treasuries {
-    pub fn load(from: &Stocks) -> Result<Self, String> {
+    fn load(from: &Stocks) -> Result<Self, String> {
         let from = from.figures();
         let bills: HashMap<Day, f64> = figures(&from, "DTB3")?.iter().map(|b| (b.day, b.value)).collect();
         let mut bill = f64::NAN;
@@ -201,6 +201,7 @@ fn outcome(world: &Treasuries, t: i64, pick: &Pick<Usual>) -> Option<Outcome> {
 pub struct AsLocked;
 
 impl Theory for AsLocked {
+    type Data = Stocks;
     type World = Treasuries;
     type More = Usual;
 
@@ -214,6 +215,10 @@ impl Theory for AsLocked {
             block: 12,
             two_sided: false,
         }
+    }
+
+    fn load(&self, from: &Stocks) -> Result<Treasuries, String> {
+        Treasuries::load(from)
     }
 
     /// The fault: which day is the third-last of its month comes from the finished list.
@@ -234,6 +239,7 @@ impl Theory for AsLocked {
 pub struct Planned;
 
 impl Theory for Planned {
+    type Data = Stocks;
     type World = Treasuries;
     type More = Usual;
 
@@ -243,6 +249,10 @@ impl Theory for Planned {
             title: "Check of T27 with the calendar that was known in advance",
             ..AsLocked.info()
         }
+    }
+
+    fn load(&self, from: &Stocks) -> Result<Treasuries, String> {
+        Treasuries::load(from)
     }
 
     fn moments(&self, world: &Treasuries) -> Vec<i64> {

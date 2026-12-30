@@ -54,7 +54,7 @@ pub fn run_account(orders: &[Order], rules: &Rules) -> Result<Account, String> {
     let mut queue: Vec<usize> = (0..orders.len()).collect();
     queue.sort_by(|&a, &b| {
         let (a, b) = (&orders[a], &orders[b]);
-        a.placed.total_cmp(&b.placed).then(jsnum::ascending(&b.rank, &a.rank))
+        jsnum::ascending(&a.placed, &b.placed).then(jsnum::ascending(&b.rank, &a.rank))
     });
     let mut account = Account {
         end: rules.start,
@@ -64,7 +64,7 @@ pub fn run_account(orders: &[Order], rules: &Rules) -> Result<Account, String> {
     let mut peak = rules.start;
     let mut settle = |open: &mut Vec<usize>, account: &mut Account, until: f64| {
         let mut closing: Vec<usize> = open.iter().copied().filter(|&i| orders[i].released <= until).collect();
-        closing.sort_by(|&a, &b| orders[a].released.total_cmp(&orders[b].released));
+        closing.sort_by(|&a, &b| jsnum::ascending(&orders[a].released, &orders[b].released));
         for i in closing {
             let o = &orders[i];
             if o.filled {

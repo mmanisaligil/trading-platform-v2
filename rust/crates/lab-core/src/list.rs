@@ -24,7 +24,8 @@ pub struct TestList {
     file: PathBuf,
     /// The names in a lock's list of rule files start here.
     root: PathBuf,
-    /// What this program was built from. A lock on anything else is refused.
+    /// What this program was built from. A lock on anything else is refused. None for a list that is only read, and in
+    /// tests.
     built: Option<Built>,
 }
 
@@ -193,19 +194,23 @@ impl TestList {
         if lock.get("lang").is_none_or(|l| l != "rust") {
             return Err(format!("{id} was locked in JavaScript and can't be run from Rust"));
         }
-        let files: Vec<String> = lock["files"]
-            .as_array()
+        let is = |name: &str, value: &str| lock.get(name).is_some_and(|v| v == value);
+        let files: Vec<String> = lock
+            .get("files")
+            .and_then(Value::as_array)
             .into_iter()
             .flatten()
             .filter_map(|f| f.as_str().map(str::to_owned))
             .collect();
         let hash = rules::hash(&self.root, &files)?;
-        if lock["hash"] != hash {
+        if !is("hash", &hash) {
             return Err(format!("{id}: a rule file changed after the lock"));
         }
-        if let Some(built) = self.built
-            && (built.hash != hash || lock["rustc"] != built.rustc || lock["target"] != built.target)
-        {
+        let same = match self.built {
+            Some(built) => built.hash == hash && is("rustc", built.rustc) && is("target", built.target),
+            None => !lock.contains_key("rustc"),
+        };
+        if !same {
             return Err(format!(
                 "{id}: this program was built from other rules or by another compiler than the lock"
             ));
@@ -213,9 +218,11 @@ impl TestList {
         Ok(hash)
     }
 
-    /// Was this test locked, and is every rule file still as it was then?
-    pub fn check(&self, id: &str) -> Result<(), String> {
-        self.check_in(&self.read()?, id).map(|_| ())
+    /// Was this test locked, is every rule file still as it was then, and is this stage still open?
+    pub fn check(&self, id: &str, stage: Stage) -> Result<(), String> {
+        let rows = self.read()?;
+        self.check_in(&rows, id)?;
+        rows.open_stage(id, stage)
     }
 
     /// Judges and records one stage. `judge` gets the list as it is while nobody else can add to it, because the

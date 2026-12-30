@@ -51,13 +51,16 @@ pub struct Outcome {
     pub base: Option<f64>,
 }
 
-/// The rules of a theory. They get market data and never open a file; the engine's loader hands them a world
-/// that `store` has already cut at the sealed date.
+/// The rules of a theory. They never open a file: `store` hands them data that is already cut at the sealed date.
 pub trait Theory: Sync {
+    /// The reader of its market.
+    type Data;
     type World: World;
     type More: Clone + Debug + Send + Sync;
 
     fn info(&self) -> Info;
+
+    fn load(&self, from: &Self::Data) -> Result<Self::World, String>;
 
     /// Decision moments, ascending. They must follow from what was known: the leak check compares them too.
     fn moments(&self, world: &Self::World) -> Vec<i64>;
@@ -106,6 +109,16 @@ fn bets_in<T: Theory>(
     merge_overlaps(bets)
 }
 
+type Decisions<T> = Vec<Vec<Pick<<T as Theory>::More>>>;
+
+/// What the theory and its rival decide at these moments.
+fn decide<T: Theory>(theory: &T, world: &T::World, moments: &[i64]) -> (Decisions<T>, Option<Decisions<T>>) {
+    let (own, rival) = (theory.decide(world, moments), theory.rival(world, moments));
+    let complete = own.len() == moments.len() && rival.as_ref().is_none_or(|r| r.len() == moments.len());
+    assert!(complete, "{} must answer for every moment", theory.info().id);
+    (own, rival)
+}
+
 /// A theory's bets in the periods it may open.
 pub struct Bets {
     pub find: Vec<Bet>,
@@ -122,8 +135,7 @@ pub fn bets<T: Theory>(theory: &T, world: &T::World, confirm: bool) -> Result<Be
     };
     let wanted = |t: i64| info.periods.find.contains(t) || second.is_some_and(|p| p.contains(t));
     let moments: Vec<i64> = theory.moments(world).into_iter().filter(|&t| wanted(t)).collect();
-    let decisions = theory.decide(world, &moments);
-    let rival = theory.rival(world, &moments);
+    let (decisions, rival) = decide(theory, world, &moments);
     let of = |period| {
         let own = bets_in(theory, world, &moments, &decisions, period);
         match &rival {
@@ -177,15 +189,21 @@ pub fn leak_check<T: Theory>(theory: &T, world: &T::World) -> Vec<Leak> {
             .map(|i| all[(2 * i + 1) * all.len() / (2 * n)])
             .collect::<Vec<i64>>()
     };
-    let cuts = pick(5)[1..4].to_vec();
+    let mut cuts = pick(5)[1..4].to_vec();
+    cuts.push(all[all.len() - 1]);
+    cuts.dedup();
     let mut moments = [pick(60), cuts.clone()].concat();
     moments.sort_unstable();
     moments.dedup();
     // As text, a missing number equals a missing number.
-    let text = |decisions: Vec<Vec<Pick<T::More>>>| -> Vec<String> {
-        decisions.iter().map(|picks| format!("{picks:?}")).collect()
+    let decided = |world: &T::World, moments: &[i64]| -> Vec<String> {
+        let (own, rival) = decide(theory, world, moments);
+        let rival = |i: usize| rival.as_ref().map(|r| &r[i]);
+        (0..moments.len())
+            .map(|i| format!("{:?} {:?}", own[i], rival(i)))
+            .collect()
     };
-    let before = text(theory.decide(world, &moments));
+    let before = decided(world, &moments);
     let mut rand = Seeded::new(17);
     let mut leaks = Vec::new();
     for &cut in &cuts {
@@ -201,7 +219,7 @@ pub fn leak_check<T: Theory>(theory: &T, world: &T::World) -> Vec<Leak> {
             let still = |t: &i64| *t <= cut && now.binary_search(t).is_ok();
             let (asked, expected): (Vec<i64>, Vec<&String>) =
                 moments.iter().zip(&before).filter(|(t, _)| still(t)).unzip();
-            let after = text(theory.decide(&other, &asked));
+            let after = decided(&other, &asked);
             found.extend((0..asked.len()).filter(|&i| after[i] != *expected[i]).map(|i| asked[i]));
             found.sort_unstable();
             leaks.extend(found.into_iter().map(|t| Leak { change, cut, t }));
@@ -291,7 +309,7 @@ pub fn judge_confirm(info: &Info, bets: &Bets, flip: f64, list: &Rows) -> Result
 /// Step 1 for one locked theory.
 pub fn run_find<T: Theory>(theory: &T, world: &T::World, list: &TestList) -> Result<Map<String, Value>, String> {
     let info = theory.info();
-    list.check(info.id)?;
+    list.check(info.id, Stage::Find)?;
     let leaks = leak_check(theory, world);
     if !leaks.is_empty() {
         return Err(format!(
@@ -307,12 +325,14 @@ pub fn run_find<T: Theory>(theory: &T, world: &T::World, list: &TestList) -> Res
     })
 }
 
-/// May this theory open its second period now? Gives the direction that the first one chose.
-pub fn may_confirm(id: &str, list: &TestList) -> Result<f64, String> {
-    list.check(id)?;
-    let rows = list.read()?;
-    let first = rows.find("find", id).filter(|r| r["pass"] == true);
-    let first = first.ok_or_else(|| format!("{id} did not pass the first period"))?;
+/// May this theory open its second period now, for the first and only time?
+pub fn may_confirm(id: &str, list: &TestList) -> Result<(), String> {
+    list.check(id, Stage::Confirm)?;
+    direction(id, &list.read()?).map(|_| ())
+}
+
+/// The direction that the first period chose. An error while another theory still owes its first period.
+fn direction(id: &str, rows: &Rows) -> Result<f64, String> {
     let waiting = rows.waiting();
     if !waiting.is_empty() {
         return Err(format!(
@@ -320,17 +340,18 @@ pub fn may_confirm(id: &str, list: &TestList) -> Result<f64, String> {
             waiting.join(", ")
         ));
     }
-    first["result"]["flip"]
-        .as_f64()
-        .ok_or_else(|| format!("{id}: the first result has no direction"))
+    let first = rows.find("find", id).and_then(|r| r["result"]["flip"].as_f64());
+    first.ok_or_else(|| format!("{id}: the first result has no direction"))
 }
 
 /// Step 2 for one survivor. Call it only when every theory of the round has had step 1.
 pub fn run_confirm<T: Theory>(theory: &T, world: &T::World, list: &TestList) -> Result<Map<String, Value>, String> {
     let info = theory.info();
-    let flip = may_confirm(info.id, list)?;
+    may_confirm(info.id, list)?;
     let bets = bets(theory, world, true)?;
     list.record(info.id, Stage::Confirm, |rows| {
+        // Asked again, because another theory may have been locked in the meantime.
+        let flip = direction(info.id, rows)?;
         let (judged, result) = judge_confirm(&info, &bets, flip, rows)?;
         Ok((judged.pass, result))
     })

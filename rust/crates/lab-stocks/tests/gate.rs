@@ -19,7 +19,7 @@ use lab_stocks::{
     bonds::{AsLocked, Planned, Treasuries, bond_return},
     index::{Closes, TurnOfTheMonth},
     panel::StockPanel,
-    weekly::{TOP, Weekly},
+    weekly::Weekly,
 };
 
 const T14: &str = include_str!("T14.json");
@@ -27,9 +27,9 @@ const T18B: &str = include_str!("T18b.json");
 const T27: &str = include_str!("T27.json");
 const PLANNED: &str = include_str!("T27-planned.json");
 
-static PANEL: LazyLock<StockPanel> = LazyLock::new(|| StockPanel::load(&data().open_stocks(), TOP).unwrap());
-static BONDS: LazyLock<Treasuries> = LazyLock::new(|| Treasuries::load(&data().open_stocks()).unwrap());
-static INDEX: LazyLock<Closes> = LazyLock::new(|| Closes::load(&data().open_stocks()).unwrap());
+static PANEL: LazyLock<StockPanel> = LazyLock::new(|| Weekly.load(&data().open_stocks()).unwrap());
+static BONDS: LazyLock<Treasuries> = LazyLock::new(|| AsLocked.load(&data().open_stocks()).unwrap());
+static INDEX: LazyLock<Closes> = LazyLock::new(|| TurnOfTheMonth.load(&data().open_stocks()).unwrap());
 
 fn saved(text: &str) -> Saved {
     Saved::new(text, Market::Stocks).unwrap()
@@ -103,6 +103,7 @@ fn a_difference_is_noticed() {
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| same(&file))).unwrap_err();
     };
     let index = |file: &Saved| same_as_node(&TurnOfTheMonth, &INDEX, file);
+    let bonds = |file: &Saved| same_as_node(&AsLocked, &BONDS, file);
     fails(
         saved(T18B),
         &|stage| stage["bets"]["2020"] = "0000000000000000".into(),
@@ -114,12 +115,17 @@ fn a_difference_is_noticed() {
         &index,
     );
     fails(saved(T18B), &|stage| stage["tests"] = 20.into(), &index);
+    fails(
+        saved(T27),
+        &|stage| stage["terms"]["2020"] = "0000000000000000".into(),
+        &bonds,
+    );
     let nudge = |stage: &mut serde_json::Value| {
         let mut days: serde_json::Value = serde_json::from_str(stage["full"].as_str().unwrap()).unwrap();
         days[7][3] = (days[7][3].as_f64().unwrap() + 2e-12).into();
         stage["full"] = days.to_string().into();
     };
-    fails(saved(T27), &nudge, &|file| same_as_node(&AsLocked, &BONDS, file));
+    fails(saved(T27), &nudge, &bonds);
 }
 
 /// Same fault as T27. It failed its second period, so its verdict stands.

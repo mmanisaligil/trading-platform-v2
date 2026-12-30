@@ -12,6 +12,7 @@ use lab_core::{
     sealed::{self, Market, Periods},
 };
 use rayon::prelude::*;
+use store::Stocks;
 
 use crate::{
     model::{
@@ -23,7 +24,7 @@ use crate::{
 const SIDE: f64 = 0.0005;
 const BORROW: f64 = 0.01 / 52.0;
 /// How many of the busiest stocks may enter.
-pub const TOP: usize = 1000;
+const TOP: usize = 1000;
 const NEED: usize = 253;
 const STEP: usize = 5;
 const FIRST_FIT: usize = 104;
@@ -130,6 +131,9 @@ fn facts(panel: &StockPanel, i: usize, peers: &Peers) -> Option<Facts> {
 /// sessions. One that never trades again leaves at its last price; if it had lost half its value in 60 sessions it
 /// went bankrupt rather than being bought, and a long position loses everything. None when it never opened. No
 /// session after `until` is read.
+///
+/// As in the JavaScript, a late exit doesn't move the end of the bet, so it could reach into the next period. It never
+/// does: none of the 13,897 positions of the first period left late.
 pub fn held(stock: &Stock, i: usize, long: bool, until: usize) -> Option<f64> {
     let (o, c) = (&stock.o, &stock.c);
     let from = o[i];
@@ -169,6 +173,7 @@ fn model(panel: &StockPanel, facts: &[Option<Facts>], start: i64) -> Option<Both
 }
 
 impl Theory for Weekly {
+    type Data = Stocks;
     type World = StockPanel;
     type More = Books;
 
@@ -187,6 +192,10 @@ impl Theory for Weekly {
             block: 13,
             two_sided: false,
         }
+    }
+
+    fn load(&self, from: &Stocks) -> Result<StockPanel, String> {
+        StockPanel::load(from, TOP)
     }
 
     fn moments(&self, panel: &StockPanel) -> Vec<i64> {

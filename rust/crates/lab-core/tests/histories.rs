@@ -75,7 +75,7 @@ impl MadeUp {
         &NODE["theories"][self.id][name]
     }
 
-    fn world(&self) -> Turns {
+    fn made_up(&self) -> Turns {
         let number = |name| self.setting(name).as_f64().unwrap();
         let mut g = Seeded::new(number("seed") as u32);
         let mut before = 0.0;
@@ -94,6 +94,7 @@ impl MadeUp {
 }
 
 impl Theory for MadeUp {
+    type Data = ();
     type World = Turns;
     type More = ();
 
@@ -117,6 +118,10 @@ impl Theory for MadeUp {
             block: 5,
             two_sided: *self.setting("sided") == 2,
         }
+    }
+
+    fn load(&self, _: &()) -> Result<Turns, String> {
+        Ok(self.made_up())
     }
 
     fn moments(&self, world: &Turns) -> Vec<i64> {
@@ -206,10 +211,10 @@ impl Lab {
                 .list
                 .lock(&theory.info(), &["shared.txt".into(), format!("{on}.txt")])
                 .map(drop),
-            "find" => run_find(&theory, &theory.world(), &self.list).map(drop),
-            "confirm" => run_confirm(&theory, &theory.world(), &self.list).map(drop),
+            "find" => run_find(&theory, &theory.made_up(), &self.list).map(drop),
+            "confirm" => run_confirm(&theory, &theory.made_up(), &self.list).map(drop),
             "crash" => catch_unwind(AssertUnwindSafe(|| {
-                run_find(&theory, &theory.world(), &self.list).map(drop)
+                run_find(&theory, &theory.made_up(), &self.list).map(drop)
             }))
             .unwrap_or_else(|_| Err("it stopped".into())),
             "void" => self.list.void(on, "made up").map(drop),
@@ -258,6 +263,84 @@ fn the_same_steps_are_accepted_and_refused() {
             scope.spawn(move || walk(name, steps.as_array().unwrap()));
         }
     });
+}
+
+/// Does something else as soon as it is asked for its decisions.
+struct Meanwhile<F: Fn() + Sync>(MadeUp, F);
+
+impl<F: Fn() + Sync> Theory for Meanwhile<F> {
+    type Data = ();
+    type World = Turns;
+    type More = ();
+
+    fn info(&self) -> Info {
+        self.0.info()
+    }
+    fn load(&self, _: &()) -> Result<Turns, String> {
+        self.0.load(&())
+    }
+    fn moments(&self, world: &Turns) -> Vec<i64> {
+        self.0.moments(world)
+    }
+    fn decide(&self, world: &Turns, moments: &[i64]) -> Vec<Vec<Pick<()>>> {
+        self.1();
+        self.0.decide(world, moments)
+    }
+    fn outcome(&self, world: &Turns, t: i64, pick: &Pick<()>) -> Option<Outcome> {
+        self.0.outcome(world, t, pick)
+    }
+}
+
+/// The JavaScript lab works the second period out again before it refuses. Here nothing is worked out at all.
+#[test]
+fn a_repeated_run_is_refused_before_it_computes() {
+    let lab = Lab::new("repeated");
+    for step in ["lock", "find", "confirm"] {
+        lab.take(step, "strong").unwrap();
+    }
+    let never = Meanwhile(
+        MadeUp {
+            id: "strong",
+            crash: false,
+        },
+        || panic!("it computed all the same"),
+    );
+    let world = never.load(&()).unwrap();
+    let before = lab.text();
+    assert!(
+        run_find(&never, &world, &lab.list)
+            .unwrap_err()
+            .contains("already has a find result")
+    );
+    assert!(
+        run_confirm(&never, &world, &lab.list)
+            .unwrap_err()
+            .contains("already has a confirm result")
+    );
+    assert_eq!(lab.text(), before);
+    fs::remove_dir_all(lab.dir).unwrap();
+}
+
+/// Another theory is locked while this one works on its second period: the result has to wait for it.
+#[test]
+fn a_theory_locked_in_the_meantime_comes_first() {
+    let lab = Lab::new("meantime");
+    lab.take("lock", "strong").unwrap();
+    lab.take("find", "strong").unwrap();
+    let locks = Meanwhile(
+        MadeUp {
+            id: "strong",
+            crash: false,
+        },
+        || drop(lab.take("lock", "other")),
+    );
+    let world = locks.load(&()).unwrap();
+    let refused = run_confirm(&locks, &world, &lab.list).unwrap_err();
+    assert!(refused.contains("first period of other"), "{refused}");
+    assert!(lab.list.read().unwrap().find("confirm", "strong").is_none());
+    lab.take("find", "other").unwrap();
+    lab.take("confirm", "strong").unwrap();
+    fs::remove_dir_all(lab.dir).unwrap();
 }
 
 fn walk(name: &str, steps: &'static [Value]) {

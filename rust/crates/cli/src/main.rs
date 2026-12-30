@@ -9,12 +9,11 @@ use lab_core::{
     run::{self, Theory},
     sealed::Market,
 };
-use lab_crypto::{panel::Panel, rollout::Rollout};
+use lab_crypto::rollout::Rollout;
 use lab_stocks::{
-    bonds::{AsLocked, Planned, Treasuries},
-    index::{Closes, TurnOfTheMonth},
-    panel::StockPanel,
-    weekly::{self, Weekly},
+    bonds::{AsLocked, Planned},
+    index::TurnOfTheMonth,
+    weekly::Weekly,
 };
 use serde_json::Value;
 use store::Data;
@@ -83,11 +82,11 @@ fn run() -> Result<(), String> {
     for id in ids {
         let (stocks, crypto) = (lab.data.open_stocks(), lab.data.open_crypto());
         match id.as_str() {
-            "T14" => lab.run(command, &Weekly, || StockPanel::load(&stocks, weekly::TOP))?,
-            "T18b" => lab.run(command, &TurnOfTheMonth, || Closes::load(&stocks))?,
-            "T19" => lab.run(command, &Rollout, || Panel::load(&crypto))?,
-            "T27" => lab.run(command, &AsLocked, || Treasuries::load(&stocks))?,
-            "T27-planned" if command == "count" => lab.run(command, &Planned, || Treasuries::load(&stocks))?,
+            "T14" => lab.run(command, &Weekly, &stocks)?,
+            "T18b" => lab.run(command, &TurnOfTheMonth, &stocks)?,
+            "T19" => lab.run(command, &Rollout, &crypto)?,
+            "T27" => lab.run(command, &AsLocked, &stocks)?,
+            "T27-planned" if command == "count" => lab.run(command, &Planned, &stocks)?,
             _ => return Err(format!("no theory {id} for {command} in Rust")),
         }
     }
@@ -118,12 +117,7 @@ fn show(list: &TestList) -> Result<(), String> {
 }
 
 impl Lab {
-    fn run<T: Theory>(
-        &self,
-        command: &str,
-        theory: &T,
-        load: impl FnOnce() -> Result<T::World, String>,
-    ) -> Result<(), String> {
+    fn run<T: Theory>(&self, command: &str, theory: &T, data: &T::Data) -> Result<(), String> {
         let info = theory.info();
         let hash = match info.market {
             Market::Stocks => env!("RULES_STOCKS"),
@@ -141,15 +135,15 @@ impl Lab {
                 list.lock(&info, &files)?
             }
             "find" => {
-                list.check(info.id)?; // before minutes of loading
-                run::run_find(theory, &load()?, &list)?
+                list.check(info.id, Stage::Find)?; // before minutes of loading
+                run::run_find(theory, &theory.load(data)?, &list)?
             }
             "confirm" => {
                 run::may_confirm(info.id, &list)?;
-                run::run_confirm(theory, &load()?, &list)?
+                run::run_confirm(theory, &theory.load(data)?, &list)?
             }
-            "count" => return count(theory, &load()?),
-            _ => return replay(theory, load, &list),
+            "count" => return count(theory, &theory.load(data)?),
+            _ => return replay(theory, data, &list),
         };
         println!("{}", line(&Value::Object(row)));
         Ok(())
@@ -174,15 +168,11 @@ fn count<T: Theory>(theory: &T, world: &T::World) -> Result<(), String> {
     Ok(())
 }
 
-fn replay<T: Theory>(
-    theory: &T,
-    load: impl FnOnce() -> Result<T::World, String>,
-    list: &TestList,
-) -> Result<(), String> {
+fn replay<T: Theory>(theory: &T, data: &T::Data, list: &TestList) -> Result<(), String> {
     let info = theory.info();
     let rows = list.read()?;
     let start = Instant::now();
-    let world = load()?;
+    let world = theory.load(data)?;
     let loaded = start.elapsed();
     let leaks = run::leak_check(theory, &world);
     let checked = start.elapsed();

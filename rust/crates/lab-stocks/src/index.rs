@@ -33,7 +33,7 @@ pub struct Closes {
 }
 
 impl Closes {
-    pub fn load(from: &Stocks) -> Result<Self, String> {
+    fn load(from: &Stocks) -> Result<Self, String> {
         let closes = from.figures().sp500()?;
         let row = |f: &store::Figure| Known {
             known: new_york(f.day, "16:20"),
@@ -67,6 +67,7 @@ pub struct Usual(f64);
 pub struct TurnOfTheMonth;
 
 impl Theory for TurnOfTheMonth {
+    type Data = Stocks;
     type World = Closes;
     type More = Usual;
 
@@ -80,6 +81,10 @@ impl Theory for TurnOfTheMonth {
             block: 12,
             two_sided: false,
         }
+    }
+
+    fn load(&self, from: &Stocks) -> Result<Closes, String> {
+        Closes::load(from)
     }
 
     fn moments(&self, closes: &Closes) -> Vec<i64> {

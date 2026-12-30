@@ -7,6 +7,10 @@
 //! at its last price. A contract that comes back after a halt at less than 60% or more than 1.67 times the old price
 //! was relisted in new units: it becomes a new contract (BNXUSDT#2) with its own age.
 //!
+//! **One look ahead, kept from the JavaScript:** a halt or a last trade is taken out from its first quiet hour on,
+//! although nobody knows for a day that it is one. Coins vanish a few hours early. The leak check changes the finished
+//! panel and can't see it. For T19 it means 8 bets fewer in 5,418; a new theory shouldn't inherit it.
+//!
 //! Only what T19 reads is kept: opens, closes, dollar volume and funding. The JavaScript panel also has highs, lows,
 //! buyers' volume and the premium; the first theory that needs one adds it here.
 
@@ -116,7 +120,7 @@ impl Panel {
         }
     }
 
-    pub fn load(from: &Crypto) -> Result<Self, String> {
+    pub(crate) fn load(from: &Crypto) -> Result<Self, String> {
         let contracts: Vec<String> = from.contracts()?.into_iter().filter(|c| is_coin(c)).collect();
         let read = contracts
             .into_par_iter()
@@ -282,6 +286,10 @@ pub struct PanelView<'a> {
 }
 
 impl<'a> PanelView<'a> {
+    fn back(&self, hours: usize) -> i64 {
+        self.hour - i64::try_from(hours).expect("a number of hours")
+    }
+
     /// Coins that traded in the last hour and have at least `age` hours of history before it.
     pub fn live(&self, age: usize) -> impl Iterator<Item = &'a Coin> {
         let last = self.hour - 1;
@@ -294,7 +302,7 @@ impl<'a> PanelView<'a> {
 
     /// The last price known `ago` hours before now; not a number before the coin's first trade and after its last.
     pub fn price(&self, coin: &Coin, ago: usize) -> f64 {
-        match coin.place(self.hour - 1 - ago as i64) {
+        match coin.place(self.back(ago) - 1) {
             Some(i) if i < coin.hours() => coin.last_close(i + 1),
             _ => f64::NAN,
         }
@@ -305,8 +313,8 @@ impl<'a> PanelView<'a> {
     }
 
     /// Dollar volume of the last `hours`.
-    pub fn volume(&self, coin: &Coin, hours: i64) -> f64 {
+    pub fn volume(&self, coin: &Coin, hours: usize) -> f64 {
         let total = |h: i64| coin.volumes[(h - coin.first).clamp(0, coin.hours() as i64) as usize];
-        total(self.hour) - total(self.hour - hours)
+        total(self.hour) - total(self.back(hours))
     }
 }

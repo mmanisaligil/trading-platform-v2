@@ -3,7 +3,7 @@
 //
 // Runs a finished test with the JavaScript lab, on the counts the test list had at the time, and saves
 // every bet and every day as one hash per year, with the final row as text. T27 uses powers, whose last
-// digit may differ, so its days are saved in full. --dump also writes all bets and days as lines to
+// digit may differ, so its days are saved in full. `terms` is all of a bet but its return. --dump also writes all bets and days as lines to
 // rust/oracle/out/, where the Rust test looks for the first difference.
 //
 // T14 never opened its second period, so it isn't opened here either: that costs the theory its one look.
@@ -35,6 +35,7 @@ function countsAt(id, stage) {
 
 const year = (t) => new Date(t).getUTCFullYear(), text = (x) => (x === null || x === undefined ? '-' : bits(x));
 const betLine = (b) => [b.t, b.key, bits(b.side), bits(b.ret), bits(b.cost), b.start, b.end, text(b.skill)].join(' ');
+const termsLine = (b) => [b.t, b.key, bits(b.side), bits(b.cost), b.start, b.end].join(' ');
 const dayLine = (d) => [d.t, d.n, bits(d.gross), bits(d.net), text(d.skill)].join(' ');
 function byYear(rows, line) {
   const groups = {};
@@ -44,6 +45,8 @@ function byYear(rows, line) {
 
 /** What the loaded market data is, so a difference in the data isn't taken for one in the rules. */
 function dataOf(world) {
+  const zero = world.coins && world.until - Math.max(...world.coins.map(c => c.first + c.n)) * 36e5;
+  if (world.coins?.some(c => zero + c.first * 36e5 >= SEALED.crypto)) throw new Error('a contract that was first listed in the sealed period');
   if (world.coins) return { coins: world.coins.length, hash: hash(world.coins.map(c => `${c.sym} ${c.first} ${c.n}`).join('\n')) };
   if (!world.days) return undefined;
   const parts = [Buffer.from(world.names.map(n => n.sym).join('\n'))];
@@ -67,7 +70,7 @@ for (const id of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
     const same = JSON.stringify(result) === JSON.stringify(recorded);
     say(`${id} ${stage}: ${JSON.stringify({ ...result, years: undefined })} ${same ? 'as recorded' : `RECORDED ${JSON.stringify({ ...recorded, years: undefined })}`}`);
     const last = bets[stage].reduce((m, b) => Math.max(m, b.end), -Infinity);
-    stages[stage] = { line, tests, confirms, asRecorded: same, last, pass: stage === 'find' ? v.find.pass : v.pass, result: JSON.stringify(result), bets: byYear(bets[stage], betLine), days: byYear(days, dayLine), ...(test.full ? { full: JSON.stringify(days.map(d => [d.t, d.n, d.gross, d.net, d.skill])) } : {}) };
+    stages[stage] = { line, tests, confirms, asRecorded: same, last, pass: stage === 'find' ? v.find.pass : v.pass, result: JSON.stringify(result), terms: byYear(bets[stage], termsLine), bets: byYear(bets[stage], betLine), days: byYear(days, dayLine), ...(test.full ? { full: JSON.stringify(days.map(d => [d.t, d.n, d.gross, d.net, d.skill])) } : {}) };
     if (process.argv.includes('--dump')) fs.writeFileSync(new URL(`out/${id}-${stage}.txt`, import.meta.url), `${bets[stage].map(betLine).join('\n')}\n\n${days.map(dayLine).join('\n')}\n`);
   }
   say(`${id}: ${leaks.length} leaks · load ${((t1 - start) / 1000).toFixed(1)} s, leak check ${((t2 - t1) / 1000).toFixed(1)} s, all ${took(start)}`);

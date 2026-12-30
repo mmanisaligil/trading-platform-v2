@@ -63,7 +63,7 @@ impl StockPanel {
     }
 
     /// Keeps the stocks that were among the `top` by dollar volume on at least one day.
-    pub fn load(from: &Stocks, top: usize) -> Result<Self, String> {
+    pub(crate) fn load(from: &Stocks, top: usize) -> Result<Self, String> {
         let days = calendar(from)?;
         let dates = days.iter().enumerate().map(|(i, d)| Ok((d.date.parse()?, i)));
         let place: HashMap<Day, usize> = dates.collect::<Result<_, String>>()?;

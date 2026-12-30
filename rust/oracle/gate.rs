@@ -78,6 +78,19 @@ fn bet_line(b: &Bet) -> String {
     )
 }
 
+/// All of a bet but its return.
+fn terms_line(b: &Bet) -> String {
+    format!(
+        "{} {} {} {} {} {}",
+        b.t,
+        b.key,
+        bits(b.side),
+        bits(b.cost),
+        b.start,
+        b.end
+    )
+}
+
 fn day_line(d: &Date) -> String {
     format!(
         "{} {} {} {} {}",
@@ -144,6 +157,8 @@ pub fn same_as_node<T: Theory>(theory: &T, world: &T::World, saved: &Saved) {
             "{id} {name}: tests and survivors at the time"
         );
         let days = by_date(bets);
+        let terms = serde_json::json!(by_year(bets, |b| b.t, terms_line));
+        assert_eq!(terms, node["terms"], "{id} {name}: dates, names, sides and costs");
         match full_days(node) {
             Some(full) => near(id, name, &days, &full),
             None => {

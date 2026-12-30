@@ -13,7 +13,7 @@ use lab_crypto::{panel::Panel, rollout::Rollout};
 
 const T19: &str = include_str!("T19.json");
 
-static PANEL: LazyLock<Panel> = LazyLock::new(|| Panel::load(&data().open_crypto()).unwrap());
+static PANEL: LazyLock<Panel> = LazyLock::new(|| Rollout.load(&data().open_crypto()).unwrap());
 
 fn saved() -> Saved {
     Saved::new(T19, Market::Crypto).unwrap()
@@ -40,6 +40,16 @@ fn t19_the_loaded_coins() {
 #[test]
 fn t19_sees_no_future() {
     assert_eq!(leaks(&Rollout, &PANEL), []);
+}
+
+/// "Hours back" can't become hours ahead, however large the number.
+#[test]
+fn a_view_only_looks_back() {
+    let (view, coin) = (PANEL.at(Panel::moment(20_000)), &PANEL.coins[0]);
+    for ahead in [usize::MAX, usize::MAX - 5] {
+        std::panic::catch_unwind(|| view.price(coin, ahead)).unwrap_err();
+        std::panic::catch_unwind(|| view.volume(coin, ahead)).unwrap_err();
+    }
 }
 
 #[test]

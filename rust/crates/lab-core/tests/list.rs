@@ -80,7 +80,7 @@ fn a_test_locked_in_javascript_cannot_be_run() {
     assert!(
         folder
             .list(None)
-            .check("J")
+            .check("J", Stage::Find)
             .unwrap_err()
             .contains("locked in JavaScript")
     );
@@ -112,12 +112,28 @@ fn a_program_built_from_other_rules_or_by_another_compiler_is_refused() {
         (&row["hash"], &row["rustc"], &row["target"]),
         (&json!(hash), &json!("1"), &json!("t"))
     );
-    folder.list(Some(built)).check("A").unwrap();
+    folder.list(Some(built)).check("A", Stage::Find).unwrap();
     for other in [old, Built { rustc: "2", ..built }, Built { target: "u", ..built }] {
-        assert!(folder.list(Some(other)).check("A").is_err());
+        assert!(folder.list(Some(other)).check("A", Stage::Find).is_err());
         let judge = |_: &Rows| -> Result<(bool, Value), String> { panic!("judged all the same") };
         assert!(folder.list(Some(other)).record("A", Stage::Find, judge).is_err());
     }
+}
+
+/// A program that doesn't say what it was built from can't run a test locked by one that does.
+#[test]
+fn a_program_without_its_origin_is_refused() {
+    let folder = Folder::new("origin");
+    let hash: &'static str = rules::hash(&folder.0, &files()).unwrap().leak();
+    let built = Built {
+        hash,
+        rustc: "1",
+        target: "t",
+    };
+    folder.list(Some(built)).lock(&info("A"), &files()).unwrap();
+    assert!(folder.list(None).check("A", Stage::Find).is_err());
+    folder.list(None).lock(&info("B"), &files()).unwrap();
+    assert!(folder.list(Some(built)).check("B", Stage::Find).is_err());
 }
 
 /// Eight programs at once: no line is lost or torn, and only one of them can lock a name.

@@ -13,6 +13,7 @@ use lab_core::{
     sealed::{self, Market},
 };
 use rayon::prelude::*;
+use store::Crypto;
 
 use crate::panel::{Coin, Panel, PanelView};
 
@@ -47,7 +48,7 @@ pub fn leaving<'a>(view: &PanelView<'a>, rule: &Rule) -> Vec<Leaving<'a>> {
         if r.is_nan() || r.abs() < rule.size {
             continue;
         }
-        let day = view.volume(coin, DAY as i64);
+        let day = view.volume(coin, DAY);
         if day.is_nan() || day < rule.volume {
             continue;
         }
@@ -67,7 +68,8 @@ pub fn leaving<'a>(view: &PanelView<'a>, rule: &Rule) -> Vec<Leaving<'a>> {
 
 /// Hours at which some coin's hour of at least `size` is a day old. Only a shortlist: the rule itself decides from the
 /// view. The JavaScript asks whether the coin still trades in the hour after the decision, which nobody knows yet.
-/// Here it doesn't, and such an hour gives no bet, because the coin has no opening price in it.
+/// Here it doesn't. In such an hour that coin gives no bet, because it has no opening price. It could let in another
+/// coin with a gap of its own, which the shortlist misses; in the real data that never happens.
 fn event_hours(panel: &Panel, size: f64) -> Vec<i64> {
     let mut hours = BTreeSet::new();
     for coin in &panel.coins {
@@ -89,6 +91,7 @@ pub struct Rollout;
 pub struct Fee(f64);
 
 impl Theory for Rollout {
+    type Data = Crypto;
     type World = Panel;
     type More = Fee;
 
@@ -102,6 +105,10 @@ impl Theory for Rollout {
             block: 40,
             two_sided: false,
         }
+    }
+
+    fn load(&self, from: &Crypto) -> Result<Panel, String> {
+        Panel::load(from)
     }
 
     fn moments(&self, panel: &Panel) -> Vec<i64> {
