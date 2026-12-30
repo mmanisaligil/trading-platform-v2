@@ -417,8 +417,9 @@ before anyone had seen a return from 2023 on, and it was locked unchanged as tes
 
 Three crypto rules earned money before costs in years they weren't built on: T19 19.9 ± 9.9 bp and T20 11.3 ± 3.7 since 2024, T33 38.8 ± 10.7 in 2023 and 2024. On Binance they cost 16, 18 and 21 bp, 10 of it in fees.
 
-- **Venues without fees don't help.** Lighter, the cheapest on large coins, has barred residents of Turkey since 16 December 2026. Variational charges no fee, but a round trip of $1,000 in coins that had just moved 10% or more cost about
-  43 bp there against about 13 on Binance, fees included. Those are the coins T19 and T20 trade. Table, sources and later samples: `docs/research/2026-12-31-lab/round23-venues.md`.
+- **Venues without fees don't help.** Lighter, the cheapest on large coins, has barred residents of Turkey since 16 December 2026. Variational charges no fee, but the cost sits in its spread. In coins that had just moved 10% or more
+  a round trip of $1,000 cost about 43 bp there against 13 on Binance, fees included. **That figure comes mostly from small coins.** In the busiest ones, more than $240 million a day, which are all that T19 trades, it was about 12 against 11 (five coins): no
+  cheaper, and not dearer either. Table, sources and later samples: `docs/research/2026-12-31-lab/round23-venues.md`.
 - **Codex attacked the gains themselves** ([report](research/2026-12-31-lab/round23-codex.md)). They aren't an artefact of the bid and ask: one to five minutes later they are nearly the same, and Bybit's prices moved alike. But T19 and T20 earn
   their gain in three exceptional months, make about 15 trades a day around the clock, share 80% of T19's trades, and would need nearly nine years of new data for a verdict even at 6 bp of cost.
 - **T33 is the only one Codex would follow on new data.** At 6 bp of cost its gain would show in 1.4 years, or 8 years if half of it is left. No venue was found where it costs 6 bp, and by the lab's marks it failed. Whether to follow a failed rule on

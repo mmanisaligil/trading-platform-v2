@@ -23,4 +23,8 @@ Written by Claude on 2026-12-31. Grok's run ended without a report (its weekly l
 | $10 to 50 million (86) | 20.7 | 12 |
 | $10 million or more and moved 10% or more in 24 hours (26) | **43** | **13** |
 
-**So no.** Without a fee the cost sits in the spread, and it is widest on the coins that have just moved, which are the ones these rules trade.
+**Corrected the same night:** the 43 bp come mostly from small coins (20 of the 26 trade less than $100 million a day). Of the busiest, more than $240 million a day, five had moved 10% or more; there the middle cost was 12 bp against 11 on Binance. T19 trades only such coins.
+
+**So no, it isn't cheaper.** Without a fee the cost sits in the spread, and it widens on the coins that have just moved. What T33 would cost there, in the hour before a large payment, wasn't measured.
+
+The quotes come from the read interface that Variational documents for builders, within its limits. Its terms forbid reading by "unauthorized" software; nothing was collected beyond that page.

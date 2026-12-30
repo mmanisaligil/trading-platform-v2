@@ -196,6 +196,6 @@ Built on 2026-12-28 from the archived handoffs
   Its reason held at full size (the contract closed its gap to the coin by 55 bp, in training by 59). The other half of the training gain, the coin itself rising, did not come back.
 - Claude's first feeling for T33's chance was 45%. Written out as assumptions it came to 25%.
 - Codex measured twelve new ideas on the training years, written down beforehand. None came near the bar. Grok found no public forward record that beats holding the market under our conditions.
-- Lighter, the cheapest venue found, had added Turkey to its barred countries two weeks earlier. On coins that have just moved, a venue without fees turned out about three times as dear as Binance.
+- Lighter, the cheapest venue found, had added Turkey to its barred countries two weeks earlier. On coins that have just moved, a venue without fees was about three times as dear as Binance for small coins and about equal for the busiest.
 - Auction prices as traded had been mixed with split-adjusted five-minute bars. A gain of 6.8 bp in five minutes was really 1.9. Entered in the bug ledger.
 - Grok reached its weekly limit during round 23.
