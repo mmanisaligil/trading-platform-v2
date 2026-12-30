@@ -6,12 +6,12 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (34 locks, 21 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+**Where it stands (35 locks, 21 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
 resting buy orders far below the price of coins (round 16). The effect was real and large until 2024; since then it can't be told from zero, and on
 one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
 
 T32, stocks against Treasuries ahead of funds that rebalance (round 19), missed its second mark by a hair, but its gain sits in crashes and little of it can be traded. T33, coins in the
-last hour before a large funding payment (round 20), is finished and was not locked: its chance of passing was too low. Its results from 2023 on are still unseen.
+last hour before a large funding payment (round 20), failed its first period. The effect behind it is real and came back at full size, but costs and the moves of the coins themselves eat the gain.
 
 Before it, the nearest was T27, Treasuries over the last three trading days of the month (round 9). It passed both periods as locked. The attack then
 found a fault in its calendar, and with the fault corrected it passes each period but only ties with the mark for both together. It would earn little. Six
@@ -376,12 +376,24 @@ one chance in three at 8.9 bp a month of independent gain; a pass would earn abo
 - **Selling a coin the second after it paid out funding** (2020 to 2022). The price does fall by about the payment, but within 15 seconds, and Binance can still charge the payment
   to a position opened in those seconds. No free money. Dropped.
 
-### T33, prepared and not locked: coins bought in the last hour before a large funding payment
+### T33 (round 20): coins bought in the last hour before a large funding payment. The effect is real, the trade is not good enough
 
 When a coin contract trades far below its coin, shorts must pay longs at a fixed second. On 2020 to 2022 the contract climbs in the last hour before a large payment: 87 ± 24 bp before costs, 64 after.
 The climb grows with the payment, and there is none in the hour before. But the ten best of 548 moments carry most of the gain (26 ± 15 without them), and more than half of the training gain would have to
-survive to pass the second period. Our own rules kept about 40%. With the assumptions written out my chance of passing came to 25%, under the one in three asked for. The rule is finished and tested, and nobody has seen what it did from 2023 on.
-That makes it a clean candidate for new data. Details in `docs/research/2026-12-31-lab/LOCKS.md`.
+survive to pass the second period. Our own rules kept about 40%. With the assumptions written out my chance of passing came to 25%, under the one in three asked for. I had left it unlocked for that reason. The main session lifted the limit for this one rule,
+before anyone had seen a return from 2023 on, and it was locked unchanged as test 35.
+
+| Period | Before costs | Net a moment | Error | p | Mark | Verdict |
+|---|---|---|---|---|---|---|
+| 2023 to 2024, 861 moments | +38.8 bp | +17.5 | 10.7 | 6.9% | 5% | **fail** |
+| 2025 to August 2026 | | | | | | not opened |
+
+- **What came back:** the contract closed its gap to the coin by 55 ± 8 bp in that hour, against 59 ± 10 in training. The reason was right. But part of it now
+  comes earlier: in the hour before, the gap closed by 30 ± 6 bp, against 3 ± 12 in training (`t33-gap.mjs`).
+- **What didn't:** in training the coin itself rose by 54 ± 25 bp in the same hour. In 2023 and 2024 it moved −8 ± 14. That half of the training gain was luck or the mood of those years.
+- **It would hardly have paid.** Without the ten best moments 1.8 ± 10.1. At double cost −3.7. With at most a fifth of the money in one coin, 2.8 bp of the account a moment, 24% in all over two years.
+- **Seen afterwards, so it proves nothing:** estimates of 2% and more made 156 ± 30 bp before costs, smaller ones between −4 and 22. In training those same payments made no more than the ones of 1 to 2%.
+- **Finished on these years.** No variant, no other threshold, no other minute. Details in `docs/research/2026-12-31-lab/LOCKS.md`.
 
 ## Round 21: slow trend and carry across many markets (research only, nothing downloaded, nothing locked)
 

@@ -92,3 +92,7 @@ pass of at least about one in three. Written before any average return of the ru
 - **Side figures that will be reported whatever happens** (`t33-checks.mjs`): at most a fifth of the money in one coin; without the ten best moments; the contract against the coin, that is how much of the gain is the gap closing;
   2025 on alone; every year. They explain the result and can't change the verdict.
 - **If it fails, it is finished on these years:** no variant, no other threshold, no other minute. If it passes, it is called nothing until Codex has attacked it and the main session has rebuilt it.
+
+**Outcome, 2026-12-31: failed the first period.** +17.5 ± 10.7 bp a moment after costs, p 6.9% against 5%. The second period was not opened, so there is no figure for 2025 on. My 25% stood for all three marks; I had given the first one 75%.
+The other side figures: 2.8 bp of the account a moment with at most a fifth of the money in one coin; 1.8 ± 10.1 without the ten best moments; 19.0 in 2023 and 15.7 in 2024; the contract closed its gap to the coin by 55 ± 8 bp, as in training (and by 30 ± 6 in the hour before, against 3 ± 12 in training),
+while the coin itself moved −8 ± 14.
