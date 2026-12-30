@@ -6,7 +6,7 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (35 locks, 22 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+**Where it stands (35 locks, 23 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
 resting buy orders far below the price of coins (round 16). The effect was real and large until 2024; since then it can't be told from zero, and on
 one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
 
@@ -412,3 +412,15 @@ before anyone had seen a return from 2023 on, and it was locked unchanged as tes
 - **Grok looked for a public forward record** of at least a year since 2023, after costs, open to a small account and ahead of simply holding the market. **It found none that meets all of this.** A large study of 204 published stock effects puts the average at about 0.04%
   a month after spreads (Chen and Velikov, 2023). Its own best idea, closed-end funds at wide discounts, it gives a 20% chance.
 - Reports: `docs/research/2026-12-31-lab/round22-codex.md` and `round22-grok.md`.
+
+## Round 23: could the trades that die of costs be done more cheaply? (research and measuring, nothing locked)
+
+Three crypto rules earned money before costs in years they weren't built on: T19 19.9 ± 9.9 bp and T20 11.3 ± 3.7 since 2024, T33 38.8 ± 10.7 in 2023 and 2024. On Binance they cost 16, 18 and 21 bp, 10 of it in fees.
+
+- **Venues without fees don't help.** Lighter, the cheapest on large coins, has barred residents of Turkey since 16 December 2026. Variational charges no fee, but a round trip of $1,000 in coins that had just moved 10% or more cost about
+  43 bp there against about 13 on Binance, fees included. Those are the coins T19 and T20 trade. Table, sources and later samples: `docs/research/2026-12-31-lab/round23-venues.md`.
+- **Codex attacked the gains themselves** ([report](research/2026-12-31-lab/round23-codex.md)). They aren't an artefact of the bid and ask: one to five minutes later they are nearly the same, and Bybit's prices moved alike. But T19 and T20 earn
+  their gain in three exceptional months, make about 15 trades a day around the clock, share 80% of T19's trades, and would need nearly nine years of new data for a verdict even at 6 bp of cost.
+- **T33 is the only one Codex would follow on new data.** At 6 bp of cost its gain would show in 1.4 years, or 8 years if half of it is left. No venue was found where it costs 6 bp, and by the lab's marks it failed. Whether to follow a failed rule on
+  new data is Melih's decision; it isn't on the list in `FORWARD.md`.
+- Grok's part is missing: its weekly limit ran out during the round.

@@ -14,7 +14,7 @@ Written by Claude on 2026-12-31. Grok's run ended without a report (its weekly l
 
 "Not named" is not permission. What Turkish rules say about foreign venues has to be checked before any money goes there.
 
-**Measured** (`venue-spreads.mjs`): Omni's quotes for a $1,000 order against Binance's best bid and ask, same second, first sample 02:35 on 31 December.
+**Measured** (`venue-spreads.mjs`): Omni's quotes for a $1,000 order against Binance's best bid and ask. The quotes are indicative and were 14 to 70 seconds old, which doesn't change their width. First sample 02:35 on 31 December.
 
 | Coins | Omni, there and back | Binance spread plus 10 bp of fees |
 |---|---|---|

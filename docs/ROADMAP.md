@@ -7,10 +7,14 @@ An item here is a plan, not a decision.
 **Approved 2026-12-29:** [REBUILD-PLAN](REBUILD-PLAN.md), a new research core with separate stock and crypto engines and macro
 data. It leads the work and wins over sections 3 and 4 below. The AI layer (its section 8) was approved the same night.
 
-**State of that plan (2026-12-30):** the core and both engines are built in `lab/` on branch `feat/lab`. All 31 tests, with
-their results, are in [LAB-FINDINGS](LAB-FINDINGS.md). **None is proven. The nearest is T27, ten-year Treasuries over the last
-three trading days of the month:** it passed both periods as locked, and after a calendar fault was corrected it only ties with the last
-mark. Waiting for the user:
+**State of that plan (2026-12-31):** the core and both engines are built in `lab/` on branch `feat/lab`. All 35 tests, with
+their results, are in [LAB-FINDINGS](LAB-FINDINGS.md). **There is no method for real money.** One rule passed every mark, T29, resting buy orders
+far below the price of coins, and it has earned next to nothing since 2025. T27, ten-year Treasuries over the last three trading days of
+the month, passed both periods as locked and only ties with the last mark after a calendar fault was corrected. T32 missed its second mark by a hair. Waiting for the user:
+
+- **Following T27, T29 and T32 on new data, as one written portfolio.** What it could decide and how long it takes is in
+  [FORWARD](research/2026-12-31-lab/FORWARD.md): about two years if the gains hold in full, about seven at half, if they are independent.
+- **The sealed crypto months for T29** (from 2026-09-04). Too short for a clear answer today; the advice is to leave them closed.
 
 - **The sealed data for T27** (2025 and 2026, 24 months). It opens once. Two years are too short to prove or disprove a gain of
   this size, so the advice is to follow it on paper from January 2027 first and open the sealed years when a decision is due.
