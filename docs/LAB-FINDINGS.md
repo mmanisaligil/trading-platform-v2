@@ -1,13 +1,18 @@
 # Lab findings: what we tested, and what happened
 
 Started 2026-12-29. Every test ever locked in the new research core (`lab/`), passed or failed. The machine-readable list is
-`lab/tests.jsonl`; `node lab/cli.js list` prints it. Research behind the rounds: `docs/research/2026-12-29-lab/` and `2026-12-30-lab/`.
+`lab/tests.jsonl`; `node lab/cli.js list` prints it. Research behind the rounds: `docs/research/2026-12-29-lab/`, `2026-12-30-lab/` and
+`2026-12-31-lab/`.
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (31 locks, 10 rounds of research): nothing is proven. The nearest is T27, Treasuries over the last three trading days of
-the month** (round 9). It passed both periods as locked. The attack then found a fault in its calendar, and with the fault corrected it
-passes each period but only ties with the mark for both together. It would earn little. Six other rules passed the first period (T7,
+**Where it stands (32 locks, 16 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+resting buy orders far below the price of coins (last section). The effect was real and large until 2024; since then it can't be told from zero, and on
+one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
+
+Before it, the nearest was T27, Treasuries over the last three trading days of the month (round 9). It passed both periods as locked. The attack then
+found a fault in its calendar, and with the fault corrected it passes each period but only ties with the mark for both together. It would earn little. Six
+other rules passed the first period (T7,
 T15, T18b, T19, T20, T24) and all six failed the second. There the picture is always the same: an effect was there, it shrank, and what
 is left is about as large as the cost of trading it.
 
@@ -257,3 +262,45 @@ and +11.1 bp a day before costs, −11.9, −4.1 and −4.9 after.
 
 A second fault turned up on the way: some renamed companies were counted twice (Chesapeake as CHK and EXE), because the two
 histories carry different price adjustments. Both are fixed in `lab/stocks/panel.js`.
+
+## Rounds 14 to 16 (night of 2026-12-30 to 31): what else was measured and not locked
+
+| Idea | What was measured | Why not |
+|---|---|---|
+| Earning the difference between Binance's and Bybit's funding | A gap lasts two hours in the middle case; four fills cost about 0.2% | needs 0.13% a week more than Treasury bills pay; nothing supports that |
+| Shell companies (SPACs) bought below their cash in trust | Fewer than 5 to hold before 2020; error 2.5 bp a week | needs about 4 bp a week, the evidence supports about 0.3 |
+| Event contracts (Kalshi, Polymarket), always betting against the long shot | Both sites can't be reached from this network | not worked around; Codex gave it 1 to 3% |
+| Token unlocks, coins about to leave the exchange | Counts and published figures only | about zero on coins that have a perpetual; too few cases before 2024 |
+| T28 again, with better costs | 2.24% a trade | needs about 2.5% after costs, evidence says about 1% |
+
+## T29 (round 16): resting buy orders far below the price. Passed every mark, and has earned next to nothing since 2025
+
+**The rule.** Every hour one buy order 10% below the last price, on each of the 50 busiest coins, for a fiftieth of the money each, no borrowing. What is filled is
+sold five hours later. It buys from people whose positions are being closed by force. Written down before the lock in
+[LOCKS.md](research/2026-12-31-lab/LOCKS.md).
+
+| | 2020 to 2023 | 2024 to Aug 2026 | Both | of it: 2025 to Aug 2026 |
+|---|---|---|---|---|
+| Net a day, on the whole account | +12.6 ± 2.8 bp | +6.8 ± 2.7 bp | +10.2 ± 2.0 bp | **+2.6 ± 2.8 bp** |
+| Chance of this by luck | 0.005% | 0.15% (mark 0.63%) | 0.004% (mark 0.16%) | 20% |
+| Net a fill | 361 bp | 120 bp | | 37 bp |
+
+By year, bp a day: 7.1, 31.2, 1.6, 9.3, 13.8, 2.8, 2.2. It is the first rule here to pass all three marks. It isn't fresh evidence: a Korean study published the same trade
+over the same years, and we confirmed it with our own code, prices and costs.
+
+**What survived**
+- Separate code from the raw files: the same fills and averages. One-minute prices: all 5,182 fills are real. An order placed a minute late, or a sale ten minutes late, changes nothing.
+- Double costs (12.1 and 6.1 bp a day), four times the costs (11.2 and 4.6), without the three best months (7.7 and 6.8), distances of 7 to 20%, holding 1 to 24 hours.
+- Bybit's own prices: 2.6 ± 0.6, 9.0 ± 3.6 in 2024, then 1.8 ± 2.1.
+- The waiting order is the point. Buying at the market when the hour of the fall ends made 124 bp a fill instead of 361, and has lost money since 2025.
+
+**What did not**
+- **Nothing is provable since 2025.** If the price must go 1% past the order before we count a fill, 2025 to 2026 loses.
+- Since 2025, 84% of the fills are one or two coins falling alone, and those earn 19 bp. Hours in which five or more coins fell together earned 130 bp, but there are few.
+- **Risk inside the day.** On 2025-10-10 the account would have stood 52% lower for some minutes, on 2021-05-19 40%. Day by day the deepest loss was 12%, so daily figures hide it.
+- Without its five best days, 2025 to 2026 makes −0.5 bp a day.
+- Cash at Binance earns nothing, while Treasury bills pay about 1.2 bp a day. That is half of what it earned since 2025.
+- Practical limits reported by Grok, from Binance's rules: a small account split into 50 orders falls under the "dust" order size, and hourly refreshing can hit the unfilled-order limits.
+
+**What it means.** A real effect that paid well until 2024 and has shrunk to about its hurdle. It is not a method for real money now. Checks: `t29-*.mjs`, attacks
+`attack-T29-*.md`, all in `docs/research/2026-12-31-lab/`.
