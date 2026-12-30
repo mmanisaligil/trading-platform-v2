@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Everything the page may ask the program for. Nothing else is allowed, not even Tauri's own commands.",
+  "windows": ["main"],
+  "permissions": ["allow-calendar", "allow-snapshots", "allow-bars", "allow-paper-ledger"]
+}
