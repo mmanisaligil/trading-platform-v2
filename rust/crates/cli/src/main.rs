@@ -62,15 +62,24 @@ fn run() -> Result<(), String> {
             _ => words.push(arg),
         }
     }
-    let Some((command, ids)) = words.split_first() else { return Err(HELP.into()) };
+    let Some((command, ids)) = words.split_first() else {
+        return Err(HELP.into());
+    };
     if command == "list" {
         return show(&TestList::new(&list, &root, None));
     }
     if ids.is_empty() || !["replay", "count", "lock", "find", "confirm"].contains(&command.as_str()) {
         return Err(HELP.into());
     }
-    rayon::ThreadPoolBuilder::new().num_threads(threads).build_global().map_err(|e| e.to_string())?;
-    let lab = Lab { data: Data::find(&root)?, root, list };
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build_global()
+        .map_err(|e| e.to_string())?;
+    let lab = Lab {
+        data: Data::find(&root)?,
+        root,
+        list,
+    };
     for id in ids {
         let (stocks, crypto) = (lab.data.open_stocks(), lab.data.open_crypto());
         match id.as_str() {
@@ -88,10 +97,22 @@ fn run() -> Result<(), String> {
 fn show(list: &TestList) -> Result<(), String> {
     for r in list.read()?.0 {
         let text = |name: &str| r.get(name).and_then(Value::as_str).unwrap_or_default().to_owned();
-        let verdict = if r.get("pass").is_some_and(|p| p == true) { "PASS" } else { "fail" };
+        let verdict = if r.get("pass").is_some_and(|p| p == true) {
+            "PASS"
+        } else {
+            "fail"
+        };
         let result = || format!("{verdict} {}", line(r.get("result").unwrap_or(&Value::Null)));
-        let what = [text("title"), text("text")].into_iter().find(|t| !t.is_empty()).unwrap_or_else(result);
-        println!("{} {:<8} {} {what}", text("at").get(..16).unwrap_or_default(), text("event"), text("id"));
+        let what = [text("title"), text("text")]
+            .into_iter()
+            .find(|t| !t.is_empty())
+            .unwrap_or_else(result);
+        println!(
+            "{} {:<8} {} {what}",
+            text("at").get(..16).unwrap_or_default(),
+            text("event"),
+            text("id")
+        );
     }
     Ok(())
 }
@@ -108,7 +129,11 @@ impl Lab {
             Market::Stocks => env!("RULES_STOCKS"),
             Market::Crypto => env!("RULES_CRYPTO"),
         };
-        let built = Built { hash, rustc: env!("RUSTC_VERSION"), target: env!("BUILD_TARGET") };
+        let built = Built {
+            hash,
+            rustc: env!("RUSTC_VERSION"),
+            target: env!("BUILD_TARGET"),
+        };
         let list = TestList::new(&self.list, &self.root, Some(built));
         let row = match command {
             "lock" => {
@@ -138,7 +163,12 @@ fn count<T: Theory>(theory: &T, world: &T::World) -> Result<(), String> {
     for (name, bets) in [("find", Some(&bets.find)), ("confirm", bets.confirm.as_ref())] {
         let Some(bets) = bets else { continue };
         let longs = bets.iter().filter(|b| b.side > 0.0).count();
-        println!("{} {name}: {} bets, {} dates, {longs} longs", info.id, bets.len(), by_date(bets).len());
+        println!(
+            "{} {name}: {} bets, {} dates, {longs} longs",
+            info.id,
+            bets.len(),
+            by_date(bets).len()
+        );
     }
     println!("{}: {} leaks", info.id, run::leak_check(theory, world).len());
     Ok(())
@@ -156,7 +186,9 @@ fn replay<T: Theory>(
     let loaded = start.elapsed();
     let leaks = run::leak_check(theory, &world);
     let checked = start.elapsed();
-    let second = rows.before(info.id, Stage::Confirm).filter(|_| info.periods.confirm.is_some());
+    let second = rows
+        .before(info.id, Stage::Confirm)
+        .filter(|_| info.periods.confirm.is_some());
     let bets = run::bets(theory, &world, second.is_some())?;
     let (find, first) = run::judge_find(&info, &bets.find);
     let tell = |stage: Stage, pass: bool, result: &Value| {
@@ -166,7 +198,13 @@ fn replay<T: Theory>(
             Some(_) => "NOT AS RECORDED",
             None => "never recorded",
         };
-        println!("{} {}: {} {} ({same})", info.id, stage.name(), if pass { "PASS" } else { "fail" }, line(result));
+        println!(
+            "{} {}: {} {} ({same})",
+            info.id,
+            stage.name(),
+            if pass { "PASS" } else { "fail" },
+            line(result)
+        );
     };
     tell(Stage::Find, find.find.pass, &first);
     if let Some(list) = &second {

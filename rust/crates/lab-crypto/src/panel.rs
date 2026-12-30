@@ -47,8 +47,20 @@ impl Coin {
     /// `paid` must be one longer than the other lists.
     pub fn new(sym: String, first: i64, o: Vec<f32>, c: Vec<f32>, volume: Vec<f32>, paid: Vec<f64>) -> Self {
         let n = o.len();
-        assert!(c.len() == n && volume.len() == n && paid.len() == n + 1, "lists of different length");
-        let mut coin = Self { sym, first, o, c, volume, paid, volumes: vec![0.0; n + 1], bill: vec![0.0; n + 1] };
+        assert!(
+            c.len() == n && volume.len() == n && paid.len() == n + 1,
+            "lists of different length"
+        );
+        let mut coin = Self {
+            sym,
+            first,
+            o,
+            c,
+            volume,
+            paid,
+            volumes: vec![0.0; n + 1],
+            bill: vec![0.0; n + 1],
+        };
         for i in 0..n {
             coin.volumes[i + 1] = coin.volumes[i] + jsnum::or(coin.volume[i].into(), 0.0);
         }
@@ -73,7 +85,11 @@ impl Coin {
 
     /// The last close before hour i; not a number when there is none.
     fn last_close(&self, i: usize) -> f64 {
-        self.c[..i].iter().rev().find(|&&c| c > 0.0).map_or(f64::NAN, |&c| c.into())
+        self.c[..i]
+            .iter()
+            .rev()
+            .find(|&&c| c > 0.0)
+            .map_or(f64::NAN, |&c| c.into())
     }
 
     /// The hour `h`, counted from the coin's first one.
@@ -93,19 +109,32 @@ impl Panel {
     pub fn new(coins: Vec<Coin>) -> Self {
         let places = coins.iter().enumerate().map(|(i, c)| (c.sym.clone(), i)).collect();
         let end = coins.iter().map(|c| c.first + c.hours() as i64).max().unwrap_or(0);
-        Self { coins, places, until: (HOUR0 + end) * HOUR }
+        Self {
+            coins,
+            places,
+            until: (HOUR0 + end) * HOUR,
+        }
     }
 
     pub fn load(from: &Crypto) -> Result<Self, String> {
         let contracts: Vec<String> = from.contracts()?.into_iter().filter(|c| is_coin(c)).collect();
-        let read = contracts.into_par_iter().map(|c| read(from, &c)).collect::<Result<Vec<_>, _>>()?;
+        let read = contracts
+            .into_par_iter()
+            .map(|c| read(from, &c))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(Self::new(read.into_iter().flatten().collect()))
     }
 
     /// The panel as it stood at `now`.
     pub fn at(&self, now: i64) -> PanelView<'_> {
-        assert!(now < Market::Crypto.sealed_from(), "asked for a moment inside the sealed period");
-        PanelView { panel: self, hour: now.div_euclid(HOUR) - HOUR0 }
+        assert!(
+            now < Market::Crypto.sealed_from(),
+            "asked for a moment inside the sealed period"
+        );
+        PanelView {
+            panel: self,
+            hour: now.div_euclid(HOUR) - HOUR0,
+        }
     }
 
     /// What one unit long returned from the opening of one hour to the opening of a later one, after funding.
@@ -129,7 +158,9 @@ impl Panel {
 
 fn read(from: &Crypto, contract: &str) -> Result<Vec<Coin>, String> {
     let rows = from.hours(contract)?;
-    let (Some(start), Some(end)) = (rows.first(), rows.last()) else { return Ok(Vec::new()) };
+    let (Some(start), Some(end)) = (rows.first(), rows.last()) else {
+        return Ok(Vec::new());
+    };
     let hour = |t: f64| t as i64 / HOUR - HOUR0;
     let first = hour(start[0]);
     let n = (hour(end[0]) - first + 1) as usize;
@@ -178,9 +209,20 @@ fn read(from: &Crypto, contract: &str) -> Result<Vec<Coin>, String> {
     cuts.push(n);
     let part = |(k, range): (usize, &[usize])| {
         let (from, to) = (range[0], range[1]);
-        let sym = if k == 0 { contract.to_owned() } else { format!("{contract}#{}", k + 1) };
+        let sym = if k == 0 {
+            contract.to_owned()
+        } else {
+            format!("{contract}#{}", k + 1)
+        };
         let cut = |x: &[f32]| x[from..to].to_vec();
-        Coin::new(sym, first + from as i64, cut(&o), cut(&c), cut(&volume), paid[from..=to].to_vec())
+        Coin::new(
+            sym,
+            first + from as i64,
+            cut(&o),
+            cut(&c),
+            cut(&volume),
+            paid[from..=to].to_vec(),
+        )
     };
     Ok(cuts.windows(2).enumerate().map(part).collect())
 }
@@ -197,9 +239,14 @@ impl World for Panel {
             match change {
                 Change::Values => {
                     for field in [&mut c.o, &mut c.c, &mut c.volume] {
-                        field[from..].iter_mut().for_each(|x| *x = (f64::from(*x) * factor(rand)) as f32);
+                        field[from..]
+                            .iter_mut()
+                            .for_each(|x| *x = (f64::from(*x) * factor(rand)) as f32);
                     }
-                    c.paid.iter_mut().skip(from + 1).for_each(|x| *x = *x * factor(rand) + 0.0001);
+                    c.paid
+                        .iter_mut()
+                        .skip(from + 1)
+                        .for_each(|x| *x = *x * factor(rand) + 0.0001);
                 }
                 Change::Dates if from == n => {}
                 Change::Dates => {
@@ -239,7 +286,8 @@ impl<'a> PanelView<'a> {
     pub fn live(&self, age: usize) -> impl Iterator<Item = &'a Coin> {
         let last = self.hour - 1;
         let lives = move |c: &&Coin| {
-            c.place(last).is_some_and(|i| i >= age && c.c.get(i).is_some_and(|&close| close > 0.0))
+            c.place(last)
+                .is_some_and(|i| i >= age && c.c.get(i).is_some_and(|&close| close > 0.0))
         };
         self.panel.coins.iter().filter(lives)
     }

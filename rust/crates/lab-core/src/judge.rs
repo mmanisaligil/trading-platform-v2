@@ -40,14 +40,24 @@ pub struct Date {
 pub fn by_date(bets: &[Bet]) -> Vec<Date> {
     let mut order: Vec<&Bet> = bets.iter().collect();
     for b in bets {
-        assert!(b.side.is_finite() && b.ret.is_finite() && b.cost.is_finite(), "bad bet at {}", b.t);
+        assert!(
+            b.side.is_finite() && b.ret.is_finite() && b.cost.is_finite(),
+            "bad bet at {}",
+            b.t
+        );
     }
     order.retain(|b| b.side != 0.0);
     order.sort_by_key(|b| b.t); // stable, so the sums run in the given order
     let mut dates: Vec<Date> = Vec::new();
     for b in order {
         if dates.last().is_none_or(|d| d.t != b.t) {
-            dates.push(Date { t: b.t, n: 0, gross: 0.0, net: 0.0, skill: b.skill.map(|_| 0.0) });
+            dates.push(Date {
+                t: b.t,
+                n: 0,
+                gross: 0.0,
+                net: 0.0,
+                skill: b.skill.map(|_| 0.0),
+            });
         }
         let d = dates.last_mut().expect("just added");
         d.n += 1;
@@ -103,14 +113,25 @@ pub struct How {
 
 impl Default for How {
     fn default() -> Self {
-        Self { block: 1, resamples: RESAMPLES, seed: 7, two_sided: false }
+        Self {
+            block: 1,
+            resamples: RESAMPLES,
+            seed: 7,
+            two_sided: false,
+        }
     }
 }
 
 pub fn mean_test(x: &[f64], how: &How) -> Test {
     let n = x.len();
     let mean = if n > 0 { jsnum::sum(x) / n as f64 } else { 0.0 };
-    let hopeless = |se| Test { n, mean, se, t: 0.0, p: 1.0 };
+    let hopeless = |se| Test {
+        n,
+        mean,
+        se,
+        t: 0.0,
+        p: 1.0,
+    };
     if n < MIN_DATES {
         return hopeless(f64::NAN);
     }
@@ -151,11 +172,21 @@ pub fn mean_test(x: &[f64], how: &How) -> Test {
         } else {
             d * f64::INFINITY
         };
-        if if how.two_sided { resampled.abs() >= t.abs() } else { resampled >= t } {
+        if if how.two_sided {
+            resampled.abs() >= t.abs()
+        } else {
+            resampled >= t
+        } {
             as_good += 1;
         }
     }
-    Test { n, mean, se, t, p: f64::from(as_good + 1) / (how.resamples + 1) as f64 }
+    Test {
+        n,
+        mean,
+        se,
+        t,
+        p: f64::from(as_good + 1) / (how.resamples + 1) as f64,
+    }
 }
 
 /// One period, judged.
@@ -197,7 +228,13 @@ pub struct Terms {
 
 impl Terms {
     pub fn new(tests: usize, confirms: usize, block: usize, two_sided: bool) -> Self {
-        Self { tests, confirms, block, two_sided, resamples: RESAMPLES }
+        Self {
+            tests,
+            confirms,
+            block,
+            two_sided,
+            resamples: RESAMPLES,
+        }
     }
 }
 
@@ -205,7 +242,11 @@ impl Terms {
 pub fn verdict(find: &[Bet], confirm: Option<&[Bet]>, terms: &Terms) -> Verdict {
     let look = |bets: &[Bet], mark: f64| {
         let dates = by_date(bets);
-        let how = |resamples| How { block: terms.block, resamples, ..How::default() };
+        let how = |resamples| How {
+            block: terms.block,
+            resamples,
+            ..How::default()
+        };
         let enough = terms.resamples.max((40.0 / mark).ceil() as usize);
         let test = |value: &dyn Fn(&Date) -> f64, resamples| {
             mean_test(&dates.iter().map(value).collect::<Vec<_>>(), &how(resamples))
@@ -227,9 +268,19 @@ pub fn verdict(find: &[Bet], confirm: Option<&[Bet]>, terms: &Terms) -> Verdict 
     let sides = if terms.two_sided { 2.0 } else { 1.0 };
     let first = look(find, ALPHA / sides);
     let Some(confirm) = confirm else {
-        return Verdict { find: first, confirm: None, pooled: None, pass: false };
+        return Verdict {
+            find: first,
+            confirm: None,
+            pooled: None,
+            pass: false,
+        };
     };
     let second = look(confirm, ALPHA / terms.confirms.max(1) as f64);
     let pooled = look(&[find, confirm].concat(), ALPHA / terms.tests as f64 / sides);
-    Verdict { pass: first.pass && second.pass && pooled.pass, find: first, confirm: Some(second), pooled: Some(pooled) }
+    Verdict {
+        pass: first.pass && second.pass && pooled.pass,
+        find: first,
+        confirm: Some(second),
+        pooled: Some(pooled),
+    }
 }

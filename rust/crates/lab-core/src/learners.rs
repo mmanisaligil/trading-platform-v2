@@ -26,21 +26,27 @@ pub fn fit_ridge(cols: &[Vec<f32>], y: &[f32], shrink: f64) -> Ridge {
     let base = mean(y);
     /// Sum over the rows of (a - its mean) * (b - its mean).
     fn product(a: &[f32], mean_a: f64, b: &[f32], mean_b: f64) -> f64 {
-        a.iter().zip(b).fold(0.0, |s, (&a, &b)| s + (f64::from(a) - mean_a) * (f64::from(b) - mean_b))
+        a.iter()
+            .zip(b)
+            .fold(0.0, |s, (&a, &b)| s + (f64::from(a) - mean_a) * (f64::from(b) - mean_b))
     }
     let spreads: Vec<f64> = (cols.par_iter().zip(&means))
         .map(|(c, &m)| jsnum::or((product(c, m, c, m) / n).sqrt(), 1.0))
         .collect();
     let pairs: Vec<(usize, usize)> = (0..k).flat_map(|p| (p..k).map(move |q| (p, q))).collect();
-    let products: Vec<f64> =
-        pairs.par_iter().map(|&(p, q)| product(&cols[p], means[p], &cols[q], means[q])).collect();
+    let products: Vec<f64> = pairs
+        .par_iter()
+        .map(|&(p, q)| product(&cols[p], means[p], &cols[q], means[q]))
+        .collect();
     let mut a = vec![vec![0.0; k]; k];
     for (&(p, q), s) in pairs.iter().zip(products) {
         a[p][q] = s / n / spreads[p] / spreads[q];
         a[q][p] = a[p][q];
     }
-    let mut b: Vec<f64> =
-        (0..k).into_par_iter().map(|p| product(&cols[p], means[p], y, base) / n / spreads[p]).collect();
+    let mut b: Vec<f64> = (0..k)
+        .into_par_iter()
+        .map(|p| product(&cols[p], means[p], y, base) / n / spreads[p])
+        .collect();
     for (p, row) in a.iter_mut().enumerate() {
         row[p] += shrink;
     }
@@ -61,7 +67,12 @@ pub fn fit_ridge(cols: &[Vec<f32>], y: &[f32], shrink: f64) -> Ridge {
         let rest = (i + 1..k).fold(b[i], |s, c| s - a[i][c] * weights[c]);
         weights[i] = rest / a[i][i];
     }
-    Ridge { base, weights, means, spreads }
+    Ridge {
+        base,
+        weights,
+        means,
+        spreads,
+    }
 }
 
 impl Ridge {
@@ -88,13 +99,26 @@ pub struct BoostRules {
 
 impl Default for BoostRules {
     fn default() -> Self {
-        Self { trees: 200, rate: 0.05, depth: 3, min_leaf: 1000, rows: 0.5, seed: 11 }
+        Self {
+            trees: 200,
+            rate: 0.05,
+            depth: 3,
+            min_leaf: 1000,
+            rows: 0.5,
+            seed: 11,
+        }
     }
 }
 
 enum Tree {
     Leaf(f64),
-    Split { input: usize, bin: u8, at: f32, left: Box<Tree>, right: Box<Tree> },
+    Split {
+        input: usize,
+        bin: u8,
+        at: f32,
+        left: Box<Tree>,
+        right: Box<Tree>,
+    },
 }
 
 pub struct Boost {
@@ -145,19 +169,35 @@ pub fn fit_boost(cols: &[Vec<f32>], y: &[f32], rules: &BoostRules) -> Boost {
     for _ in 0..rules.trees {
         places.clear();
         places.extend((0..n as u32).filter(|_| rand.draw() < rules.rows));
-        let mut grower = Grower { rules, edges: &edges, bins: &bins, errors: &errors, gain: &mut gain };
+        let mut grower = Grower {
+            rules,
+            edges: &edges,
+            bins: &bins,
+            errors: &errors,
+            gain: &mut gain,
+        };
         let tree = grower.grow(&mut places, 0);
-        errors.par_iter_mut().enumerate().with_min_len(10_000).for_each(|(i, error)| {
-            let mut at = &tree;
-            *error -= loop {
-                match at {
-                    Tree::Leaf(value) => break value,
-                    Tree::Split { input, bin, left, right, .. } => {
-                        at = if bins[*input][i] <= *bin { left } else { right };
+        errors
+            .par_iter_mut()
+            .enumerate()
+            .with_min_len(10_000)
+            .for_each(|(i, error)| {
+                let mut at = &tree;
+                *error -= loop {
+                    match at {
+                        Tree::Leaf(value) => break value,
+                        Tree::Split {
+                            input,
+                            bin,
+                            left,
+                            right,
+                            ..
+                        } => {
+                            at = if bins[*input][i] <= *bin { left } else { right };
+                        }
                     }
-                }
-            };
-        });
+                };
+            });
         trees.push(tree);
     }
     let all = jsnum::or(jsnum::sum(&gain), 1.0);
@@ -176,8 +216,10 @@ impl Grower<'_> {
         let mut best: Option<Cut> = None;
         if level < self.rules.depth && m >= 2 * self.rules.min_leaf {
             let places = &*places;
-            let cuts: Vec<Option<Cut>> =
-                (0..self.bins.len()).into_par_iter().map(|j| self.best_cut(j, places, &errors, total)).collect();
+            let cuts: Vec<Option<Cut>> = (0..self.bins.len())
+                .into_par_iter()
+                .map(|j| self.best_cut(j, places, &errors, total))
+                .collect();
             for cut in cuts.into_iter().flatten() {
                 if best.is_none_or(|b| cut.score > b.score) {
                     best = Some(cut);
@@ -243,7 +285,13 @@ impl Boost {
             s + loop {
                 match at {
                     Tree::Leaf(value) => break value,
-                    Tree::Split { input, at: edge, left, right, .. } => {
+                    Tree::Split {
+                        input,
+                        at: edge,
+                        left,
+                        right,
+                        ..
+                    } => {
                         at = if row(*input) <= *edge { left } else { right };
                     }
                 }

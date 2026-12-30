@@ -19,7 +19,9 @@ pub struct DaySession {
 
 /// Every session with at least one trade. Empty when the ticker was never fetched.
 pub fn sessions(from: &Stocks, ticker: &str) -> Result<Vec<DaySession>, String> {
-    let Some(bars) = from.five_minutes(ticker)? else { return Ok(Vec::new()) };
+    let Some(bars) = from.five_minutes(ticker)? else {
+        return Ok(Vec::new());
+    };
     let slot = |ms: i64| ((ms as f64) / SLOT as f64).round() as usize;
     let mut next = 0;
     let mut found = Vec::new();
@@ -36,7 +38,14 @@ pub fn sessions(from: &Stocks, ticker: &str) -> Result<Vec<DaySession>, String> 
             }
         }
         let (volume, dollars) = today.iter().fold((0.0, 0.0), |(v, d), b| (v + b.v, d + b.v * b.c));
-        found.push(DaySession { open: prices[0], close: last.c, volume, dollars, prices, session });
+        found.push(DaySession {
+            open: prices[0],
+            close: last.c,
+            volume,
+            dollars,
+            prices,
+            session,
+        });
     }
     Ok(found)
 }

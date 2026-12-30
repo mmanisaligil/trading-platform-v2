@@ -1,0 +1,112 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "lab/core/account.js": "82adc88215bb7d65",
+  "lab/core/gbt.js": "c029cac6fbcd0049",
+  "lab/core/judge.js": "4754ec19ed2e02ed",
+  "lab/core/run.js": "a50db97958c1a7c1",
+  "tools/lib/significance.js": "955fc8391074a0b6"
+ },
+ "judged": {
+  "60 bets, blocks of 1": {
+   "dates": "74f93212be996c3d",
+   "looks": [
+    "60 34 34 bf613bdbbb30e93a 3f6b24a4a6122ce6 bfe4514b89a32d3e 3fe90072a8ca3080 34 bf64822d94a90f75 3f6b2d0084a46a0a bfe8262ecf180112 3fea586d075bb067 - 3fa999999999999a false",
+    "30 12 12 3f73edf46ae36288 7ff8000000000000 0000000000000000 3ff0000000000000 12 3f724b40cd1b72ea 7ff8000000000000 0000000000000000 3ff0000000000000 - 3fa999999999999a false",
+    "90 46 46 bf32b8650407f460 3f6555a6d4394225 bfbc142c4270be8c 3fe281e3350af0f7 46 bf4674851699279a 3f65591c952478d4 bfd0d468c27f9f0b 3fe48bff3b70ee88 - 3fa999999999999a false"
+   ],
+   "pass": false,
+   "brief": "{\"bets\":90,\"dates\":46,\"grossBp\":-2.86,\"netBp\":-6.85,\"errorBp\":26.06,\"pGross\":0.578,\"p\":0.642,\"mark\":0.05,\"pass\":false}",
+   "years": "{\"1970\":{\"dates\":20,\"netBp\":-42},\"1971\":{\"dates\":14,\"netBp\":-0.8}}"
+  },
+  "15 bets, blocks of 1": {
+   "dates": "8dc5b63efbbf5dc1",
+   "looks": [
+    "15 7 7 3f52f047f26ab0e8 7ff8000000000000 0000000000000000 3ff0000000000000 7 3f49b0a671889782 7ff8000000000000 0000000000000000 3ff0000000000000 7 3f6968f60d916872 7ff8000000000000 0000000000000000 3ff0000000000000 3fa999999999999a false",
+    "7 4 4 3f6b0c10c8f3b648 7ff8000000000000 0000000000000000 3ff0000000000000 4 3f65c1eb75570a40 7ff8000000000000 0000000000000000 3ff0000000000000 4 3f7d3abd2b581063 7ff8000000000000 0000000000000000 3ff0000000000000 3fa999999999999a false",
+    "22 10 10 3f64a4d909f59f9d 7ff8000000000000 0000000000000000 3ff0000000000000 10 3f60f729bd94935a 7ff8000000000000 0000000000000000 3ff0000000000000 10 3f73aa073bced916 7ff8000000000000 0000000000000000 3ff0000000000000 3f91111111111111 false"
+   ],
+   "pass": false,
+   "brief": "{\"bets\":22,\"dates\":10,\"grossBp\":25.2,\"netBp\":20.71,\"errorBp\":null,\"pGross\":1,\"p\":1,\"skillBp\":48.01,\"pSkill\":1,\"mark\":0.0167,\"pass\":false}",
+   "years": "{\"1970\":{\"dates\":7,\"netBp\":7.8}}"
+  },
+  "400 bets, blocks of 5": {
+   "dates": "dfa06cd376406ee7",
+   "looks": [
+    "400 166 166 bf4becd6c555b122 3f5358058558ce79 bfe719119e6567ff 3fe793feb866e2e3 166 bf554681b66d3bb6 3f534cbe214477ee bff1a34a83fa468e 3fea9bfe355cd73e - 3f9999999999999a false",
+    "200 93 93 bf5703a2f6779766 3f659d3069ad92dc bfe109582b3d72d1 3fe710f4acc1be5a 93 bf5de31d08a1e50f 3f65a66c94bb98d7 bfe61660bd66099a 3fe8c305f354c760 - 3f9999999999999a false",
+    "600 258 258 bf51b8a51a868c3b 3f5488164e2c2e18 bfeb9eb23a5e6408 3fea339234153e21 258 bf58e0d03300f486 3f54907019731df0 bff35b42980a1127 3fecf188b9e90a8c - 3f61111111111111 false"
+   ],
+   "pass": false,
+   "brief": "{\"bets\":600,\"dates\":258,\"grossBp\":-10.82,\"netBp\":-15.18,\"errorBp\":12.55,\"pGross\":0.819,\"p\":0.904,\"mark\":0.00208,\"pass\":false}",
+   "years": "{\"1970\":{\"dates\":15,\"netBp\":-11.3},\"1971\":{\"dates\":20,\"netBp\":53.3},\"1972\":{\"dates\":22,\"netBp\":-42.5},\"1973\":{\"dates\":19,\"netBp\":48.6},\"1974\":{\"dates\":19,\"netBp\":-54.9},\"1975\":{\"dates\":20,\"netBp\":1.7},\"1976\":{\"dates\":16,\"netBp\":-41},\"1977\":{\"dates\":19,\"netBp\":-41.7},\"1978\":{\"dates\":16,\"netBp\":-36.3}}"
+  },
+  "900 bets, blocks of 13": {
+   "dates": "f1289bff808f4253",
+   "looks": [
+    "900 393 393 bf1846dfb065183b 3f51562ff299c5b0 bfb667b3e6aa545f 3fe183ffbe7afa2d 393 bf4035c7397e157a 3f51506b0c4671f7 bfddf59fe3b4f084 3fe5c74f67764e72 393 3f5b589be6332608 3f39c705d0016014 4010f9438784449e 3f40614174a4911e 3fa999999999999a false",
+    "450 197 197 3f5cf52b4c14e9a5 3f580d2aac903489 3ff3438b5bdb28cc 3fb654963c0459d5 197 3f55d14fba28622c 3f580fda10331baa 3fed03eae391a3c2 3fc26b68cddc4200 197 3f625e637e0fc11b 3f3ca5887c340ebb 401484da3c077be4 3f3766cb06cf6a15 3f7d41d41d41d41e false",
+    "1350 579 579 3f42819cef409381 3f4eccccc209db19 3fe33a3209440c07 3fd08203f78dda40 579 3f240aad7672c614 3f4ec5b736fafb6c 3fc4d75e29ee212b 3fdb71ad9133aede 579 3f5e17af33405f4c 3f3451c735fb6603 4017b20f009a1492 3f0523c9752ab933 3f5a6d01a6d01a6d false"
+   ],
+   "pass": false,
+   "brief": "{\"bets\":1350,\"dates\":579,\"grossBp\":5.65,\"netBp\":1.53,\"errorBp\":9.39,\"pGross\":0.258,\"p\":0.429,\"skillBp\":18.37,\"pSkill\":0.0000403,\"mark\":0.00161,\"pass\":false}",
+   "years": "{\"1970\":{\"dates\":16,\"netBp\":18.8},\"1971\":{\"dates\":16,\"netBp\":65.3},\"1972\":{\"dates\":18,\"netBp\":25.5},\"1973\":{\"dates\":22,\"netBp\":-119.4},\"1974\":{\"dates\":14,\"netBp\":53},\"1975\":{\"dates\":26,\"netBp\":-38.1},\"1976\":{\"dates\":16,\"netBp\":4.7},\"1977\":{\"dates\":19,\"netBp\":38.5},\"1978\":{\"dates\":21,\"netBp\":6.4},\"1979\":{\"dates\":24,\"netBp\":-45.9},\"1980\":{\"dates\":23,\"netBp\":-10.4},\"1981\":{\"dates\":21,\"netBp\":-44.9},\"1982\":{\"dates\":24,\"netBp\":63.1},\"1983\":{\"dates\":19,\"netBp\":16.7},\"1984\":{\"dates\":22,\"netBp\":-26.9},\"1985\":{\"dates\":18,\"netBp\":-71.4},\"1986\":{\"dates\":19,\"netBp\":-18.2},\"1987\":{\"dates\":19,\"netBp\":-32.9},\"1988\":{\"dates\":18,\"netBp\":76.3},\"1989\":{\"dates\":18,\"netBp\":6.4}}"
+  },
+  "900 bets, blocks of 40": {
+   "dates": "d39c7b0672870faf",
+   "looks": [
+    "900 387 387 bf2df1c2ca58c469 3f48d62d1fb6d6d5 bfd34a5be3f5e508 3fe3c14bb16d7a04 387 bf44e1c610446c61 3f48ce372a07992a bfeaf03c265b3907 3fe9cf3e832ace28 - 3fa999999999999a false",
+    "450 199 199 3f4deb464adacd27 3f5a94f278344df7 3fe2023b86df8c42 3fd45ce79f419567 199 3f4041de76742341 3f5a8a87492919fe 3fd399dd99af288b 3fd9a026e6fb7507 - 3f847ae147ae147b false",
+    "1350 572 572 3f068b24736232ca 3f4917172ba72aa6 3facc0819f870798 3fde128e2c26226c 572 bf382caeb8f9fbb5 3f490a33e9944851 bfdee4e7c567b914 3fe6109c7c43b99b - 3f61cf06ada2811d false"
+   ],
+   "pass": false,
+   "brief": "{\"bets\":1350,\"dates\":572,\"grossBp\":0.43,\"netBp\":-3.69,\"errorBp\":7.64,\"pGross\":0.47,\"p\":0.69,\"mark\":0.00217,\"pass\":false}",
+   "years": "{\"1970\":{\"dates\":22,\"netBp\":14.9},\"1971\":{\"dates\":19,\"netBp\":-84.1},\"1972\":{\"dates\":25,\"netBp\":-14.1},\"1973\":{\"dates\":19,\"netBp\":-21.8},\"1974\":{\"dates\":19,\"netBp\":-13.4},\"1975\":{\"dates\":20,\"netBp\":0.7},\"1976\":{\"dates\":12,\"netBp\":85.3},\"1977\":{\"dates\":16,\"netBp\":-30.6},\"1978\":{\"dates\":19,\"netBp\":-44.4},\"1979\":{\"dates\":22,\"netBp\":-8.9},\"1980\":{\"dates\":14,\"netBp\":-14.3},\"1981\":{\"dates\":19,\"netBp\":3.7},\"1982\":{\"dates\":21,\"netBp\":-13},\"1983\":{\"dates\":24,\"netBp\":19.5},\"1984\":{\"dates\":17,\"netBp\":-84.7},\"1985\":{\"dates\":23,\"netBp\":24.5},\"1986\":{\"dates\":16,\"netBp\":34.6},\"1987\":{\"dates\":25,\"netBp\":-2.4},\"1988\":{\"dates\":20,\"netBp\":-24.5},\"1989\":{\"dates\":15,\"netBp\":75.2}}"
+  }
+ },
+ "tests": [
+  "20 3f40624dd2f1aa0d 3f82f69ef66f01ca 3faba5bd18e8026e 3fd77b6cd637ec09",
+  "20 3f40624dd2f1aa0d 3f82f69ef66f01ca 3faba5bd18e8026e 3fe400c48f1177b7",
+  "30 3fd0000000000000 0000000000000000 0000000000000000 3ff0000000000000",
+  "0 0000000000000000 7ff8000000000000 0000000000000000 3ff0000000000000",
+  "3 4000000000000000 7ff8000000000000 0000000000000000 3ff0000000000000"
+ ],
+ "accounts": "1cdbe1478a70b16d",
+ "firstAccount": "403e9bff028c8cbc 404578df8d6408aa 61 13 226 0 0 9,227,71,104",
+ "funding": "f0c74386e4596810",
+ "learners": {
+  "ridge": {
+   "weights": [
+    "3f7893910199108c",
+    "bf32f3fdafc87929",
+    "3f77a378ce19e5ad",
+    "3f0e15189b104393",
+    "bed60adb4b86ce57",
+    "3f1eb244e1f48c3c"
+   ],
+   "predictions": "cfd916b89d933697"
+  },
+  "all rows": {
+   "gain": [
+    "3fd30bb1e254b817",
+    "3fdab13014a439fd",
+    "3fd22cbac3bf5f13",
+    "3f4d1b273d3482cf",
+    "3f33a8a4743510cb",
+    "3f275c44603aaad7"
+   ],
+   "predictions": "aec1f780d87c31d5"
+  },
+  "half the rows": {
+   "gain": [
+    "3fd14d37bd7ddbad",
+    "3fd3e9ef716bb521",
+    "3fd55f924534b03d",
+    "3fa30aacdb49d883",
+    "3fa010943f27244c",
+    "3f905de68939f5bf"
+   ],
+   "predictions": "bf2b167caa3ec192"
+  }
+ }
+}

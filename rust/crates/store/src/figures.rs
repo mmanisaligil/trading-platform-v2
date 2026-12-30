@@ -59,7 +59,11 @@ impl Figures {
 
     /// A daily series by its FRED name, or `first-` and the name for the figures as first published.
     pub fn series(&self, id: &str) -> Result<Vec<Figure>, String> {
-        let market = if STOCK_PRICES.contains(&id) { Market::Stocks } else { self.market };
+        let market = if STOCK_PRICES.contains(&id) {
+            Market::Stocks
+        } else {
+            self.market
+        };
         self.read(&format!("macro/{id}"), market.sealed_day())
     }
 

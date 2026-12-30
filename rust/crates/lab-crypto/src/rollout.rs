@@ -26,7 +26,10 @@ pub struct Rule {
     pub volume: f64,
 }
 
-const PUBLISHED: Rule = Rule { size: 0.10, volume: 2.4e8 };
+const PUBLISHED: Rule = Rule {
+    size: 0.10,
+    volume: 2.4e8,
+};
 
 /// A coin whose large hour is leaving the window now.
 pub struct Leaving<'a> {
@@ -52,7 +55,11 @@ pub fn leaving<'a>(view: &PanelView<'a>, rule: &Rule) -> Vec<Leaving<'a>> {
         let same_direction = (0..DAY - 1).map(|ago| -side * view.change(coin, 1, ago));
         let next = same_direction.fold(f64::NEG_INFINITY, |next, x| if x > next { x } else { next });
         if r.abs() > next {
-            found.push(Leaving { coin, side, fee: if day >= 1e8 { 0.0008 } else { 0.0012 } });
+            found.push(Leaving {
+                coin,
+                side,
+                fee: if day >= 1e8 { 0.0008 } else { 0.0012 },
+            });
         }
     }
     found
@@ -102,12 +109,25 @@ impl Theory for Rollout {
     }
 
     fn decide(&self, panel: &Panel, moments: &[i64]) -> Vec<Vec<Pick<Fee>>> {
-        let pick = |x: Leaving| Pick { key: x.coin.sym.clone(), side: x.side, more: Fee(x.fee) };
-        moments.par_iter().map(|&t| leaving(&panel.at(t), &PUBLISHED).into_iter().map(pick).collect()).collect()
+        let pick = |x: Leaving| Pick {
+            key: x.coin.sym.clone(),
+            side: x.side,
+            more: Fee(x.fee),
+        };
+        moments
+            .par_iter()
+            .map(|&t| leaving(&panel.at(t), &PUBLISHED).into_iter().map(pick).collect())
+            .collect()
     }
 
     fn outcome(&self, panel: &Panel, t: i64, pick: &Pick<Fee>) -> Option<Outcome> {
         let ret = panel.held(&pick.key, t, t + HOUR)?;
-        Some(Outcome { ret, cost: 2.0 * pick.more.0, start: None, end: t + HOUR, base: None })
+        Some(Outcome {
+            ret,
+            cost: 2.0 * pick.more.0,
+            start: None,
+            end: t + HOUR,
+            base: None,
+        })
     }
 }

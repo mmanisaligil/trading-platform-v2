@@ -34,7 +34,10 @@ impl<R: Row> Series<R> {
     /// reader and stops the program. One that only becomes known then stays, but no view can show it.
     pub fn new(market: Market, mut rows: Vec<R>) -> Self {
         let sealed_from = market.sealed_from();
-        assert!(rows.iter().all(|r| r.about() < sealed_from), "a row from the sealed period");
+        assert!(
+            rows.iter().all(|r| r.about() < sealed_from),
+            "a row from the sealed period"
+        );
         rows.sort_by_key(Row::known);
         Self { rows, sealed_from }
     }
@@ -68,7 +71,10 @@ impl<R: Row> Series<R> {
             }
         }
         rows.retain(|r| r.about() < self.sealed_from);
-        Self { rows, sealed_from: self.sealed_from }
+        Self {
+            rows,
+            sealed_from: self.sealed_from,
+        }
     }
 }
 

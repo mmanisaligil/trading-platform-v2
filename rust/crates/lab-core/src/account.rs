@@ -45,7 +45,10 @@ pub struct Account {
 }
 
 pub fn run_account(orders: &[Order], rules: &Rules) -> Result<Account, String> {
-    if let Some(o) = orders.iter().find(|o| o.placed.is_nan() || o.released.is_nan() || o.released < o.placed) {
+    if let Some(o) = orders
+        .iter()
+        .find(|o| o.placed.is_nan() || o.released.is_nan() || o.released < o.placed)
+    {
         return Err(format!("order {} is released before it is placed", o.key));
     }
     let mut queue: Vec<usize> = (0..orders.len()).collect();
@@ -53,7 +56,10 @@ pub fn run_account(orders: &[Order], rules: &Rules) -> Result<Account, String> {
         let (a, b) = (&orders[a], &orders[b]);
         a.placed.total_cmp(&b.placed).then(jsnum::ascending(&b.rank, &a.rank))
     });
-    let mut account = Account { end: rules.start, ..Account::default() };
+    let mut account = Account {
+        end: rules.start,
+        ..Account::default()
+    };
     let mut open: Vec<usize> = Vec::new();
     let mut peak = rules.start;
     let mut settle = |open: &mut Vec<usize>, account: &mut Account, until: f64| {

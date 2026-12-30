@@ -19,7 +19,10 @@ static NEW_YORK: LazyLock<TimeZone> =
 /// Milliseconds since 1970 of a wall-clock time read as UTC. Panics on a date or time that doesn't exist.
 fn utc(date: &str, hour: i8, minute: i8) -> i64 {
     let date: civil::Date = date.parse().unwrap_or_else(|_| panic!("not a date: {date}"));
-    Offset::UTC.to_timestamp(date.at(hour, minute, 0, 0)).expect("a time in range").as_millisecond()
+    Offset::UTC
+        .to_timestamp(date.at(hour, minute, 0, 0))
+        .expect("a time in range")
+        .as_millisecond()
 }
 
 /// Minutes east of UTC for New York on a date (`YYYY-MM-DD`): -240 in summer, -300 in winter.
@@ -32,7 +35,9 @@ pub fn ny_offset_minutes(date: &str) -> i64 {
 pub fn ny_to_utc_ms(date: &str, time: &str) -> i64 {
     let digits = time.replace(':', "");
     let part = |range| digits.get(range).and_then(|p: &str| p.parse().ok());
-    let (Some(hour), Some(minute)) = (part(0..2), part(2..4)) else { panic!("not a time: {time}") };
+    let (Some(hour), Some(minute)) = (part(0..2), part(2..4)) else {
+        panic!("not a time: {time}")
+    };
     utc(date, hour, minute) - ny_offset_minutes(date) * MINUTE
 }
 
@@ -110,7 +115,12 @@ pub fn session_at(ms: i64, days: &[Session]) -> Now<'_> {
     };
     let next = days.iter().find(|d| d.open > ms);
     let next_close = if state == State::Regular { day } else { next }.map(|d| d.close);
-    Now { state, day, next_open: next.map(|d| d.open), next_close }
+    Now {
+        state,
+        day,
+        next_open: next.map(|d| d.open),
+        next_close,
+    }
 }
 
 /// The trading day whose regular session contains this moment.

@@ -66,7 +66,8 @@ for (const id of process.argv.slice(2).filter(a => !a.startsWith('--'))) {
     const result = stage === 'find' ? { flip: 1, ...brief(v.find), years: years(bets.find) } : { confirm: brief(v.confirm), pooled: brief(v.pooled), years: years(bets.confirm) };
     const same = JSON.stringify(result) === JSON.stringify(recorded);
     say(`${id} ${stage}: ${JSON.stringify({ ...result, years: undefined })} ${same ? 'as recorded' : `RECORDED ${JSON.stringify({ ...recorded, years: undefined })}`}`);
-    stages[stage] = { line, tests, confirms, asRecorded: same, pass: stage === 'find' ? v.find.pass : v.pass, result: JSON.stringify(result), bets: byYear(bets[stage], betLine), days: byYear(days, dayLine), ...(test.full ? { full: days.map(d => [d.t, d.n, d.gross, d.net, d.skill]) } : {}) };
+    const last = bets[stage].reduce((m, b) => Math.max(m, b.end), -Infinity);
+    stages[stage] = { line, tests, confirms, asRecorded: same, last, pass: stage === 'find' ? v.find.pass : v.pass, result: JSON.stringify(result), bets: byYear(bets[stage], betLine), days: byYear(days, dayLine), ...(test.full ? { full: JSON.stringify(days.map(d => [d.t, d.n, d.gross, d.net, d.skill])) } : {}) };
     if (process.argv.includes('--dump')) fs.writeFileSync(new URL(`out/${id}-${stage}.txt`, import.meta.url), `${bets[stage].map(betLine).join('\n')}\n\n${days.map(dayLine).join('\n')}\n`);
   }
   say(`${id}: ${leaks.length} leaks · load ${((t1 - start) / 1000).toFixed(1)} s, leak check ${((t2 - t1) / 1000).toFixed(1)} s, all ${took(start)}`);

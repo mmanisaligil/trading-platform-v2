@@ -35,7 +35,11 @@ pub struct Closes {
 impl Closes {
     pub fn load(from: &Stocks) -> Result<Self, String> {
         let closes = from.figures().sp500()?;
-        let row = |f: &store::Figure| Known { known: new_york(f.day, "16:20"), day: f.day, value: f.value };
+        let row = |f: &store::Figure| Known {
+            known: new_york(f.day, "16:20"),
+            day: f.day,
+            value: f.value,
+        };
         Ok(Self::new(Series::new(Market::Stocks, closes.iter().map(row).collect())))
     }
 
@@ -84,9 +88,15 @@ impl Theory for TurnOfTheMonth {
 
     fn decide(&self, closes: &Closes, moments: &[i64]) -> Vec<Vec<Pick<Usual>>> {
         let decide = |&now: &i64| {
-            let Some(known) = closes.days.tail(now, YEARS + 1) else { return Vec::new() };
+            let Some(known) = closes.days.tail(now, YEARS + 1) else {
+                return Vec::new();
+            };
             let total = known.windows(2).fold(0.0, |s, d| s + d[1].value / d[0].value - 1.0);
-            vec![Pick { key: "SPX".into(), side: 1.0, more: Usual(total / YEARS as f64) }]
+            vec![Pick {
+                key: "SPX".into(),
+                side: 1.0,
+                more: Usual(total / YEARS as f64),
+            }]
         };
         moments.par_iter().map(decide).collect()
     }

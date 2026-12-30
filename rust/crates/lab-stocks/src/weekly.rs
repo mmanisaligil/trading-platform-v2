@@ -14,7 +14,9 @@ use lab_core::{
 use rayon::prelude::*;
 
 use crate::{
-    model::{Both, Candidate, Example, Moves, Peers, balanced, describe, example, fit_both, peers_of, quarter_of, spread},
+    model::{
+        Both, Candidate, Example, Moves, Peers, balanced, describe, example, fit_both, peers_of, quarter_of, spread,
+    },
     panel::{Stock, StockPanel},
 };
 
@@ -91,34 +93,36 @@ fn facts(panel: &StockPanel, i: usize, peers: &Peers) -> Option<Facts> {
             let dollars = stock.dv[view.known - 1];
             let push = last(r, 21).iter().fold(0.0, |s, x| s + x.abs());
             [
-                r[r.len() - 1] / spread(slice(r, -21, -1)),       // yesterday's return / its 20-day spread
-                sum(last(own, 5)),                                // own movement, 5 days
-                sum(last(own, 21)),                               // own movement, 21 days
-                r5[s] - peers.mean(s, &r5),                       // 5 days beyond peers
-                sum(slice(r, -252, -21)),                         // months 2 to 12
-                sum(slice(r, -126, -21)),                         // months 2 to 6
-                closes[NEED - 1] / largest(closes),               // price / highest close of a year
-                spread(last(r, 21)),                              // spread of 21 daily returns
-                spread(r),                                        // spread of 252 daily returns
-                spread(last(own, 60)),                            // spread of own movement, 60 days
-                x.beta,                                           // market sensitivity
-                largest(last(r, 21)),                             // best day of 21
-                sum(last(&x.day, 21)),                            // day part, 21 days
-                night21[s],                                       // night part, 21 days
-                peers.mean(s, &r21),                              // peers, 21 days
-                peers.mean(s, &r5),                               // peers, 5 days
-                peers.mean(s, &night21),                          // peers' night part, 21 days
+                r[r.len() - 1] / spread(slice(r, -21, -1)), // yesterday's return / its 20-day spread
+                sum(last(own, 5)),                          // own movement, 5 days
+                sum(last(own, 21)),                         // own movement, 21 days
+                r5[s] - peers.mean(s, &r5),                 // 5 days beyond peers
+                sum(slice(r, -252, -21)),                   // months 2 to 12
+                sum(slice(r, -126, -21)),                   // months 2 to 6
+                closes[NEED - 1] / largest(closes),         // price / highest close of a year
+                spread(last(r, 21)),                        // spread of 21 daily returns
+                spread(r),                                  // spread of 252 daily returns
+                spread(last(own, 60)),                      // spread of own movement, 60 days
+                x.beta,                                     // market sensitivity
+                largest(last(r, 21)),                       // best day of 21
+                sum(last(&x.day, 21)),                      // day part, 21 days
+                night21[s],                                 // night part, 21 days
+                peers.mean(s, &r21),                        // peers, 21 days
+                peers.mean(s, &r5),                         // peers, 5 days
+                peers.mean(s, &night21),                    // peers' night part, 21 days
                 volume.map_or(f64::NAN, |v| log(sum(&v[55..]) / 5.0 / (sum(v) / 60.0))), // volume of 5 days / 60 days
-                dollars,                                          // dollar volume
-                push / dollars,                                   // movement of 21 days per dollar traded in 60
-                sum(&r[..21]),                                    // the same month a year ago
+                dollars,                                    // dollar volume
+                push / dollars,                             // movement of 21 days per dollar traded in 60
+                sum(&r[..21]),                              // the same month a year ago
             ]
         })
         .collect();
     Some(Facts {
         stocks: rows.iter().map(|x| x.stock).collect(),
         beta: rows.iter().map(|x| x.beta).collect(),
-        x: (0..INPUTS).map(|j| ranks(&raw.iter().map(|q| q[j]).collect::<Vec<_>>())).collect(),
+        x: (0..INPUTS)
+            .map(|j| ranks(&raw.iter().map(|q| q[j]).collect::<Vec<_>>()))
+            .collect(),
     })
 }
 
@@ -153,8 +157,11 @@ fn model(panel: &StockPanel, facts: &[Option<Facts>], start: i64) -> Option<Both
         .take_while(|(i, _)| i + STEP < days.len() && days[i + STEP].open < start)
         .filter_map(|(i, f)| f.as_ref().map(|f| (i, f)))
         .map(|(i, f)| {
-            let returns: Vec<Option<f64>> =
-                f.stocks.iter().map(|&s| held(&panel.stocks[s], i, false, until)).collect();
+            let returns: Vec<Option<f64>> = f
+                .stocks
+                .iter()
+                .map(|&s| held(&panel.stocks[s], i, false, until))
+                .collect();
             example(&f.x, &returns, 0.2)
         })
         .collect();
@@ -173,37 +180,65 @@ impl Theory for Weekly {
             market: Market::Stocks,
             // It failed the first period, so nobody has seen its second one, and that look can be spent only once.
             // Nothing here can open it, not even to compare the two languages. The gate leaves it out for that reason.
-            periods: Periods { confirm: None, ..sealed::STOCKS },
+            periods: Periods {
+                confirm: None,
+                ..sealed::STOCKS
+            },
             block: 13,
             two_sided: false,
         }
     }
 
     fn moments(&self, panel: &StockPanel) -> Vec<i64> {
-        (0..panel.days.len().saturating_sub(STEP)).step_by(STEP).map(|i| decision(panel, i)).collect()
+        (0..panel.days.len().saturating_sub(STEP))
+            .step_by(STEP)
+            .map(|i| decision(panel, i))
+            .collect()
     }
 
     fn decide(&self, panel: &StockPanel, moments: &[i64]) -> Vec<Vec<Pick<Books>>> {
         let session = |t: &i64| {
             let i = panel.days.partition_point(|d| d.open - BEFORE < *t);
-            assert!(i < panel.days.len() && decision(panel, i) == *t && i % STEP == 0, "not a decision moment");
+            assert!(
+                i < panel.days.len() && decision(panel, i) == *t && i % STEP == 0,
+                "not a decision moment"
+            );
             i
         };
         let sessions: Vec<usize> = moments.iter().map(session).collect();
-        let Some(&end) = sessions.iter().max() else { return Vec::new() };
+        let Some(&end) = sessions.iter().max() else {
+            return Vec::new();
+        };
 
-        let blocks: Vec<Option<Peers>> =
-            (0..=end / PEER_SESSIONS).into_par_iter().map(|b| peers(panel, b)).collect();
+        let blocks: Vec<Option<Peers>> = (0..=end / PEER_SESSIONS)
+            .into_par_iter()
+            .map(|b| peers(panel, b))
+            .collect();
         let facts: Vec<Option<Facts>> = (0..=end / STEP)
             .into_par_iter()
             .map(|step| step * STEP)
-            .map(|i| if i >= NEED { facts(panel, i, blocks[i / PEER_SESSIONS].as_ref()?) } else { None })
+            .map(|i| {
+                if i >= NEED {
+                    facts(panel, i, blocks[i / PEER_SESSIONS].as_ref()?)
+                } else {
+                    None
+                }
+            })
             .collect();
 
-        let wanted: BTreeSet<usize> = sessions.iter().flat_map(|&i| [Some(i), i.checked_sub(STEP)]).flatten().collect();
+        let wanted: BTreeSet<usize> = sessions
+            .iter()
+            .flat_map(|&i| [Some(i), i.checked_sub(STEP)])
+            .flatten()
+            .collect();
         let books: Vec<usize> = wanted.into_iter().filter(|i| facts[i / STEP].is_some()).collect();
         let quarter = |i: usize| quarter_of(panel.days[i].open);
-        let quarters: Vec<i64> = books.iter().map(|&i| quarter(i)).collect::<BTreeSet<_>>().into_iter().collect();
+        let quarters: Vec<i64> = books
+            .iter()
+            .map(|&i| quarter(i))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
         let models: Vec<Option<Both>> = quarters.par_iter().map(|&start| model(panel, &facts, start)).collect();
         let book = |&i: &usize| {
             let f = facts[i / STEP].as_ref()?;
@@ -226,8 +261,15 @@ impl Theory for Weekly {
                 if now.is_none() && before.is_none() {
                     return Vec::new();
                 }
-                let more = Books { now: now.unwrap_or_default(), before: before.unwrap_or_default() };
-                vec![Pick { key: "BOOK".into(), side: 1.0, more }]
+                let more = Books {
+                    now: now.unwrap_or_default(),
+                    before: before.unwrap_or_default(),
+                };
+                vec![Pick {
+                    key: "BOOK".into(),
+                    side: 1.0,
+                    more,
+                }]
             })
             .collect()
     }
@@ -245,11 +287,18 @@ impl Theory for Weekly {
         }
         let weight = |rows: &[(usize, f64)], s: usize| rows.iter().find(|x| x.0 == s).map(|x| x.1);
         let (next, ret) = run(panel, &pick.more.now, i);
-        let (last, last_ret) = i.checked_sub(STEP).map_or_else(Default::default, |k| run(panel, &pick.more.before, k));
-        let old: Vec<(usize, f64)> = last.iter().map(|x| (x.0, x.1 * (1.0 + x.2) / (1.0 + last_ret))).collect();
+        let (last, last_ret) = i
+            .checked_sub(STEP)
+            .map_or_else(Default::default, |k| run(panel, &pick.more.before, k));
+        let old: Vec<(usize, f64)> = last
+            .iter()
+            .map(|x| (x.0, x.1 * (1.0 + x.2) / (1.0 + last_ret)))
+            .collect();
         let target: Vec<(usize, f64)> = next.iter().map(|x| (x.0, x.1)).collect();
         let fresh = target.iter().filter(|x| weight(&old, x.0).is_none());
-        let traded = old.iter().fold(0.0, |s, x| s + (weight(&target, x.0).unwrap_or(0.0) - x.1).abs());
+        let traded = old
+            .iter()
+            .fold(0.0, |s, x| s + (weight(&target, x.0).unwrap_or(0.0) - x.1).abs());
         let traded = fresh.fold(traded, |s, x| s + x.1.abs());
         let short = target.iter().filter(|x| x.1 < 0.0).fold(0.0, |s, x| s - x.1);
         Some(Outcome {

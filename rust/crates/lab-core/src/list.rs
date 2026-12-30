@@ -77,13 +77,23 @@ impl Rows {
 
     /// Locked tests that still owe their first period.
     pub fn waiting(&self) -> Vec<String> {
-        let done = |id: &Value| self.0.iter().any(|r| (r["event"] == "find" || r["event"] == "void") && r["id"] == *id);
-        self.of("lock").filter(|r| !done(&r["id"])).filter_map(|r| r["id"].as_str().map(str::to_owned)).collect()
+        let done = |id: &Value| {
+            self.0
+                .iter()
+                .any(|r| (r["event"] == "find" || r["event"] == "void") && r["id"] == *id)
+        };
+        self.of("lock")
+            .filter(|r| !done(&r["id"]))
+            .filter_map(|r| r["id"].as_str().map(str::to_owned))
+            .collect()
     }
 
     /// The list as it was just before this stage of a test was recorded. For replays: the marks depend on it.
     pub fn before(&self, id: &str, stage: Stage) -> Option<Self> {
-        let end = self.0.iter().position(|r| r["event"] == stage.name() && r["id"] == id)?;
+        let end = self
+            .0
+            .iter()
+            .position(|r| r["event"] == stage.name() && r["id"] == id)?;
         Some(Self(self.0[..end].to_vec()))
     }
 
@@ -109,8 +119,15 @@ struct Held {
 impl Held {
     fn add(mut self, mut row: Map<String, Value>) -> Result<Map<String, Value>, String> {
         row.insert("at".into(), now().into());
-        let line = format!("{}{}\n", if self.needs_newline { "\n" } else { "" }, line(&Value::Object(row.clone())));
-        self.file.write_all(line.as_bytes()).and_then(|()| self.file.sync_all()).map_err(|e| e.to_string())?;
+        let line = format!(
+            "{}{}\n",
+            if self.needs_newline { "\n" } else { "" },
+            line(&Value::Object(row.clone()))
+        );
+        self.file
+            .write_all(line.as_bytes())
+            .and_then(|()| self.file.sync_all())
+            .map_err(|e| e.to_string())?;
         Ok(row)
     }
 }
@@ -118,7 +135,11 @@ impl Held {
 impl TestList {
     /// A list whose rule files lie below `root`.
     pub fn new(file: &Path, root: &Path, built: Option<Built>) -> Self {
-        Self { file: file.to_owned(), root: root.to_owned(), built }
+        Self {
+            file: file.to_owned(),
+            root: root.to_owned(),
+            built,
+        }
     }
 
     pub fn read(&self) -> Result<Rows, String> {
@@ -130,12 +151,21 @@ impl TestList {
 
     fn hold(&self) -> Result<Held, String> {
         let text = |e: std::io::Error| format!("{}: {e}", self.file.display());
-        let mut file = OpenOptions::new().read(true).append(true).create(true).open(&self.file).map_err(text)?;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .append(true)
+            .create(true)
+            .open(&self.file)
+            .map_err(text)?;
         file.lock().map_err(text)?;
         let mut content = String::new();
         file.read_to_string(&mut content).map_err(text)?;
         let needs_newline = !content.is_empty() && !content.ends_with('\n');
-        Ok(Held { file, rows: Rows::parse(&content)?, needs_newline })
+        Ok(Held {
+            file,
+            rows: Rows::parse(&content)?,
+            needs_newline,
+        })
     }
 
     /// Hashes the rules and counts the test, for good.
@@ -163,8 +193,12 @@ impl TestList {
         if lock.get("lang").is_none_or(|l| l != "rust") {
             return Err(format!("{id} was locked in JavaScript and can't be run from Rust"));
         }
-        let files: Vec<String> =
-            lock["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(str::to_owned)).collect();
+        let files: Vec<String> = lock["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| f.as_str().map(str::to_owned))
+            .collect();
         let hash = rules::hash(&self.root, &files)?;
         if lock["hash"] != hash {
             return Err(format!("{id}: a rule file changed after the lock"));
@@ -172,7 +206,9 @@ impl TestList {
         if let Some(built) = self.built
             && (built.hash != hash || lock["rustc"] != built.rustc || lock["target"] != built.target)
         {
-            return Err(format!("{id}: this program was built from other rules or by another compiler than the lock"));
+            return Err(format!(
+                "{id}: this program was built from other rules or by another compiler than the lock"
+            ));
         }
         Ok(hash)
     }
@@ -194,12 +230,15 @@ impl TestList {
         let hash = self.check_in(&held.rows, id)?;
         held.rows.open_stage(id, stage)?;
         let (pass, result) = judge(&held.rows)?;
-        held.add(object(json!({ "event": stage.name(), "id": id, "hash": hash, "pass": pass, "result": result })))
+        held.add(object(
+            json!({ "event": stage.name(), "id": id, "hash": hash, "pass": pass, "result": result }),
+        ))
     }
 
     /// A fault found later, or anything else worth keeping.
     pub fn note(&self, id: &str, text: &str) -> Result<Map<String, Value>, String> {
-        self.hold()?.add(object(json!({ "event": "note", "id": id, "text": text })))
+        self.hold()?
+            .add(object(json!({ "event": "note", "id": id, "text": text })))
     }
 
     /// Withdraws a locked test that never gave a result, for example because of a data fault. It keeps counting.
@@ -226,7 +265,14 @@ pub fn line(value: &Value) -> String {
         Value::Number(n) => jsnum::json(n.as_f64().expect("a number")),
         Value::Array(items) => format!("[{}]", list(items.iter().map(line).collect())),
         Value::Object(map) => {
-            format!("{{{}}}", list(map.iter().map(|(k, v)| format!("{}:{}", Value::from(k.as_str()), line(v))).collect()))
+            format!(
+                "{{{}}}",
+                list(
+                    map.iter()
+                        .map(|(k, v)| format!("{}:{}", Value::from(k.as_str()), line(v)))
+                        .collect()
+                )
+            )
         }
         other => other.to_string(),
     }
@@ -234,8 +280,15 @@ pub fn line(value: &Value) -> String {
 
 /// `new Date().toISOString()`.
 fn now() -> String {
-    let ms = SystemTime::now().duration_since(UNIX_EPOCH).expect("a clock after 1970").as_millis() as i64;
+    let ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("a clock after 1970")
+        .as_millis() as i64;
     let (day, rest) = (Day::at(ms), ms.rem_euclid(DAY));
     let (hours, minutes) = (rest / 3_600_000, rest / 60_000 % 60);
-    format!("{day}T{hours:02}:{minutes:02}:{:02}.{:03}Z", rest / 1000 % 60, rest % 1000)
+    format!(
+        "{day}T{hours:02}:{minutes:02}:{:02}.{:03}Z",
+        rest / 1000 % 60,
+        rest % 1000
+    )
 }

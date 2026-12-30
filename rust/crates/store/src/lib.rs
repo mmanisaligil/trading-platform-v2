@@ -32,7 +32,10 @@ impl Data {
         if let Some(dir) = env::var_os("VIVIENNE_DATA_DIR") {
             return Self::at(Path::new(&dir));
         }
-        let near = from.ancestors().map(|dir| dir.join("data")).find(|data| data.join(PROOF).is_file());
+        let near = from
+            .ancestors()
+            .map(|dir| dir.join("data"))
+            .find(|data| data.join(PROOF).is_file());
         let missing = || format!("no market data at or above {}: set VIVIENNE_DATA_DIR", from.display());
         near.map(Self).ok_or_else(missing)
     }
@@ -81,7 +84,9 @@ fn names(dir: &Path) -> Result<Vec<String>, String> {
     let mut names = Vec::new();
     for entry in fs::read_dir(dir).map_err(text)? {
         let name = entry.map_err(text)?.file_name();
-        let name = name.into_string().map_err(|n| format!("a file name that isn't text: {n:?}"))?;
+        let name = name
+            .into_string()
+            .map_err(|n| format!("a file name that isn't text: {n:?}"))?;
         if let Some(name) = name.strip_suffix(".bin") {
             names.push(name.to_owned());
         }

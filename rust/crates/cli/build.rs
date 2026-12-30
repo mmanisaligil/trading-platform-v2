@@ -12,12 +12,24 @@ fn main() {
         for file in &files {
             println!("cargo:rerun-if-changed={}", root.join(file).display());
         }
-        println!("cargo:rustc-env={name}={}", rules::hash(&root, &files).expect("the rule files"));
+        println!(
+            "cargo:rustc-env={name}={}",
+            rules::hash(&root, &files).expect("the rule files")
+        );
     }
     // A new file in one of these folders changes the rules too.
     println!("cargo:rerun-if-changed={}", root.join("rust/crates").display());
     let rustc = env::var("RUSTC").expect("set by cargo");
-    let version = Command::new(rustc).arg("--version").output().expect("the compiler answers");
-    println!("cargo:rustc-env=RUSTC_VERSION={}", String::from_utf8_lossy(&version.stdout).trim());
-    println!("cargo:rustc-env=BUILD_TARGET={}", env::var("TARGET").expect("set by cargo"));
+    let version = Command::new(rustc)
+        .arg("--version")
+        .output()
+        .expect("the compiler answers");
+    println!(
+        "cargo:rustc-env=RUSTC_VERSION={}",
+        String::from_utf8_lossy(&version.stdout).trim()
+    );
+    println!(
+        "cargo:rustc-env=BUILD_TARGET={}",
+        env::var("TARGET").expect("set by cargo")
+    );
 }

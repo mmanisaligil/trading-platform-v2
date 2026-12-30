@@ -37,10 +37,17 @@ impl Row for Known {
         self.day.start()
     }
     fn scaled(&self, factor: &mut dyn FnMut() -> f64) -> Self {
-        Self { value: self.value * factor(), ..*self }
+        Self {
+            value: self.value * factor(),
+            ..*self
+        }
     }
     fn moved(&self, by: i64) -> Self {
-        Self { known: self.known + by, day: Day::at(self.day.start() + by), ..*self }
+        Self {
+            known: self.known + by,
+            day: Day::at(self.day.start() + by),
+            ..*self
+        }
     }
 }
 
@@ -57,13 +64,25 @@ pub fn figures(from: &Figures, id: &str) -> Result<Vec<Known>, String> {
             .iter()
             .map(|f| {
                 let published = f.published.ok_or("the dollar index has no publication date")?;
-                Ok(Known { known: same_evening(published), day: f.day, value: f.value })
+                Ok(Known {
+                    known: same_evening(published),
+                    day: f.day,
+                    value: f.value,
+                })
             })
             .collect();
     }
     let index = matches!(id, "NASDAQCOM" | "VIXCLS");
     let known = |day| if index { same_evening(day) } else { next_morning(day) };
-    Ok(from.series(id)?.iter().map(|f| Known { known: known(f.day), day: f.day, value: f.value }).collect())
+    Ok(from
+        .series(id)?
+        .iter()
+        .map(|f| Known {
+            known: known(f.day),
+            day: f.day,
+            value: f.value,
+        })
+        .collect())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,7 +113,12 @@ pub fn releases(from: &Figures) -> Result<Vec<Release>, String> {
     ] {
         all.extend(days.into_iter().map(|day| {
             let at = new_york(day, time);
-            Release { kind, day, at, known: at - 7 * DAY }
+            Release {
+                kind,
+                day,
+                at,
+                known: at - 7 * DAY,
+            }
         }));
     }
     all.sort_by_key(|r| r.at);

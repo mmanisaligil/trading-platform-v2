@@ -38,7 +38,15 @@ pub struct Stock {
 impl Stock {
     fn each(&self, change: impl Fn(&[f64]) -> Vec<f64>) -> Self {
         let [o, h, l, c, v, dv] = [&self.o, &self.h, &self.l, &self.c, &self.v, &self.dv].map(|x| change(x));
-        Self { sym: self.sym.clone(), o, h, l, c, v, dv }
+        Self {
+            sym: self.sym.clone(),
+            o,
+            h,
+            l,
+            c,
+            v,
+            dv,
+        }
     }
 }
 
@@ -62,11 +70,17 @@ impl StockPanel {
         let titles = from.titles()?;
         let title = |sym: &str| titles.get(sym).map_or("", String::as_str);
         let tickers: Vec<String> = from.tickers()?.into_iter().filter(|t| !is_fund(t, title(t))).collect();
-        let read = tickers.into_par_iter().map(|sym| read(from, sym, &place)).collect::<Result<Vec<_>, _>>()?;
+        let read = tickers
+            .into_par_iter()
+            .map(|sym| read(from, sym, &place))
+            .collect::<Result<Vec<_>, _>>()?;
         let mut all: Vec<Stock> = read.into_iter().flatten().collect();
 
         // Which stocks count on each day. The days don't depend on each other, so they are worked out side by side.
-        let chosen: Vec<Chosen> = (WINDOW..days.len()).into_par_iter().map(|i| choose(&all, i, top)).collect();
+        let chosen: Vec<Chosen> = (WINDOW..days.len())
+            .into_par_iter()
+            .map(|i| choose(&all, i, top))
+            .collect();
         let mut order = Vec::new(); // in the order in which they first counted
         let mut seen = vec![false; all.len()];
         for (i, Chosen { keep, twins }) in (WINDOW..).zip(chosen) {
@@ -90,15 +104,23 @@ impl StockPanel {
 
     /// The panel as it stood at `now`.
     pub fn at(&self, now: i64) -> StockView<'_> {
-        assert!(now < Market::Stocks.sealed_from(), "asked for a moment inside the sealed period");
-        StockView { panel: self, known: self.days.partition_point(|d| d.close <= now) }
+        assert!(
+            now < Market::Stocks.sealed_from(),
+            "asked for a moment inside the sealed period"
+        );
+        StockView {
+            panel: self,
+            known: self.days.partition_point(|d| d.close <= now),
+        }
     }
 }
 
 /// A stock with at least one day of 60 full sessions behind it; none for the others, which can never count.
 fn read(from: &Stocks, sym: String, place: &HashMap<Day, usize>) -> Result<Option<Stock>, String> {
     let session = |t: i64| place.get(&Day::at(t + 12 * HOUR)).copied();
-    let Some(dollars) = from.dollars(&sym)? else { return Ok(None) }; // it never averaged $5 million a day
+    let Some(dollars) = from.dollars(&sym)? else {
+        return Ok(None);
+    }; // it never averaged $5 million a day
     let missing = || vec![f64::NAN; place.len()];
     let mut day = missing();
     for (t, x) in dollars {
@@ -128,7 +150,15 @@ fn read(from: &Stocks, sym: String, place: &HashMap<Day, usize>) -> Result<Optio
     if bars.len() <= WINDOW {
         return Ok(None);
     }
-    let mut stock = Stock { sym, o: missing(), h: missing(), l: missing(), c: missing(), v: missing(), dv };
+    let mut stock = Stock {
+        sym,
+        o: missing(),
+        h: missing(),
+        l: missing(),
+        c: missing(),
+        v: missing(),
+        dv,
+    };
     for b in bars {
         if let Some(i) = session(b.t) {
             (stock.o[i], stock.h[i], stock.l[i], stock.c[i], stock.v[i]) = (b.o, b.h, b.l, b.c, b.v);
@@ -144,10 +174,17 @@ struct Chosen {
 }
 
 fn choose(all: &[Stock], i: usize, top: usize) -> Chosen {
-    let mut busy: Vec<(usize, f64)> =
-        all.iter().enumerate().map(|(s, stock)| (s, stock.dv[i])).filter(|x| x.1 > 0.0).collect();
+    let mut busy: Vec<(usize, f64)> = all
+        .iter()
+        .enumerate()
+        .map(|(s, stock)| (s, stock.dv[i]))
+        .filter(|x| x.1 > 0.0)
+        .collect();
     busy.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| all[a.0].sym.cmp(&all[b.0].sym)));
-    let mut chosen = Chosen { keep: Vec::new(), twins: Vec::new() };
+    let mut chosen = Chosen {
+        keep: Vec::new(),
+        twins: Vec::new(),
+    };
     for k in 0..busy.len() {
         if chosen.keep.len() == top {
             break;
@@ -186,12 +223,19 @@ impl World for StockPanel {
                     })
                 };
                 let seeds: Vec<u32> = self.stocks.iter().map(|_| 1 + rand.index(1 << 30) as u32).collect();
-                let stocks = self.stocks.par_iter().zip(seeds).map(|(stock, seed)| scaled(stock, seed)).collect();
+                let stocks = self
+                    .stocks
+                    .par_iter()
+                    .zip(seeds)
+                    .map(|(stock, seed)| scaled(stock, seed))
+                    .collect();
                 Self::new(self.days.clone(), stocks)
             }
             Change::Dates => {
                 let later = |d: &Session| d.open > cut + DAY;
-                let kept: Vec<usize> = (0..self.days.len()).filter(|&i| !later(&self.days[i]) || !removed(rand)).collect();
+                let kept: Vec<usize> = (0..self.days.len())
+                    .filter(|&i| !later(&self.days[i]) || !removed(rand))
+                    .collect();
                 let moved = |d: &Session| {
                     let by = if later(d) { DAY } else { 0 };
                     let date = Day::at(d.date.parse::<Day>().expect("a date from the calendar").start() + by);
@@ -205,8 +249,11 @@ impl World for StockPanel {
                     }
                 };
                 let days = kept.iter().map(|&i| moved(&self.days[i])).collect();
-                let stocks =
-                    self.stocks.par_iter().map(|s| s.each(|x| kept.iter().map(|&i| x[i]).collect())).collect();
+                let stocks = self
+                    .stocks
+                    .par_iter()
+                    .map(|s| s.each(|x| kept.iter().map(|&i| x[i]).collect()))
+                    .collect();
                 Self::new(days, stocks)
             }
         }
@@ -229,7 +276,9 @@ impl<'a> StockView<'a> {
 
     /// The `top` stocks by average dollar volume of the last 60 sessions, busiest first, as places in `stocks`.
     pub fn liquid(&self, top: usize) -> Vec<usize> {
-        let Some(i) = self.known.checked_sub(1) else { return Vec::new() };
+        let Some(i) = self.known.checked_sub(1) else {
+            return Vec::new();
+        };
         let volume = |s: usize| self.panel.stocks[s].dv[i];
         let mut busy: Vec<usize> = (0..self.panel.stocks.len()).filter(|&s| volume(s) > 0.0).collect();
         busy.sort_by(|&a, &b| volume(b).total_cmp(&volume(a)));

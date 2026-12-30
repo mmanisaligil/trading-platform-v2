@@ -11,11 +11,15 @@ use serde_json::Value;
 /// Part, the parts it may use, the outside libraries it may use.
 const ALLOWED: &[(&str, &[&str], &[&str])] = &[
     ("jsnum", &[], &["libm", "ryu-js", "serde_json", "sha2"]), // the last two for its tests
-    ("us-session", &[], &["jiff", "serde_json", "sha2"]), // the last two for its tests
+    ("us-session", &[], &["jiff", "serde_json", "sha2"]),      // the last two for its tests
     ("lab-core", &["jsnum"], &["rayon", "serde_json", "sha2"]),
     ("store", &["lab-core"], &["serde", "serde_json"]),
     // From here on serde_json and sha2 are for the tests, which compare with saved Node answers.
-    ("macro-data", &["lab-core", "store", "us-session"], &["serde_json", "sha2"]),
+    (
+        "macro-data",
+        &["lab-core", "store", "us-session"],
+        &["serde_json", "sha2"],
+    ),
     (
         "lab-stocks",
         &["jsnum", "lab-core", "store", "macro-data"],

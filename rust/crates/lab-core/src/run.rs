@@ -131,7 +131,10 @@ pub fn bets<T: Theory>(theory: &T, world: &T::World, confirm: bool) -> Result<Be
             None => own,
         }
     };
-    Ok(Bets { find: of(info.periods.find), confirm: second.map(of) })
+    Ok(Bets {
+        find: of(info.periods.find),
+        confirm: second.map(of),
+    })
 }
 
 /// The comparison uses only dates on which both rules have bets.
@@ -159,13 +162,21 @@ pub struct Leak {
 pub fn leak_check<T: Theory>(theory: &T, world: &T::World) -> Vec<Leak> {
     let period = theory.info().periods.find;
     let inside = |world: &T::World| -> Vec<i64> {
-        theory.moments(world).into_iter().filter(|&t| period.contains(t)).collect()
+        theory
+            .moments(world)
+            .into_iter()
+            .filter(|&t| period.contains(t))
+            .collect()
     };
     let all = inside(world);
     if all.is_empty() {
         return Vec::new();
     }
-    let pick = |n: usize| (0..n).map(|i| all[(2 * i + 1) * all.len() / (2 * n)]).collect::<Vec<i64>>();
+    let pick = |n: usize| {
+        (0..n)
+            .map(|i| all[(2 * i + 1) * all.len() / (2 * n)])
+            .collect::<Vec<i64>>()
+    };
     let cuts = pick(5)[1..4].to_vec();
     let mut moments = [pick(60), cuts.clone()].concat();
     moments.sort_unstable();
@@ -241,7 +252,12 @@ pub fn brief(look: &Look) -> Map<String, Value> {
 }
 
 fn turned(bets: &[Bet], flip: f64) -> Vec<Bet> {
-    bets.iter().map(|b| Bet { side: b.side * flip, ..b.clone() }).collect()
+    bets.iter()
+        .map(|b| Bet {
+            side: b.side * flip,
+            ..b.clone()
+        })
+        .collect()
 }
 
 /// The first period, judged. The result also holds the direction: -1 when a two-sided theory lost money the way
@@ -278,7 +294,11 @@ pub fn run_find<T: Theory>(theory: &T, world: &T::World, list: &TestList) -> Res
     list.check(info.id)?;
     let leaks = leak_check(theory, world);
     if !leaks.is_empty() {
-        return Err(format!("{}: {} decisions changed when only the future changed", info.id, leaks.len()));
+        return Err(format!(
+            "{}: {} decisions changed when only the future changed",
+            info.id,
+            leaks.len()
+        ));
     }
     let find = bets(theory, world, false)?.find;
     list.record(info.id, Stage::Find, |_| {
@@ -295,9 +315,14 @@ pub fn may_confirm(id: &str, list: &TestList) -> Result<f64, String> {
     let first = first.ok_or_else(|| format!("{id} did not pass the first period"))?;
     let waiting = rows.waiting();
     if !waiting.is_empty() {
-        return Err(format!("run the first period of {} before any second period", waiting.join(", ")));
+        return Err(format!(
+            "run the first period of {} before any second period",
+            waiting.join(", ")
+        ));
     }
-    first["result"]["flip"].as_f64().ok_or_else(|| format!("{id}: the first result has no direction"))
+    first["result"]["flip"]
+        .as_f64()
+        .ok_or_else(|| format!("{id}: the first result has no direction"))
 }
 
 /// Step 2 for one survivor. Call it only when every theory of the round has had step 1.

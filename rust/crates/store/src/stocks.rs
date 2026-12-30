@@ -35,7 +35,14 @@ pub struct Bar {
 
 impl Bar {
     fn of([t, o, h, l, c, v]: [f64; 6]) -> Self {
-        Self { t: t as i64, o, h, l, c, v }
+        Self {
+            t: t as i64,
+            o,
+            h,
+            l,
+            c,
+            v,
+        }
     }
 }
 
@@ -67,7 +74,10 @@ impl Stocks {
             name: Option<String>,
         }
         let assets: Vec<Asset> = json(&self.root.join("equity/all-assets.json"))?;
-        Ok(assets.into_iter().map(|a| (a.symbol, a.name.unwrap_or_default())).collect())
+        Ok(assets
+            .into_iter()
+            .map(|a| (a.symbol, a.name.unwrap_or_default()))
+            .collect())
     }
 
     /// Every ticker with daily bars, in order.
@@ -92,7 +102,12 @@ impl Stocks {
     /// Dollar volume by day. Only stocks that ever averaged $5 million a day have it.
     pub fn dollars(&self, ticker: &str) -> Result<Option<Vec<(i64, f64)>>, String> {
         let rows = table(&self.root.join(format!("equity/dollars/{ticker}.bin")))?;
-        Ok(rows.map(|rows| rows.into_iter().map(|[t, v]| (t as i64, v)).filter(|r| r.0 < SEAL).collect()))
+        Ok(rows.map(|rows| {
+            rows.into_iter()
+                .map(|[t, v]| (t as i64, v))
+                .filter(|r| r.0 < SEAL)
+                .collect()
+        }))
     }
 
     pub fn figures(&self) -> Figures {

@@ -43,7 +43,10 @@ pub fn files(root: &Path, market: Market) -> io::Result<Vec<String>> {
 fn collect(root: &Path, folder: &str, found: &mut Vec<String>) -> io::Result<()> {
     for entry in fs::read_dir(root.join(folder))? {
         let entry = entry?;
-        let name = entry.file_name().into_string().map_err(|n| io::Error::other(format!("{n:?}")))?;
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|n| io::Error::other(format!("{n:?}")))?;
         let path = format!("{folder}/{name}");
         if entry.file_type()?.is_dir() {
             collect(root, &path, found)?;
@@ -66,5 +69,7 @@ pub fn hash(root: &Path, files: &[String]) -> Result<String, String> {
 
 /// The nearest folder at or above `from` that holds the test list.
 pub fn repository(from: &Path) -> Option<PathBuf> {
-    from.ancestors().find(|dir| dir.join("lab/tests.jsonl").is_file()).map(Path::to_owned)
+    from.ancestors()
+        .find(|dir| dir.join("lab/tests.jsonl").is_file())
+        .map(Path::to_owned)
 }

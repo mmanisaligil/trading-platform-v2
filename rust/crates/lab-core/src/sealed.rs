@@ -47,8 +47,14 @@ pub struct Periods {
 const fn periods(from: Day, middle: Day, market: Market) -> Periods {
     let middle = middle.start();
     Periods {
-        find: Period { from: from.start(), to: middle },
-        confirm: Some(Period { from: middle, to: market.sealed_from() }),
+        find: Period {
+            from: from.start(),
+            to: middle,
+        },
+        confirm: Some(Period {
+            from: middle,
+            to: market.sealed_from(),
+        }),
     }
 }
 

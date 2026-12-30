@@ -40,7 +40,14 @@ pub fn describe(view: &StockView, stocks: &[usize], n: usize) -> Vec<Moves> {
         let night: Vec<f64> = (0..m).map(|i| log(o[i + 1] / c[i])).collect();
         let day: Vec<f64> = (0..m).map(|i| log(c[i + 1] / o[i + 1])).collect();
         let r = night.iter().zip(&day).map(|(night, day)| night + day).collect();
-        Some(Moves { stock, r, night, day, own: Vec::new(), beta: 0.0 })
+        Some(Moves {
+            stock,
+            r,
+            night,
+            day,
+            own: Vec::new(),
+            beta: 0.0,
+        })
     };
     let mut rows: Vec<Moves> = stocks.iter().filter_map(moves).collect();
     if rows.len() < 100 {
@@ -60,7 +67,10 @@ pub fn describe(view: &StockView, stocks: &[usize], n: usize) -> Vec<Moves> {
     for x in &mut rows {
         let r = &x.r[m - WINDOW..];
         let own_mean = r.iter().fold(0.0, |s, x| s + x / window);
-        let shared = r.iter().zip(last).fold(0.0, |s, (r, all)| s + (r - own_mean) * (all - mean));
+        let shared = r
+            .iter()
+            .zip(last)
+            .fold(0.0, |s, (r, all)| s + (r - own_mean) * (all - mean));
         x.beta = shared / variance;
         x.own = x.r.iter().zip(&market).map(|(r, all)| r - x.beta * all).collect();
     }
@@ -92,7 +102,10 @@ pub fn peers_of(rows: &[Moves], stocks: usize) -> Peers {
     };
     for i in 0..shapes.len() {
         for j in i + 1..shapes.len() {
-            let c = shapes[i].iter().zip(&shapes[j]).fold(0.0, |s, (&a, &b)| s + f64::from(a) * f64::from(b));
+            let c = shapes[i]
+                .iter()
+                .zip(&shapes[j])
+                .fold(0.0, |s, (&a, &b)| s + f64::from(a) * f64::from(b));
             offer(i, j, c);
             offer(j, i, c);
         }
@@ -128,12 +141,20 @@ pub struct Example {
 /// What the learners predict: each stock's return beyond that date's average, cut at ±limit. Rows without a return
 /// are dropped.
 pub fn example(x: &[Vec<f32>], returns: &[Option<f64>], limit: f64) -> Example {
-    let keep: Vec<(usize, f64)> =
-        returns.iter().enumerate().filter_map(|(i, r)| r.filter(|r| r.is_finite()).map(|r| (i, r))).collect();
+    let keep: Vec<(usize, f64)> = returns
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| r.filter(|r| r.is_finite()).map(|r| (i, r)))
+        .collect();
     let average = keep.iter().fold(0.0, |s, x| s + x.1) / keep.len() as f64;
     Example {
-        x: x.iter().map(|column| keep.iter().map(|&(i, _)| column[i]).collect()).collect(),
-        y: keep.iter().map(|x| (x.1 - average).clamp(-limit, limit) as f32).collect(),
+        x: x.iter()
+            .map(|column| keep.iter().map(|&(i, _)| column[i]).collect())
+            .collect(),
+        y: keep
+            .iter()
+            .map(|x| (x.1 - average).clamp(-limit, limit) as f32)
+            .collect(),
     }
 }
 
@@ -146,10 +167,21 @@ pub struct Both {
 pub fn fit_both(examples: &[Example]) -> Both {
     let y: Vec<f32> = examples.iter().flat_map(|e| &e.y).copied().collect();
     let inputs = examples.first().map_or(0, |e| e.x.len());
-    let cols: Vec<Vec<f32>> =
-        (0..inputs).map(|j| examples.iter().flat_map(|e| &e.x[j]).copied().collect()).collect();
-    let rules = BoostRules { trees: 100, rate: 0.05, depth: 3, min_leaf: 500, rows: 1.0, ..BoostRules::default() };
-    Both { ridge: fit_ridge(&cols, &y, 0.01), boost: fit_boost(&cols, &y, &rules) }
+    let cols: Vec<Vec<f32>> = (0..inputs)
+        .map(|j| examples.iter().flat_map(|e| &e.x[j]).copied().collect())
+        .collect();
+    let rules = BoostRules {
+        trees: 100,
+        rate: 0.05,
+        depth: 3,
+        min_leaf: 500,
+        rows: 1.0,
+        ..BoostRules::default()
+    };
+    Both {
+        ridge: fit_ridge(&cols, &y, 0.01),
+        boost: fit_boost(&cols, &y, &rules),
+    }
 }
 
 impl Both {
@@ -157,7 +189,11 @@ impl Both {
     pub fn score(&self, x: &[Vec<f32>], count: usize) -> Vec<f32> {
         let a: Vec<f64> = (0..count).map(|i| self.ridge.predict(|j| x[j][i])).collect();
         let b: Vec<f64> = (0..count).map(|i| self.boost.predict(|j| x[j][i])).collect();
-        ranks(&a).iter().zip(ranks(&b)).map(|(&a, b)| (f64::from(a) + f64::from(b)) as f32).collect()
+        ranks(&a)
+            .iter()
+            .zip(ranks(&b))
+            .map(|(&a, b)| (f64::from(a) + f64::from(b)) as f32)
+            .collect()
     }
 }
 

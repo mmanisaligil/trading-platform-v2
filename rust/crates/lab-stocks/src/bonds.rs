@@ -60,10 +60,18 @@ impl Row for Yield {
         self.day.start()
     }
     fn scaled(&self, factor: &mut dyn FnMut() -> f64) -> Self {
-        Self { y: self.y * factor(), bill: self.bill * factor(), ..*self }
+        Self {
+            y: self.y * factor(),
+            bill: self.bill * factor(),
+            ..*self
+        }
     }
     fn moved(&self, by: i64) -> Self {
-        Self { known: self.known + by, day: Day::at(self.day.start() + by), ..*self }
+        Self {
+            known: self.known + by,
+            day: Day::at(self.day.start() + by),
+            ..*self
+        }
     }
 }
 
@@ -88,7 +96,9 @@ impl Row for MonthEnd {
         *self
     }
     fn moved(&self, by: i64) -> Self {
-        Self { entry: Day::at(self.entry.start() + by) }
+        Self {
+            entry: Day::at(self.entry.start() + by),
+        }
     }
 }
 
@@ -106,14 +116,26 @@ impl Treasuries {
         for y in figures(&from, "DGS10")? {
             bill = bills.get(&y.day).copied().unwrap_or(bill);
             if y.value > 0.0 && bill.is_finite() {
-                days.push(Yield { known: y.known, day: y.day, y: y.value, bill });
+                days.push(Yield {
+                    known: y.known,
+                    day: y.day,
+                    y: y.value,
+                    bill,
+                });
             }
         }
         let mut planned: Vec<Day> = days.iter().map(|d| d.day).chain(UNPLANNED).collect();
         planned.sort_unstable();
         planned.dedup();
-        let plan = month_ends(&planned).map(|end| MonthEnd { entry: planned[end - HOLD] }).collect();
-        Ok(Self { days: Series::new(Market::Stocks, days), plan: Series::new(Market::Stocks, plan) })
+        let plan = month_ends(&planned)
+            .map(|end| MonthEnd {
+                entry: planned[end - HOLD],
+            })
+            .collect();
+        Ok(Self {
+            days: Series::new(Market::Stocks, days),
+            plan: Series::new(Market::Stocks, plan),
+        })
     }
 
     /// Places of the first and the last day of a hold that begins on `entry`.
@@ -133,7 +155,10 @@ fn month_ends(days: &[Day]) -> impl Iterator<Item = usize> {
 
 impl World for Treasuries {
     fn with_future(&self, cut: i64, change: Change, rand: &mut Seeded) -> Self {
-        Self { days: self.days.with_future(cut, change, rand), plan: self.plan.with_future(cut, change, rand) }
+        Self {
+            days: self.days.with_future(cut, change, rand),
+            plan: self.plan.with_future(cut, change, rand),
+        }
     }
 }
 
@@ -147,9 +172,15 @@ fn decision(entry: Day) -> i64 {
 
 fn decide(world: &Treasuries, moments: &[i64]) -> Vec<Vec<Pick<Usual>>> {
     let decide = |&now: &i64| {
-        let Some(known) = world.days.tail(now, YEARS + 1) else { return Vec::new() };
+        let Some(known) = world.days.tail(now, YEARS + 1) else {
+            return Vec::new();
+        };
         let total = known.windows(2).fold(0.0, |s, d| s + excess(&d[0], &d[1]));
-        vec![Pick { key: "BOND".into(), side: 1.0, more: Usual(total / YEARS as f64) }]
+        vec![Pick {
+            key: "BOND".into(),
+            side: 1.0,
+            more: Usual(total / YEARS as f64),
+        }]
     };
     moments.par_iter().map(decide).collect()
 }
@@ -207,7 +238,11 @@ impl Theory for Planned {
     type More = Usual;
 
     fn info(&self) -> Info {
-        Info { id: "T27-planned", title: "Check of T27 with the calendar that was known in advance", ..AsLocked.info() }
+        Info {
+            id: "T27-planned",
+            title: "Check of T27 with the calendar that was known in advance",
+            ..AsLocked.info()
+        }
     }
 
     fn moments(&self, world: &Treasuries) -> Vec<i64> {
