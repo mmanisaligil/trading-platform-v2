@@ -3,6 +3,12 @@ pub fn exp(x: f64) -> f64 {
     if x == 1.0 { std::f64::consts::E } else { libm::exp(x) }
 }
 
+/// `x ** y`, but not bit for bit: about one answer in 25 differs from Node's in the last digit. Only for theories
+/// with a written tolerance (T27). `x ** 2` is exactly `x * x`; write that instead.
+pub fn nearly_pow(x: f64, y: f64) -> f64 {
+    libm::pow(x, y)
+}
+
 /// `Math.log`, after V8's copy of fdlibm (`e_log.c`, Copyright (C) 1993 by Sun Microsystems, Inc. All
 /// rights reserved. Permission to use, copy, modify, and distribute this software is freely granted,
 /// provided that this notice is preserved). Rust's `ln` and the `libm` crate both differ from it in the

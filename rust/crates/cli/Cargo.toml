@@ -9,8 +9,16 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[[bin]]
+name = "lab"
+path = "src/main.rs"
+
+[build-dependencies]
+lab-core.workspace = true
+
 [dependencies]
 lab-core.workspace = true
+rayon.workspace = true
 store.workspace = true
 macro-data.workspace = true
 lab-stocks.workspace = true

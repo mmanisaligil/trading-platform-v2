@@ -11,12 +11,21 @@ use serde_json::Value;
 /// Part, the parts it may use, the outside libraries it may use.
 const ALLOWED: &[(&str, &[&str], &[&str])] = &[
     ("jsnum", &[], &["libm", "ryu-js", "serde_json", "sha2"]), // the last two for its tests
-    ("us-session", &[], &["jiff"]),
-    ("lab-core", &["jsnum"], &["serde", "serde_json", "sha2"]),
-    ("store", &["lab-core"], &["rayon", "serde", "serde_json"]),
-    ("macro-data", &["store", "us-session"], &["serde", "serde_json"]),
-    ("lab-stocks", &["jsnum", "lab-core", "store", "macro-data"], &["rayon"]),
-    ("lab-crypto", &["jsnum", "lab-core", "store", "macro-data"], &["rayon"]),
+    ("us-session", &[], &["jiff", "serde_json", "sha2"]), // the last two for its tests
+    ("lab-core", &["jsnum"], &["rayon", "serde_json", "sha2"]),
+    ("store", &["lab-core"], &["serde", "serde_json"]),
+    // From here on serde_json and sha2 are for the tests, which compare with saved Node answers.
+    ("macro-data", &["lab-core", "store", "us-session"], &["serde_json", "sha2"]),
+    (
+        "lab-stocks",
+        &["jsnum", "lab-core", "store", "macro-data"],
+        &["rayon", "serde_json", "sha2"],
+    ),
+    (
+        "lab-crypto",
+        &["jsnum", "lab-core", "store", "macro-data"],
+        &["rayon", "serde_json", "sha2"],
+    ),
     ("net", &[], &["futures-util", "reqwest", "tokio", "tokio-tungstenite"]),
     ("feeds", &["jsnum", "net"], &["serde", "serde_json", "tokio"]),
     (
@@ -38,7 +47,7 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
             "net",
             "store",
         ],
-        &["serde_json", "tokio"],
+        &["rayon", "serde_json", "tokio"],
     ),
     (
         "app",
