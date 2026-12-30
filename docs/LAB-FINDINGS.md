@@ -6,7 +6,7 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (35 locks, 21 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+**Where it stands (35 locks, 22 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
 resting buy orders far below the price of coins (round 16). The effect was real and large until 2024; since then it can't be told from zero, and on
 one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
 
@@ -402,3 +402,13 @@ before anyone had seen a return from 2023 on, and it was locked unchanged as tes
 - **It can't pass here.** The second period needs a Sharpe ratio of about 0.5 even over 25 years; with the 25 markets we could get, 0.3 to 0.4 is the honest expectation. Clean, free daily prices for enough markets weren't found either.
 - For the user it is worth knowing that this is the best documented slow method there is, that a small account can't hold 20 or more markets itself, and that funds do it for 0.75 to 0.90% a year. Whether to hold one is a decision
   about how to spread savings, not a finding of the lab. Grok's report: `docs/research/2026-12-31-lab/round21-grok.md`.
+
+## Round 22: a search through our own archive, and for methods with a public record (nothing locked)
+
+- **Codex wrote down twelve ideas first and then measured each once on 2020 to 2022** (hourly crypto archive and options): orders split over hours, rushes of small traders, stops at round prices, hedges with Bitcoin, Bybit
+  leading Binance, option strikes and expiry, the London price hour and others. Eight had 500 moments or more. **None came near the bar.** The best of those, coins sold short when a burst of trading dries up, earned 7.4 ± 9.7 bp before 29 bp of cost, and
+  turns negative without the coins that died later.
+- **The bar was new:** an idea must still pass after losing 60% of its training gain, because our own rules kept about 40% on the way to a second period.
+- **Grok looked for a public forward record** of at least a year since 2023, after costs, open to a small account and ahead of simply holding the market. **It found none that meets all of this.** A large study of 204 published stock effects puts the average at about 0.04%
+  a month after spreads (Chen and Velikov, 2023). Its own best idea, closed-end funds at wide discounts, it gives a 20% chance.
+- Reports: `docs/research/2026-12-31-lab/round22-codex.md` and `round22-grok.md`.
