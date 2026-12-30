@@ -18,9 +18,10 @@ Archived logs:
   2026-10-11. The stock track, the rename, the audit and the paper runs are **committed**
   there in six commits, `9dd2bb5` to `de4ac3d`.
 - **Four of the five audit branches are merged** there with `--no-ff` (HEAD `df0fc02`):
-  toolchain, cleanup, records, tests. `claude/frontend-rework-648864` is **finished and not merged**
-  (last commit `b204793`). The user approved its TradeRecon; the other reworked screens follow
-  that pattern and the user hasn't seen them. How to merge: `docs/ROADMAP.md`, section 1.
+  toolchain, cleanup, records, tests. the frontend rework is merged into `feat/lab`
+  (`80ebf06`, 2026-12-30), approved by the user after a look at it.
+- **The move to Rust and Tauri is approved** (2026-12-30). Plan and phase 0 are on `claude/rust-tauri-plan-d53c27`; phase 2, the lab,
+  is being built there. Phase 1, the desktop app, has its own branch, cut from phase 0 (`rust-phase0`, `fa2c470`).
 - **Start with `docs/REBUILD-PLAN.md`**, approved 2026-12-29: a new core in `lab/` with separate stock and crypto engines.
   Its background is `docs/research/2026-12-29/MASTER-REPORT.md`, which found faults in the S1 and S9 backtests and in the
   stock account replay; none is fixed.
@@ -121,7 +122,7 @@ Archived logs:
 
 ## Next actions and open questions
 
-In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: look at the reworked screens, merge the frontend branch, choose the next stock idea.
+In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: follow T27 on paper or not, approve each Rust phase, choose the next idea.
 
 ---
 

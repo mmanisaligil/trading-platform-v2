@@ -179,3 +179,10 @@ Built on 2026-12-28 from the archived handoffs
   changes values and never dates. Corrected, T27 still passes each period, and ties with the mark for both together (0.00163 against 0.00161).
 - Round 10 looked for other trades with a forced buyer and a long history. Codex and Grok each advised against every one they
   found, and the search stopped without a lock.
+
+## 2026-12-30, evening: Rust and Tauri approved, frontend merged
+
+- The user decided to move the software to Rust with a Tauri 2 desktop app and approved the plan the same day. Speed was not the reason:
+  the heaviest stock test takes about two minutes in Node.
+- Phase 0 took 19 minutes against an estimate of 20 to 30. Its table of awkward values caught `Math.exp(1)`, which two million random values had missed.
+- The user looked at the reworked frontend and approved it. Merged into `feat/lab`, 389 tests pass with none skipped, and lint is clean.
