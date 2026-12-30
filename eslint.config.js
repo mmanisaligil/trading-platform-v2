@@ -7,7 +7,7 @@ import globals from 'globals';
 
 export default defineConfig([
   // .claude/worktrees holds whole copies of this repo.
-  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/']),
+  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/', 'rust/target/']),
 
   js.configs.recommended,
   {

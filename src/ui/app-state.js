@@ -3,26 +3,27 @@
 //
 // All are polled here once for the whole app, so every screen reads the same
 // snapshot. The ledger is READ-ONLY in the panel: it is written exclusively
-// by `npm run paper` (tools/paper-run.js), and served by Vite from the repo.
+// by `npm run paper` (tools/paper-run.js), and handed over by src/adapters/host.js.
 // ══════════════════════════════════════════════════════════════════
 
 import { createStore } from './lib/store.js';
 import { ping } from '../adapters/binance.js';
 import { fetchCalendar } from '../adapters/alpaca.js';
+import { paperLedger } from '../adapters/host.js';
 import { normalizeCalendar } from '../markets/us-session.js';
 
 export const appState = createStore({
   exchange: { status: 'connecting', rttMs: null, skewMs: null, checkedAt: null, error: null },
   ledger:   { status: 'loading', data: null, loadedAt: null, error: null },
-  // US trading days (Alpaca calendar through the local proxy) — the stock
+  // US trading days (Alpaca calendar) — the stock
   // hub's session state is computed from these every second, no polling.
   market:   { status: 'loading', days: null, loadedAt: null, error: null },
 });
 
-const LEDGER_URL = '/paper/ledger.json';
 const PING_EVERY_MS = 30_000;
 const LEDGER_EVERY_MS = 60_000;
 const MARKET_EVERY_MS = 6 * 3_600_000;
+const MARKET_RETRY_MS = 60_000;                // while the calendar is missing or old
 
 export async function refreshExchange() {
   try {
@@ -35,10 +36,7 @@ export async function refreshExchange() {
 
 export async function refreshLedger() {
   try {
-    const res = await fetch(LEDGER_URL, { cache: 'no-store' });
-    if (res.status === 404) throw new Error('no ledger yet — run `npm run paper` in v0.9');
-    if (!res.ok) throw new Error(`ledger HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await paperLedger();
     if (!data?.book?.sleeves) throw new Error('ledger predates the panel — run `npm run paper` once to add the book description');
     appState.set({ ledger: { status: 'ready', data, loadedAt: Date.now(), error: null } });
   } catch (e) {
@@ -63,5 +61,6 @@ export function startPolling() {
   const a = setInterval(refreshExchange, PING_EVERY_MS);
   const b = setInterval(refreshLedger, LEDGER_EVERY_MS);
   const c = setInterval(refreshMarket, MARKET_EVERY_MS);
-  return () => { clearInterval(a); clearInterval(b); clearInterval(c); };
+  const d = setInterval(() => { if (['error', 'stale'].includes(appState.get().market.status)) refreshMarket(); }, MARKET_RETRY_MS);
+  return () => { for (const timer of [a, b, c, d]) clearInterval(timer); };
 }

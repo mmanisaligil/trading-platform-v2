@@ -5,11 +5,13 @@
 // The stock track's Alpaca data goes through a read-only, allowlisted proxy
 // on this same server, so the API keys stay in .env and never reach the
 // browser (tools/vite-alpaca-proxy.js).
+// The desktop program (rust/app) has none of this: it carries the built page
+// and answers the same questions itself (src/adapters/host.js).
 import { defineConfig } from 'vite';
 import { alpacaProxy } from './tools/vite-alpaca-proxy.js';
 
 export default defineConfig({
   plugins: [alpacaProxy()],
-  server: { host: '127.0.0.1', port: 5190, strictPort: true },
+  server: { host: '127.0.0.1', port: 5190, strictPort: true, watch: { ignored: ['**/rust/**'] } },
   preview: { host: '127.0.0.1', port: 5191, strictPort: true },
 });
