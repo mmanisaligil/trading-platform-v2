@@ -59,7 +59,7 @@ pass of at least about one in three. Written before any average return of the ru
   earns more than its costs in the next two years.
 - **Seen of the test years before the lock:** days, sizes, turnover, scatter. No return of the rule. The checks to be made after a pass were written first (`t32-checks.mjs`).
 
-## T33 Coins bought in the last hour before a large funding payment to longs: PREPARED, NOT LOCKED
+## T33 Coins bought in the last hour before a large funding payment to longs: prepared, first not locked, then locked (see the end)
 
 - **Reason.** When a contract trades far below its coin, everyone who is short pays everyone who is long at a fixed second. The amount is on the screen before. Shorts who don't want to pay
   buy back in time, so the price climbs before the payment and falls by it afterwards. The rule buys in minute 2 of the last hour and sells in minute 59.
@@ -81,3 +81,14 @@ pass of at least about one in three. Written before any average return of the ru
   as missing evidence, not as evidence against, but it points the same way as my own figure. Taken over: Binance counts later premiums more. This was settled on recorded payments without any price: the typical miss falls from
   20.6 to 13.8 bp in 2022 and in every other year too. The training gain is the same with both (69.5 and 69.6).
 - **What to do with it.** The rule, its test and its checks are finished (`lab/crypto/payday.js`, `t33-checks.mjs`). Keep it as it is for new data. That is Melih's decision.
+
+### T33 is locked after all (added before the lock and before any return from 2023 on was seen)
+
+- **Why the limit was lifted.** One in three was the main session's budget rule, meant to stop weak ideas from using up tonight's locks. It is not one of the lab's marks. Five locks are left and nothing better is
+  waiting. The main session lifted it for this rule only. The bar moved after my 25% estimate, but before anyone had seen a return from 2023 on, so it can't favour the result.
+- **The estimate stays 25%.** The lock counts like any other: the 35th test, so 5% / 35 for both periods together, and the usual mark for the second.
+- **Why it is worth the test.** The reason is the best supported of tonight: the contract closes its gap to the coin by 59 ± 10 bp in that hour and by nothing in the hour before. A wrong answer now is worth more than an open question for months.
+- **Nothing is changed:** rule, costs, periods and judge are those of commit 7bdd4a6.
+- **Side figures that will be reported whatever happens** (`t33-checks.mjs`): at most a fifth of the money in one coin; without the ten best moments; the contract against the coin, that is how much of the gain is the gap closing;
+  2025 on alone; every year. They explain the result and can't change the verdict.
+- **If it fails, it is finished on these years:** no variant, no other threshold, no other minute. If it passes, it is called nothing until Codex has attacked it and the main session has rebuilt it.
