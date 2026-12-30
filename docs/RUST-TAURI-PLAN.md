@@ -19,8 +19,8 @@ reasons, and the appendix has the measurements and technical details.
   records (the old score was left out). A Rust copy of T14 reproduced its recorded result to every recorded digit.
 - **The running paper book is not touched.** `paper-v1` stays on Node until you decide it has ended. There is no date for that yet
   (section 6).
-- **T27 doesn't wait for Rust.** The month-end Treasuries theory passed both periods today, the first one to do so. It should finish
-  its remaining steps in JavaScript.
+- **T27 doesn't wait for Rust.** The month-end Treasuries theory passed both periods today, the first of seven to do so.
+  It should finish its remaining steps in JavaScript.
 - **The old crypto engine (S1–S10) should not be ported now.** It is frozen, has no proven edge and is due for the archive. It
   keeps running as JavaScript inside the window. This is the biggest saving in the plan, and decision 1 in section 11.
 - **Effort:** roughly 3½ to 5½ hours of Claude session time for phases 0, 1, 2 and 4, plus your time to try and approve each
@@ -98,8 +98,8 @@ finished; the stock maths and adapters after phase 4; the old engine, simulators
 panel itself uses three files from `tools/` (regime, simulator, ledger), so those go last. **`lab/tests.jsonl` is kept for good.** Vite
 can stay as the tool that packs the web page. It isn't part of the program.
 
-If the old engine isn't ported, its crypto screens (TradeRecon, Watchdog, Predictive Engine) are archived with it, as the approved
-rebuild plan already intends.
+The approved rebuild plan archives the old engine later, but says nothing about the crypto screens built on it (TradeRecon, Watchdog,
+Predictive Engine). Without the engine they can't work, so they would go too. That is part of decision 1.
 
 ## 5. How we know the results are the same
 
@@ -125,7 +125,8 @@ when the price files are missing. The Rust version must show signals for every s
 
 **The gate for the Rust lab (end of phase 2):**
 
-1. The four core checks from the rebuild plan pass in Rust: change the future, pure noise, planted signal, known results.
+1. The four core checks from the rebuild plan pass in Rust: change the future, pure noise, planted signal, known results. For the
+   last one Rust compares with saved Node output, so it doesn't need the old simulator.
 2. Rust reproduces a stock test (T14), a crypto test (T19), an index test (T18b) and T27, including each day's result and not just the
    final row. The comparison is with JavaScript run on the same data.
 3. Each old test is replayed against the test list **as it was then**. The pass mark depends on how many tests existed, so today's list
@@ -211,9 +212,10 @@ In plain terms:
 
 The times in section 4 are Claude's working time, including building and testing. They are not your time or calendar time.
 
-**What they rest on:** in this session, reading the code and building all the experiments took about 24 minutes. That included the
-engine core, T14 and the test window. It was throwaway code without tests, error messages or review, so I multiplied by three to
-five. Being wrong by a factor of two wouldn't surprise me. After phase 1 there will be a real measurement to replace these guesses.
+**They are my judgement, with two anchors from this session.** The test window took about 10 minutes, half of it building. Copying T14
+also took about 10 minutes and covers roughly a quarter of the lab's code. Both were throwaway code without tests, error messages or
+review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me. After
+phase 1 there will be a real measurement to replace these guesses.
 
 **Your part** is trying the app after phases 1 and 4, and approving each merge. That will probably set the pace, not the coding.
 
@@ -250,7 +252,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 
 | # | Question | My recommendation |
 |---|---|---|
-| 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed |
+| 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed. Otherwise the three crypto screens are archived with it |
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
 | 4 | When do new theories move to Rust? | **When phase 2 passes its gate.** Until then research goes on in JavaScript, and T27 finishes there |
@@ -324,15 +326,16 @@ committed is written with JavaScript's number printing.
 | Part | What it owns | May use |
 |---|---|---|
 | `jsnum` | Number rules copied from JavaScript: `log`, `exp`, rounding, number printing, the seeded random generator, ranks | nothing |
+| `us-session` | New York time and US trading sessions, one copy for the lab and the panel | nothing |
 | `lab-core` | Clock, sealed dates, account rules, judge, test list, learning models | `jsnum` |
 | `store` | Reading and writing the data files; cuts sealed data off while reading | `lab-core` |
-| `macro-data` | Rates, inflation, event dates, US trading sessions | `store` |
+| `macro-data` | Rates, inflation, event dates | `store`, `us-session` |
 | `lab-stocks` | The stock research engine, and which stock data it needs | `jsnum`, `lab-core`, `store`, `macro-data` |
 | `lab-crypto` | The crypto research engine, and which crypto data it needs | `jsnum`, `lab-core`, `store`, `macro-data` |
 | `net` | GET-only requests to a fixed list of hosts; the only part that reads keys | nothing |
 | `feeds` | Live Alpaca and Binance data | `net`, `jsnum` |
 | `fetch` | Downloads for the lab, ending at the sealed date; unpacking Binance archives; SEC records. The command line passes it the engines' lists | `net`, `lab-core`, `store` |
-| `stocks-live` | The panel's stock maths: sizing, sessions, setups | `jsnum` |
+| `stocks-live` | The panel's stock maths: sizing, setups | `jsnum`, `us-session` |
 | `paper` | A future Rust paper book | `jsnum`, `feeds` and the one engine it trades |
 | `cli` | The commands we type (`lab find`, `lab confirm`, fetching) | the lab parts, `fetch`, `net` |
 | `app` | The Tauri window and its short list of commands | `feeds`, `stocks-live`, `paper` (reading) |
@@ -366,8 +369,12 @@ volatility series always use the stock date. Raw file readers are private. A tes
 Downloads stop at the sealed date, including macro data, which they don't now. Rust makes the wrong path hard to write by accident;
 review still matters, because no language can stop someone who edits the rule itself.
 
+**Recent prices for a paper book.** A theory's rules are written as functions that receive data and never open a file themselves. In the
+lab, `store` hands them data cut at the sealed date. In a paper book, `paper` hands them live data from `feeds`. The sealed exam would
+work the same way, through its own command that you approve.
+
 **Locks from Rust.** A line in `tests.jsonl` keeps today's shape and adds `lang`, compiler version and target. The hashed files are all
-sources of the theory's market engine and of `lab-core`, `store`, `macro-data` and `jsnum`, plus the crate manifests, the build settings,
+sources of the theory's market engine and of `lab-core`, `store`, `macro-data`, `us-session` and `jsnum`, plus the crate manifests, the build settings,
 `Cargo.lock` and `rust-toolchain.toml`. The build stores the same hash inside the program, and `find` and `confirm` refuse to run when it
 differs from the lock. Checking, counting and adding a line happen as one step under a file lock. The JavaScript side needs the same
 file lock, or must not write while Rust does. New JavaScript locks should note the Node version.
@@ -376,7 +383,8 @@ file lock, or must not write while Rust does. New JavaScript locks should note t
 model fit was fastest with 6.
 
 **Comparison files.** Node scripts in `rust/oracle/` import the existing JavaScript and write inputs and outputs with the Node version
-and Git commit. Small files are committed. Large ones are hashes plus a command that rebuilds them. None may include sealed data.
+and Git commit. Small files are committed. Large ones are hashes plus a command that rebuilds them. The inputs of `lab/proof.js` exist only in
+`results/lab/` in the main checkout, outside Git, so save its answers before anyone clears that folder. None may include sealed data.
 Nothing in `test/golden/` changes, and `golden:capture` isn't used.
 
 **Libraries**
