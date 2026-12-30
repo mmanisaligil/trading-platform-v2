@@ -58,3 +58,26 @@ pass of at least about one in three. Written before any average return of the ru
   paper's table D.6 shows the opposite, to the last digit (leaving the zero limit out moves the coefficient of the day's own return by 0.0039, and 0.4144 × 0.24 / 26 is 0.0038). [Grok](attack-T32-grok.md): 30% that it
   earns more than its costs in the next two years.
 - **Seen of the test years before the lock:** days, sizes, turnover, scatter. No return of the rule. The checks to be made after a pass were written first (`t32-checks.mjs`).
+
+## T33 Coins bought in the last hour before a large funding payment to longs: PREPARED, NOT LOCKED
+
+- **Reason.** When a contract trades far below its coin, everyone who is short pays everyone who is long at a fixed second. The amount is on the screen before. Shorts who don't want to pay
+  buy back in time, so the price climbs before the payment and falls by it afterwards. The rule buys in minute 2 of the last hour and sells in minute 59.
+- **Training years 2020 to 2022** (everything was chosen there): 87 ± 24 bp a moment before costs, 64 after, 548 moments. Without the ten best moments 26 ± 15, without the best twenty 10 ± 15, without
+  the best three months 17 ± 19. 2021 alone 7 ± 31. A person with at most a fifth of the money in one coin: 18 bp of the account a moment.
+- **What is solid in it.** The contract closes its gap to the coin by 59 ± 10 bp in that hour, and by nothing in the hour before. The other half of the gain is the coin itself rising, and that part is noisy.
+- **Seen of the test years:** 861 and 2,425 moments, scatter, costs, exits without a trade (none). No gain, no direction. **2023 to 2026 are still unseen for this rule.**
+- **What it would need.** The second period needs about 48 bp before costs for an even chance, 54% of the training gain. Our own rules that reached a second period kept a middle value of 40% from the first to the second,
+  and here a step from training to the first period comes on top. The second period is mostly four-hour payments; training had five such moments. Stricter thresholds or busy coins only need 50 to 77%
+  (`payment-variants.mjs`).
+- **My chance of passing: 25%** in the middle case (training taken down by 15%, 50 to 100% of it kept in the first period, 30 to 100% of that in the second), 9% and 14% in two harsher ones (`payment-chance.mjs`).
+  My first feeling was 45%, before the assumptions were written out. **Below one in three, so not locked.**
+- **Codex** ([attack](attack-T33-codex.md)) rebuilt it with its own code: all 843 trades of the first version the same. "Lock after these changes." Its 84% at 70% and 5% at 40% of the training gain say what
+  follows from a gain that holds, not how likely that is, so they don't count as an estimate of the chance. Taken over: contracts that pay every hour are left out (training had none and the second period 1,608);
+  a contract that stops trading counts as a complete loss (LUNA on 12 May 2022 had been sold at a price nobody could get); 24 full hours of trading; no use of the day a contract ended; the change of formula at
+  its exact time; all minute files fetched. Not taken over: bringing back ANT and NU. Both names later became stock contracts and share a file with them; leaving them out has nothing to do with their results,
+  and with them Codex got 68.8 instead of 69.6 bp.
+- **Grok** ([attack](attack-T33-grok.md)): 15% that it earned more than 0.25% a trade in 2023 and 2024, 8% since 2025. It found no study of large payments in either direction; what exists is on big coins with ordinary payments and shows a few bp. I read that
+  as missing evidence, not as evidence against, but it points the same way as my own figure. Taken over: Binance counts later premiums more. This was settled on recorded payments without any price: the typical miss falls from
+  20.6 to 13.8 bp in 2022 and in every other year too. The training gain is the same with both (69.5 and 69.6).
+- **What to do with it.** The rule, its test and its checks are finished (`lab/crypto/payday.js`, `t33-checks.mjs`). Keep it as it is for new data. That is Melih's decision.

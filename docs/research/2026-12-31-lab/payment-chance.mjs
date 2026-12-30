@@ -1,0 +1,5 @@
+// gain before costs: training 87 ± 24, taken down by 15% because the rule was chosen there; share kept in the first period 50 to 100%, in the second 30 to 100% of the first
+let s = 11; const u = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), g = () => Math.sqrt(-2 * Math.log(u() || 1e-9)) * Math.cos(2 * Math.PI * u());
+for (const [nm, lo1, lo2, wide] of [['middle case', .5, .3, 1], ['harsher: 30 to 100%, then 20 to 80%', .3, .2, 1], ['middle, errors half as large again', .5, .3, 1.5]]) { let w = 0, f = 0, m = 0; const N = 4e5;
+for (let i = 0; i < N; i++) { const G = 87 * .85 + 24 * g(), r1 = lo1 + (1 - lo1) * u(), r2 = r1 * (lo2 + ((lo2 === .2 ? .8 : 1) - lo2) * u()), e1 = 10.7 * wide, e2 = 8.9 * wide, x = G * r1 - 21 + e1 * g(), y = G * r2 - 25 + e2 * g(), p = (861 * x + 2425 * y) / 3286, e = Math.hypot(861 * e1, 2425 * e2) / 3286, a = x / e1 > 1.645; f += a; w += a && y / e2 > 2.576 && p / e > 2.98; m += G * r2 - 25; }
+console.log(nm, '| first', (100 * f / N).toFixed(0) + '%', 'all', (100 * w / N).toFixed(0) + '%', '| expected second-period net', (m / N).toFixed(0)); }

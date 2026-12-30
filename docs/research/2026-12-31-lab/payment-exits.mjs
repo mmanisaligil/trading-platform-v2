@@ -1,0 +1,3 @@
+const R='file:///C:/MM/trading-platform/strategy-selector/'; import fs from 'node:fs'; const {load,choose,RULE}=await import(R+'lab/crypto/payday.js'); const L=load(),o={};
+for(const t of L.times)for(const x of choose(L.world.at(t))){const y=new Date(t).getUTCFullYear(),f=fs.readFileSync(`data/vision/1m/${x.sym.split('#')[0]}/${new Date(t).toISOString().slice(0,10)}.bin`),a=new Float64Array(f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength));let last=-1;for(let i=0;i<a.length;i+=8)if(a[i+6]>0&&a[i]>=t&&a[i]<=t+59*6e4)last=(a[i]-t)/6e4;const q=o[y]??={signals:0,noLast:0,silent:[]};q.signals++;if(last<59)q.noLast++;if(last<54)q.silent.push(`${x.sym} ${new Date(t).toISOString().slice(0,13)} last trade in minute ${last}`);}
+console.log(JSON.stringify(o,null,1));

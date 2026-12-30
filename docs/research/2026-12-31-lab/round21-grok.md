@@ -1,0 +1,45 @@
+I'll search the web and X only, in several languages, and pull dated figures on trend, carry, free data, small-account costs, and the case against. First I need the search-tool schemas.Schemas are in. Next I’ll run parallel web and X searches on trend, carry, free daily data, small-account implementation, and the post-2010 case against.The first pass has decade Sharpes and live index returns. I still need carry after costs, market-count limits, free daily data pages, small-account costs, and Turkey access.Several live-index years and data pages are still missing. I’ll search those next, plus non-English sources and the remaining implementation questions.I still need exact BTOP50 years, Man AHL results, carry-plus-trend mixes, long-only and smaller-universe Sharpes, and a few more free daily data pages.Live trend results since 2010 are real but modest after costs. Currency carry was weak for much of that stretch. A $10,000–$25,000 account can hold a managed-futures ETF; a 25–40 market futures book is tight on margin and contract size.
+
+## 1. Trend following
+
+The specification quoted most often is Hurst, Ooi and Pedersen (Journal of Portfolio Management, Fall 2017): each market long or short by the sign of its own past 1-, 3- and 12-month excess return, each position scaled to the same volatility, the three books averaged, the portfolio scaled to 10% volatility, rebalanced monthly. After costs and simulated 2/20 fees, Sharpe by decade: 1970s 1.70, 1980s 0.96, 1990s 0.98, 2000s 0.61, 2010–2016 0.41; full sample 1880–2016 0.76. Moskowitz, Ooi and Pedersen (2012) report a gross diversified Sharpe near 1.10 for 1985–2009. Baltas and Kosowski (CME paper, 8 May 2017) put the default rule at Sharpe 1.15 before costs and 1.03 after, 1984–2013, and −0.09 after costs for 2009–2013.
+
+Live, net of fees: SG Trend calendar returns were 2010 +13.13%, 2011 −7.93%, 2012 −3.52%, 2013 +2.67%, 2014 +19.70%, 2015 +0.04%, 2016 −6.14%, 2017 +2.20%, 2018 −8.11%, 2019 +9.23%, 2020 +6.59% (SG tables). Then 2021 +9.08% (The Full FX, 20 Jan 2022), 2022 +27.35%, 2023 −4.17%, 2024 +2.66%, 2025 +2.39% (MoneyScience, 29 Sep 2026), and +11.97% year to date as of 25 Dec 2026 (Top Traders Unplugged). Quantica (Sep 2026) reports 5.6% a year and 13.3% volatility from Jan 2000 through Jun 2026. AQR (JPM, “You Can’t Always Trend When You Want”) reports SG Trend Sharpe 0.05 for 2010–2018 versus 0.28 for 2000–2018. A 2010–2026 SG Trend Sharpe was not found.
+
+Barclay BTOP50: 2010 +6.38%, 2011 −4.25%, 2012 −1.83%, 2013 +0.76%, 2014 +12.32% (CME comparison paper); 2015 −0.97% (Hedgeweek, 26 Jan 2016); 2016 about −5% (HedgeNordic, Jan 2017); 2017–2019 not found; 2020 +5.01% (BarclayHedge, 20 Jan 2021); 2021 +9.73% (The Full FX, 20 Jan 2022); 2022 +13.78% (Hedgeweek, 19 Jan 2023); 2023 −1.39% (The Full FX, 24 Jan 2024); 2024 +4.44% (TTU, 22 Jan 2025); 2025 +2.81% (TTU, 23 Jan 2026). Man Group (May 2023) reports BTOP50 Sharpe 0.37 from 1 Jan 1987 to 31 Mar 2023. Abbey Capital (Sep 2019) reports Barclay CTA Sharpe 0.0 for the 2010s through Jun 2019.
+
+AQR Managed Futures I (AQMIX): 2010 +6.1% through 2025 +14.6%, including 2022 +35.5% (Yahoo Finance); 4.10% a year since 5 Jan 2010 as of 30 Nov 2026 (AQR). Man Trend Alternative, euro share class: Sharpe 0.17 since inception as of 30 Nov 2026, with 2022 +12.40% and 2024 −7.36% (Man report). DBMF: 9.14% a year NAV from 7 May 2019 to 31 Mar 2026, Sharpe 0.44, versus SG Trend 7.55% (iMGP deck, Mar 2026).
+
+Winton (design note, data 1980–2018, gross of costs): average Sharpe about 0.75 at 20 markets and 0.95 at 40. After-cost figures for 15–30 markets were not found. Long-only multi-asset: J.P. Morgan (Apr 2015) reports Sharpe 1.38 long-only versus 1.21 long/short on a 12-month rule; sample dates and full cost treatment were not in the excerpt. Without commodities, AQR (2013) reports gross Sharpe 0.78 equities, 1.00 bonds, 0.87 currencies, 1.05 commodities, 1.79 all together, 1985–Jun 2012. A single after-cost Sharpe for financial futures only was not found.
+
+## 2. Carry, and trend plus carry
+
+Koijen, Moskowitz, Pedersen and Vrugt (JFE 2018), samples ending around 2012: currency carry Sharpe 0.68 gross and 0.66 after two half-spreads; 10-year bond carry 0.52 and 0.51; equity-index carry 0.91 and 0.88; diversified carry 1.20 gross. Decade Sharpes were not found. Bloomberg FX carry: Sharpe 1.07 for Jan 2000–Dec 2009 and 0.11 for Dec 2009–May 2020. Burnside (Jun 2018): carry returns 5.2–7.0% a year in 1976–2007 and 0.6–0.9% in 2008–2018. A 2025 thesis updating Koijen through 2025 reports currency Sharpe about 0.18 lower and bond Sharpe about 0.40; treat that as a student update. Carry plus trend after costs for 2010–2026 was not found. An FX study (2014) raised Sharpe from 0.79 momentum and 0.63 carry to 0.98 combined, Apr 1993–Mar 2013.
+
+## 3. Free daily data
+
+FRED terms allow personal, non-commercial download; the API needs a free key. Nikkei 225 daily (`NIKKEI225`) starts 16 May 1949. Daily DAX, FTSE 100 and Hang Seng on FRED were not found. OECD short rates on FRED are monthly: Germany call money from Jan 1960, UK from Jan 1978, Japan from Jul 1985. BIS daily policy rates, 40+ economies, some back to 1946: `data.bis.org/topics/CBPOL` and bulk CSV at `data.bis.org/bulkdownload`; use is unrestricted if BIS is cited. ECB euro FX CSV `ecb.europa.eu/stats/eurofxref/eurofxref-hist.csv` starts 4 Jan 1999. Japan MOF JGB yields `mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv` start 24 Sep 1974. EIA NYMEX futures: heating oil from 2 Jan 1980, crude from 30 Mar 1983, gas from 20 Dec 1993; futures stop on 5 Apr 2024 (`eia.gov/dnav/pet/pet_pri_fut_s1_d.htm`). Cboe S&P 500 CSV starts 2 Jan 1975; terms allow one personal non-commercial copy and say the data are not for trading. AQR TSMOM factors are monthly from Jan 1985, updated through May 2026. Stooq says free history ends 1 Jan 2027; terms bar redistribution; a Oct 2026 note says scripted pulls were refused. Yahoo forbids automated collection; CSV download needs a paid Gold plan. LBMA gold history moved behind a licence portal in Nov 2025. A free, scriptable, terms-clean daily history of many non-US stock indexes and many commodity futures back to the 1970s was not found.
+
+## 4. Doing it with $10,000–$25,000
+
+Micro futures, NinjaTrader margins as of 30 Dec 2026: MES initial $2,832, MNQ $4,771, M2K $1,176, MGC $2,353. EdgeClear all-in commission, Dec 2026: MES $0.76 a side, MGC $1.11, MCL $0.91. CME micro euro margin estimate $340 (7 Jul 2026). A published yearly cost for a 25–40 market micro book was not found. Twenty markets at those margins do not fit this account at institutional volatility targets.
+
+ETF fees: DBMF 0.85%, KMLM 0.90%, Simplify CTA 0.75% (MoneyScience, 29 Sep 2026). UCITS DBMF TER 0.75%, launched 7 Mar 2025 (justETF). KMLM since inception 6.90% a year versus its index 8.79% as of 30 Nov 2026 (KraneShares). DBMF beat SG Trend over its live window, with year-to-year gaps: 2023 DBMF −8.72% versus SG Trend −4.17%; 2025 +13.85% versus +2.39%. AQR’s fund costs 3.09% net, 1.25% adjusted, and the individual minimum is $5 million (AQR, 29 Dec 2026). A published ETF rotation that matched a CTA index after costs was not found. Dual-momentum backtests are equity rotation, a different method.
+
+Turkey: Interactive Brokers lists Turkey. EU PRIIPs blocks apply to EEA and UK retail clients. The 28 Mar 2025 change to the Decree 32 communiqué keeps foreign securities and derivatives generally on the SPK-authorised channel, with a narrow own-initiative exception for derivatives if the foreign firm does not market to Turkish residents, and bank transfers required. Leveraged FX stays limited to SPK-authorised firms. Whether a Turkish resident can buy US-listed DBMF was not found as an official ruling.
+
+## 5. The case against
+
+SG Trend Sharpe 0.05 for 2010–2018 (AQR). Barclay CTA 0.7% a year and Sharpe 0.0 in the 2010s, even after lower cash rates (Abbey Capital, Sep 2019). BTOP50 0.80% a year in 2010–2019 versus 9.00% for a 60/40 mix (TTU, Mar 2026). Universa (Nov 2022) argues much CTA profit came from long bond positions while yields fell for decades, and that engine stalled near zero rates. Currency carry Sharpe 0.11 from Dec 2009 to May 2020 (Bloomberg). Cash rates explain part of the lower total return; excess-return Sharpe was still weak.
+
+## 6. Next five years, my estimate
+
+These are judgments from the live record above, with wide error.
+
+(a) Trend, 25–40 markets, after costs: Sharpe about 0.25. The 2010–2018 live Sharpe was 0.05; 2022 helped; 2023–2025 were small.
+
+(b) Trend plus carry: about 0.35. Carry can lift the mix when rate gaps are wide, and currency carry was near zero for a decade after 2009.
+
+(c) Plain 60/40: about 0.40. A 2007–2026 VTI/BND Sharpe of 0.71 (Investment Visual, through 29 Dec 2026) includes a strong equity run; 2022 was −16.97% for Vanguard Balanced Index.
+
+(d) 60/40 with one fifth moved into trend: about 0.45. The gain is mainly lower joint stock-and-bond losses, as in 2022, and a small trend Sharpe adds little on its own.

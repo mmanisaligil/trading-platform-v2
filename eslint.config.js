@@ -24,6 +24,9 @@ export default defineConfig([
   { files: ['src/ui/**', 'src/adapters/**', 'src/live/**'], languageOptions: { globals: globals.browser } },
   { files: ['tools/**', 'test/**', 'lab/**', '*.config.js'], languageOptions: { globals: globals.node } },
 
+  // Research scripts are records, kept as they were run: Node programs in which a leftover name is no fault.
+  { files: ['docs/research/**/*.mjs'], languageOptions: { globals: globals.node }, rules: { 'no-unused-vars': 'off' } },
+
   // The two lab engines stay apart (docs/REBUILD-PLAN.md, section 3): they share lab/core and lab/macro only.
   { files: ['lab/stocks/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/crypto/*', '**/src/core/*', '**/src/scenarios/*'] }] } },
   { files: ['lab/crypto/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/stocks/*', '**/src/core/*', '**/src/scenarios/*'] }] } },

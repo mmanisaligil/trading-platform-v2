@@ -6,9 +6,12 @@ Started 2026-12-29. Every test ever locked in the new research core (`lab/`), pa
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands (33 locks, 18 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
-resting buy orders far below the price of coins (last section). The effect was real and large until 2024; since then it can't be told from zero, and on
+**Where it stands (34 locks, 21 rounds of research): one rule passed every mark, and it has earned next to nothing since 2025.** That is T29,
+resting buy orders far below the price of coins (round 16). The effect was real and large until 2024; since then it can't be told from zero, and on
 one day in October 2025 the account would have stood 52% down for some minutes. So there is still no method for real money.
+
+T32, stocks against Treasuries ahead of funds that rebalance (round 19), missed its second mark by a hair, but its gain sits in crashes and little of it can be traded. T33, coins in the
+last hour before a large funding payment (round 20), is finished and was not locked: its chance of passing was too low. Its results from 2023 on are still unseen.
 
 Before it, the nearest was T27, Treasuries over the last three trading days of the month (round 9). It passed both periods as locked. The attack then
 found a fault in its calendar, and with the fault corrected it passes each period but only ties with the mark for both together. It would earn little. Six
@@ -372,3 +375,18 @@ one chance in three at 8.9 bp a month of independent gain; a pass would earn abo
 - **Yesterday's losers bought and winners sold, from auction to auction** (2016 to 2018). At most 4 bp a day, even with a look into the future. Dropped.
 - **Selling a coin the second after it paid out funding** (2020 to 2022). The price does fall by about the payment, but within 15 seconds, and Binance can still charge the payment
   to a position opened in those seconds. No free money. Dropped.
+
+### T33, prepared and not locked: coins bought in the last hour before a large funding payment
+
+When a coin contract trades far below its coin, shorts must pay longs at a fixed second. On 2020 to 2022 the contract climbs in the last hour before a large payment: 87 ± 24 bp before costs, 64 after.
+The climb grows with the payment, and there is none in the hour before. But the ten best of 548 moments carry most of the gain (26 ± 15 without them), and more than half of the training gain would have to
+survive to pass the second period. Our own rules kept about 40%. With the assumptions written out my chance of passing came to 25%, under the one in three asked for. The rule is finished and tested, and nobody has seen what it did from 2023 on.
+That makes it a clean candidate for new data. Details in `docs/research/2026-12-31-lab/LOCKS.md`.
+
+## Round 21: slow trend and carry across many markets (research only, nothing downloaded, nothing locked)
+
+- **Trend following** (each market held up or down by its own past year) has the longest record of all: a Sharpe ratio of 0.76 after costs from 1880 to 2016. But it fell from 1.70 in the 1970s to 0.41 in 2010 to 2016, and what funds really
+  earned was 0.05 in 2010 to 2018. Currency carry fell from 1.07 before 2010 to 0.11 after.
+- **It can't pass here.** The second period needs a Sharpe ratio of about 0.5 even over 25 years; with the 25 markets we could get, 0.3 to 0.4 is the honest expectation. Clean, free daily prices for enough markets weren't found either.
+- For the user it is worth knowing that this is the best documented slow method there is, that a small account can't hold 20 or more markets itself, and that funds do it for 0.75 to 0.90% a year. Whether to hold one is a decision
+  about how to spread savings, not a finding of the lab. Grok's report: `docs/research/2026-12-31-lab/round21-grok.md`.
