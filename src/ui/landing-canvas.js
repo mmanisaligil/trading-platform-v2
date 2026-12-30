@@ -4,6 +4,8 @@
 
 export function startLandingCanvas(canvas) {
   const ctx = canvas.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const cyan = css.getPropertyValue('--cyan-rgb').trim(), grid = css.getPropertyValue('--canvas-grid').trim();
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let W = 0, H = 0, nodes = [], frame = 0, raf = 0, alive = true;
 
@@ -28,19 +30,19 @@ export function startLandingCanvas(canvas) {
     if (!alive) return;
     ctx.clearRect(0, 0, W, H);
     frame++;
-    ctx.strokeStyle = 'rgba(10,28,48,0.8)';
+    ctx.strokeStyle = grid;
     ctx.lineWidth = 0.5;
     for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     for (const n of nodes) {
       const a = (Math.sin(frame * n.speed + n.phase) * 0.5 + 0.5) * n.alpha;
       ctx.beginPath(); ctx.arc(n.x, n.y, 1.5, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0,212,255,${a})`; ctx.fill();
+      ctx.fillStyle = `rgb(${cyan} / ${a})`; ctx.fill();
     }
     if (!still && frame % 180 < 60) {
       const y = ((frame % 180) / 60) * H;
       const g = ctx.createLinearGradient(0, y - 30, 0, y + 2);
-      g.addColorStop(0, 'rgba(0,212,255,0)'); g.addColorStop(1, 'rgba(0,212,255,0.03)');
+      g.addColorStop(0, `rgb(${cyan} / 0)`); g.addColorStop(1, `rgb(${cyan} / 0.03)`);
       ctx.fillStyle = g; ctx.fillRect(0, y - 30, W, 32);
     }
     if (!still) raf = requestAnimationFrame(draw);

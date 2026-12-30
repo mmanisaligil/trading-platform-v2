@@ -15,7 +15,10 @@ import { theories as shock } from './stocks/shock.js';
 import { theories as morning } from './stocks/morning.js';
 import { theories as weekly } from './stocks/weekly.js';
 import { theories as drift } from './stocks/drift.js';
-import { theories as index } from './stocks/index.js';
+import { theories as earnings } from './stocks/earnings.js';
+import { theories as insiders } from './stocks/insiders.js';
+import { theories as bonds } from './stocks/bonds.js';
+import { theories as index }from './stocks/index.js';
 import { theories as noise } from './stocks/noise.js';
 import { theories as noiseSix } from './stocks/noise-six.js';
 import { theories as stockMacro } from './stocks/macro.js';
@@ -26,7 +29,7 @@ import { theories as rollout } from './crypto/rollout.js';
 import { theories as young } from './crypto/young.js';
 import { theories as listed } from './crypto/listed.js';
 
-const all = [...shock, ...morning, ...weekly, ...drift, ...index, ...noise, ...noiseSix, ...stockMacro, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed];
+const all = [...shock, ...morning, ...weekly, ...drift, ...earnings, ...insiders, ...bonds, ...index, ...noise, ...noiseSix, ...stockMacro, ...cryptoMacro, ...cross, ...carry, ...rollout, ...young, ...listed];
 const list = new TestList('lab/tests.jsonl');
 const [cmd, ...ids] = process.argv.slice(2);
 

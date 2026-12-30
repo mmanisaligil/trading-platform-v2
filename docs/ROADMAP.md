@@ -7,15 +7,20 @@ An item here is a plan, not a decision.
 **Approved 2026-12-29:** [REBUILD-PLAN](REBUILD-PLAN.md), a new research core with separate stock and crypto engines and macro
 data. It leads the work and wins over sections 3 and 4 below. The AI layer (its section 8) was approved the same night.
 
-**State of that plan:** the core and both engines are built in `lab/` on branch `feat/lab`. All 28 tests so far, with
-their results, are in [LAB-FINDINGS](LAB-FINDINGS.md); nothing has passed. No untested idea that we can run on our own has better than a
-few percent chance, by the researchers' own estimates. Waiting for the user:
+**State of that plan (2026-12-30):** the core and both engines are built in `lab/` on branch `feat/lab`. All 31 tests, with
+their results, are in [LAB-FINDINGS](LAB-FINDINGS.md). **None is proven. The nearest is T27, ten-year Treasuries over the last
+three trading days of the month:** it passed both periods as locked, and after a calendar fault was corrected it only ties with the last
+mark. Waiting for the user:
 
-- **A contact address for the SEC.** Its site refuses automated requests without one. It would unlock earnings dates,
-  insider purchases and past offers with priority for small holders, the strongest untested ideas for stocks.
-- **Holding stocks overnight, and an ordinary stock broker.** T14 and T16 assume both. The 2026-10-11 decision is intraday
-  only, on Binance contracts.
-- **The sealed data** (stocks from 2025, crypto from 2026-09-04). It opens once, for a theory that passed both periods.
+- **The sealed data for T27** (2025 and 2026, 24 months). It opens once. Two years are too short to prove or disprove a gain of
+  this size, so the advice is to follow it on paper from January 2027 first and open the sealed years when a decision is due.
+- **Two repairs to the judge, before any new kind of test relies on it:** the leak check should also change dates (it missed the calendar
+  fault in T27), and the number of resamples should rise when a result lies close to its mark. Both touch `lab/core`, so they change the
+  hash of every lock; do them between rounds.
+- **Holding overnight, and an ordinary broker.** T27 holds a bond fund for three nights a month. The 2026-10-11 decision is
+  intraday only, on Binance contracts. Which funds the user's broker offers is unchecked.
+- **Buybacks with priority for fewer than 100 shares:** worth following by hand? The
+  [record](research/2026-12-30-lab/SMALL-HOLDER-OFFERS.md) shows about seven a year. It can't be proven, and one withdrawn offer cost 47%.
 
 ## 1. Hygiene audit fixes (now)
 
@@ -24,10 +29,10 @@ Findings from [HYGIENE-AUDIT-2026-12-28](HYGIENE-AUDIT-2026-12-28.md). Four of t
 
 | Finding | State |
 |---|---|
-| 1 `.env` leak, 6 Node version, 16 linter | Merged. The leak is closed (Vite 8.4.6), checked on the merged code. Lint is down to two unused names, both in files the frontend branch rewrites |
+| 1 `.env` leak, 6 Node version, 16 linter | Merged. The leak is closed (Vite 8.4.6), checked on the merged code. Lint is clean since the frontend merge |
 | 10 copied helpers, 11 dead code | Merged |
 | 9 untested screens | Merged. The tests found eight problems, see below |
-| 3 setups below minimum risk, 12 styling leftovers | On `claude/frontend-rework-648864`, **not merged**, finished 2026-12-28 (last commit `b204793`). The user approved the TradeRecon rework; the other screens follow its pattern and are unseen |
+| 3 setups below minimum risk, 12 styling leftovers | Merged into `feat/lab` on 2026-12-30 (`80ebf06`), after the user had looked at it |
 | 5 agent rules, 8 records, 13 undocumented tools | Merged |
 | 4 paper book behind | Closed: the book is current and runs daily |
 | 2 uncommitted work, no remote | Committed. **Still open:** no remote or second-disk backup |
@@ -39,14 +44,9 @@ After that, fast-forward `master` when the user says so. It is well behind.
 
 **Problems the new tests found.** All eight are fixed.
 
-**To merge the frontend branch:** take the branch's `order-ticket.js` whole (both sides
-fixed the same faults, and the branch took over this side's extra cases), and apply `order-flow-stub.patch`. The patch, the
-frontend session's `HANDOFF.md` and its before/after pictures are in
-`%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_79b4ff7a-fbf0-4349-8d7a-da556cf04af1\frontend-rework\`.
-
-Tried on 2026-12-28 in a throwaway copy with everything in the main checkout, Stock Watchdog included: `order-ticket.js`
-is the only conflict, 319 tests pass, 2 skip for missing data, lint and build are clean. Not looked at in a browser. Two
-notes in Stock Recon still say "until P2"; the branch removes that column.
+**Frontend merge, 2026-12-30:** 389 tests pass with none skipped, lint, build and golden are clean, and all seven working screens
+were opened in a browser with live data. The Tauri desktop app starts from it (plan: `docs/RUST-TAURI-PLAN.md` on branch
+`claude/rust-tauri-plan-d53c27`, approved by the user on 2026-12-30).
 
 **Open, found by the frontend session:** the panel still shows some S1 setups as signals although the paper book refuses
 them for too little reward (159 in the ledger).

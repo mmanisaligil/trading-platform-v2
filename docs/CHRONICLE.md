@@ -163,3 +163,26 @@ Built on 2026-12-28 from the archived handoffs
 - Our "all stocks" list missed companies that had been bought or gone bankrupt, 216 of the 1,000 busiest in January 2017.
   A review by another model found it, our own tests didn't. The first stock tests were run again and still fail.
 - The SEC refuses automated requests without a contact address, so earnings dates and insider purchases are untested.
+  **Corrected 2026-12-30:** the user gave an address and both were tested, see below.
+
+## 2026-12-30: SEC filings, and a rule that nearly passes
+
+- Earnings drift (T25) and clustered insider purchases (T26) were locked, run and failed in the first period
+  ([LAB-FINDINGS](LAB-FINDINGS.md), round 9). Drift was zero before costs; the insider rule made 1.1 bp a day with an error of 1.5.
+- 63 past buyback offers with priority for holders of fewer than 100 shares were rebuilt from the filings. Codex and Grok had
+  expected one to nine a year; there were seven. Average +2.2%, one loss of 47% when MGM withdrew its offer in March 2020.
+- Grok and Codex were each asked for ideas unlike the failed ones. Both advised against almost everything they listed. Grok named
+  Treasuries at the end of the month as the best and still advised against it, because it judged the nine-year window too short.
+- That idea was locked as T27 with 49 years of yields and passed both periods, the first of 31 tests to do so. The fund IEF
+  gave the same on real prices (+19.9 bp a month after costs, 2016 to 2024).
+- Codex's attack found that T27 knew two hurricane closures in advance (1985 and 2012). Our own leak check had reported no leaks; it
+  changes values and never dates. Corrected, T27 still passes each period, and ties with the mark for both together (0.00163 against 0.00161).
+- Round 10 looked for other trades with a forced buyer and a long history. Codex and Grok each advised against every one they
+  found, and the search stopped without a lock.
+
+## 2026-12-30, evening: Rust and Tauri approved, frontend merged
+
+- The user decided to move the software to Rust with a Tauri 2 desktop app and approved the plan the same day. Claude had
+  advised waiting, because the heaviest stock test takes only about two minutes in Node.
+- Phase 0 took 19 minutes against an estimate of 20 to 30. Its table of awkward values caught `Math.exp(1)`, which two million random values had missed.
+- The user looked at the reworked frontend and approved it. Merged into `feat/lab`, 389 tests pass with none skipped, and lint is clean.

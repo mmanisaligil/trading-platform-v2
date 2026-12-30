@@ -8,6 +8,11 @@ export const SESSION_TEXT = {
 };
 export const SESSION_CLS = { RTH: 'dot-green', PRE: 'dot-cyan', POST: 'dot-cyan', CLOSED: 'dot-red' };
 
+/** Fill every running countdown under root, so the text around it never repaints. */
+export function tickCounts(root, sv) {
+  root.querySelectorAll('[data-count]').forEach(n => { n.textContent = longCountdown(sv.inMs); });
+}
+
 /** Countdown that stays readable past a day: '1d 14:02:09' / '00:41:30'. */
 export function longCountdown(ms) {
   if (!Number.isFinite(ms)) return '—';

@@ -1,13 +1,15 @@
 # Lab findings: what we tested, and what happened
 
 Started 2026-12-29. Every test ever locked in the new research core (`lab/`), passed or failed. The machine-readable list is
-`lab/tests.jsonl`; `node lab/cli.js list` prints it. Research behind the rounds: `docs/research/2026-12-29-lab/`.
+`lab/tests.jsonl`; `node lab/cli.js list` prints it. Research behind the rounds: `docs/research/2026-12-29-lab/` and `2026-12-30-lab/`.
 
 **bp** is 0.01%. **Net** is after costs. The **error** is one standard error of the average.
 
-**Where it stands after the first night (28 locks, 8 rounds of research): nothing passed both periods.** Six rules passed the first
-period (T7, T15, T18b, T19, T20, T24) and all six failed the second. The picture is always the same: an effect was there, it
-shrank, and what is left is about as large as the cost of trading it.
+**Where it stands (31 locks, 10 rounds of research): nothing is proven. The nearest is T27, Treasuries over the last three trading days of
+the month** (round 9). It passed both periods as locked. The attack then found a fault in its calendar, and with the fault corrected it
+passes each period but only ties with the mark for both together. It would earn little. Six other rules passed the first period (T7,
+T15, T18b, T19, T20, T24) and all six failed the second. There the picture is always the same: an effect was there, it shrank, and what
+is left is about as large as the cost of trading it.
 
 ## How a test works
 
@@ -127,6 +129,88 @@ Codex and Grok looked separately for trades that large firms can't do. Neither e
   test, and the list of past offers sits at the SEC, which we can't query yet.
 - **Price gaps between two share classes of one company, and sudden selling on a coin's spot market,** could be tested. Codex
   puts the chance of passing below 1% each and the gain, if they worked, at $24 and $10 a year. Not worth a counted test.
+
+## Round 9 (2026-12-30): SEC filings, and Treasuries at the end of the month
+
+Research: `docs/research/2026-12-30-lab/`.
+
+| Test | Period | Before costs | Net | Error | Verdict |
+|---|---|---|---|---|---|
+| T25 Best and worst fifth of reactions to earnings, held 60 sessions, places 201 to 2,000 by volume | 2016–21 | −0.06 bp a day | −0.52 | 0.5 | fail: no drift at all |
+| T26 Two or more insiders buy within ten days, held 20 sessions | 2016–21 | +1.41 bp a day | +1.11 | 1.5 | fail, p 0.31 |
+| T27 Ten-year Treasuries over the last three trading days of the month | 1976–2015 | +15.0 bp a month | +13.0 | 4 | passed the first period (9.8 better than average days, p 0.01) |
+| **T27, second period** | 2016–24 | +24.1 | **+22.1** | 7 | **passed**: p 0.005 against 0.007; 20.9 better than average days |
+| **T27, both together** | 1976–2024 | +16.7 | **+14.7** | 4 | **passed as locked**: p 0.0002 against 0.0016; 11.9 better than average days, p 0.0013. Corrected below: a tie |
+
+**The attack found a fault in T27.** The code took its trading days from the finished list of yields, so in at least two months it
+"knew" that the market would close unexpectedly: the hurricanes of September 1985 and October 2012. It bought a day earlier than anyone could
+have planned. Three more months have closures that are not ordinary holidays, May 1978, May 1979 and April 1994. Whether they were announced
+in time is unchecked. The leak check can't see this, because it changes values and never dates. No entry in the second period is affected.
+
+| T27 with those two entries corrected | Net | p | Better than average days | p | Mark |
+|---|---|---|---|---|---|
+| First period, 1976–2015 | +12.8 | 0.003 | +9.6 | 0.014 | 0.05 |
+| Second period, 2016–24 | +22.1 | 0.005 | +20.9 | 0.006 | 0.0071 |
+| Both together | +14.5 | 0.0002 | +11.7 | **0.00163** | **0.00161** |
+
+The last line is a tie: three runs of 1.5 million resamples gave 0.00158, 0.00163 and 0.00168. The two months dropped altogether
+give 0.0017, all five odd months dropped 0.0012, mostly because April 1994 was a loss of 141 bp. At 3 bp of cost instead of 2 it is 0.0032,
+a clear miss. The pass as locked was thin too: the judge draws only about 25,000 resamples here, and 1.5 million give 0.00146 instead of
+0.00125. The calculation is `docs/research/2026-12-30-lab/t27-calendar.mjs`. The gain after costs is solid; that it beats average days by enough, after 31
+tests, is not. This was worked out after the result, so it is a check and not a new test.
+
+**Verdicts of the attackers.** [Codex](research/2026-12-30-lab/attack-T27-codex.md): "stands with limits", and it would not put money into
+it yet. [Grok](research/2026-12-30-lab/attack-T27-grok.md): no outside disproof, 55% chance of a positive gain after costs over five years, and
+0 to 8 bp a month.
+
+**T27 checked further, nothing from 2025 on touched.** Gains in bp a month, on the days as locked.
+
+- **Real prices agree.** The fund IEF, bought and sold at its closing prices, gave +19.9 ± 5.2 after costs in 2016 to 2024, and TLT, with
+  bonds of 20 years and more, +32.8 ± 9.6.
+- **It hasn't shrunk.** By era, before costs: −1.2 ± 3.5 in 1962 to 1975, −2.0 ± 9.4 in 1976 to 1985, then 19.7, 18.0, 24.4 and 24.1. It is missing in
+  the years before bond index funds mattered, which fits the explanation.
+- **The days are special.** From 1990 on, the same three-day window was moved by −13 to +5 days. The locked place is the best of 19 (21.3 ± 3.8); one
+  day earlier gives 9.3.
+- **The closing price matters.** Bought and sold at the next opening instead, IEF keeps only 9.0 ± 6.1.
+- **After the published data,** 2019 to 2024, 72 months: +20.9 ± 9.3 from yields, +19.7 ± 7.3 with IEF. Without the five best months it is 9.5.
+- **Selection:** the idea came from a paper that covers 1990 to 2018, which is 348 of our 588 months. Our count of 31 tests can't include
+  what its authors tried. Outside its years the gain is 8.4 (Codex; p 0.07): 3.0 before 1990 and 20.9 after 2018.
+- **It is small.** IEF would have earned about 2.4% a year on the money used, beyond Treasury bills, with a worst month of −1.3% and a worst
+  drop of 2.6%. On $3,000 that is about $70 a year, $64 at 4 bp of cost, and $40 with a $1 fee each way (Codex). If the money earns no
+  interest between trades, about $12 is left over simply holding Treasury bills, and with the fees nothing.
+- **It holds for three nights,** against the user's present rule of intraday trades only.
+
+**The SEC data was checked before the lock,** with counts and trading volume only.
+
+- Acceptance times are UTC (Sprouts: 20:03:43Z was 16:03:43 in New York). Volume doubles on the session the clock assigns, in every
+  year, and is ordinary the day before. So the filings don't trail the news.
+- Tickers without a company are funds, foreign companies and banks that report to a bank regulator (First Republic). About 330 of the 2,000
+  busiest stocks have none. Most of those are foreign, or a renamed company that is already there under the ticker of that day. Dead
+  companies are included.
+- Companies and prices are tied together day by day (`lab/stocks/company.js`), because tickers change and are used again.
+- Amendments are dropped, and so is a second results notice within 30 days.
+
+**Buybacks with priority for small holders** can't be proven: 19 usable offers fall in the second period, and the judge needs 20 dates. The
+[record](research/2026-12-30-lab/SMALL-HOLDER-OFFERS.md) lists all 63: +2.2% an offer on average, 15 losers, one loss of 47% (MGM, March
+2020), about $265 a year on $2,500 at a broker that charges nothing for taking part.
+
+## Round 10 (2026-12-30): trades with a forced buyer (research only, nothing tested)
+
+T27 suggested looking for trades where somebody must buy on a known day and decades of history exist. Codex and Grok searched
+separately ([brief](research/2026-12-30-lab/round10-brief.md), [Codex](research/2026-12-30-lab/round10-codex.md),
+[Grok](research/2026-12-30-lab/round10-grok.md)). Both say that no idea is worth a counted test. "Needed" is the true gain that gives an even
+chance to pass; all figures are their estimates.
+
+| Idea | Expected after costs | Needed | Why not |
+|---|---|---|---|
+| Ten-year Treasury auctions, mid-month | 0 to 5 bp an auction | 18 to 31 | The New York Fed measured the effect again: small and not significant from 2015 to 2024 |
+| Buying whichever fell behind, stocks or bonds, at month-end | about 10 bp a month more than holding both | 14, or 27 with the second period's own mark | Its authors looked back to 1961 and found nothing before 1997, so older data can't help |
+| The month-end bond trade with longer bonds or in other countries | about 30 bp a month with TLT | 21, or 38 with the second period's own mark | The same bet as T27 again |
+| Company bonds over the turn of the month | about 6 bp a month | 11, or 19 with the second period's own mark | Too small |
+| Shares that join the S&P 500 | below zero | | Gone since 2011 |
+
+The second period is the bottleneck: nine years of monthly trades need a Sharpe ratio of about 0.8 for an even chance. The search
+stopped here, because neither researcher nor the session running it could name an idea worth a lock.
 
 ## A fault in our own stock data, found by the third review (2026-12-29)
 
