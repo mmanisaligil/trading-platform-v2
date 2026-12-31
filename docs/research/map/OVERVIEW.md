@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 9 | 0 | 1 | 9 | 0.037% |
+| risk | 19 | 10 | 0 | 1 | 8 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -85,6 +85,7 @@ Nothing.
 | [D07](D07.md) | Wild, while trading volume and the size of moves per dollar traded improve: does knowing the change add to today's state alone, for volatility back in the middle three fifths? | -0.00016 ± 0.00027 Brier | 75% | 7 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D08](D08.md) | Wild, while trading volume and the size of moves per dollar traded improve: does knowing the change add to today's state alone, for volatility back in the middle three fifths? | +0.00032 ± 0.00032 Brier | 18% | 7 of 12 | 1379% | Not met: clears the bar of its family | – |
 | [D09](D09.md) | Bitcoin strong while fewer coins rise: does knowing the change add to today's state alone, for the spread between coins (standard deviation of their moves) in its top fifth? | +0.000038 ± 0.00028 Brier | 45% | 6 of 12 | 879% | Not met: clears the bar of its family | – |
+| [D10](D10.md) | Bitcoin strong while fewer coins rise: does knowing the change add to today's state alone, for the spread between coins (standard deviation of their moves) in its top fifth? | +0.00018 ± 0.00051 Brier | 37% | 6 of 12 | -7% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 
 ## Without an answer
 
