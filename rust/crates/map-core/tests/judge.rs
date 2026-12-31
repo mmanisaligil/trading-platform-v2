@@ -14,6 +14,7 @@ fn question(id: &str) -> Question {
     Question {
         least: 20,
         least_days: 0,
+        least_learned: 60,
         direction: None,
         ..register.question(id).unwrap().clone()
     }
@@ -118,6 +119,7 @@ fn too_little_gives_no_answer() {
     assert!(answer(&daily(1, 199, |_| 9.0), &least).is_err());
     let days = Question {
         least_days: 200,
+        least_learned: 60,
         ..q.clone()
     };
     assert!(answer(&daily(1, 199, |_| 9.0), &days).is_err());

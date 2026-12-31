@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "C13 and C14, a part of map/register.json. The judge skips every fold until it accepts fewer than 60 learning days for them: docs/research/map/C-books-data.md.",
+  "families": { "money": { "share": 0.05 }, "timing": { "share": 0.025 }, "risk": { "share": 0.025 } },
+  "folds": {
+    "crypto": [
+      { "learn": ["2020-01-01", "2021-01-01"], "score": ["2021-01-01", "2022-01-01"] },
+      { "learn": ["2020-01-01", "2022-01-01"], "score": ["2022-01-01", "2023-01-01"] },
+      { "learn": ["2020-01-01", "2023-01-01"], "score": ["2023-01-01", "2024-01-01"] }
+    ]
+  },
+  "facts": {
+    "base-1min": ["move-1min", "move-1d", "move-7d", "volatility-1h", "bitcoin-move-1min", "ether-move-1min", "volume-1min", "hour-sine", "hour-cosine"]
+  },
+  "questions": [
+    {
+      "id": "C13", "study": "C", "family": "timing",
+      "asks": "Order-flow imbalance from orders added, orders taken back and trades, each by itself, within the best five prices of Bitcoin and Ether. Taken back = what went away minus what was traded in the same time: does it add to the base?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1min",
+      "who": "Bitcoin's and Ether's contracts together (Binance futures)", "market": "crypto",
+      "moments": "At the end of each minute of the free first days of each month without 2020-01-01, from 01:01 to 23:58 UTC. Amounts are measured against the average minute of the same day so far",
+      "outcome": "The next move over a full minute, entered at the first trade after the decision",
+      "folds": "crypto", "least": 24, "least_days": 24, "least_learned": 10,
+      "base": ["@base-1min"], "new": ["orders-added-imbalance", "orders-taken-back-imbalance", "trades-imbalance"]
+    },
+    {
+      "id": "C14", "study": "C", "family": "timing",
+      "asks": "Plain imbalance of the best five prices, the same days: does it add to the base?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1min",
+      "who": "Bitcoin's and Ether's contracts together (Binance futures)", "market": "crypto",
+      "moments": "At the end of each minute of the free first days of each month without 2020-01-01, from 01:01 to 23:58 UTC",
+      "outcome": "The next move over a full minute, entered at the first trade after the decision",
+      "folds": "crypto", "least": 24, "least_days": 24, "least_learned": 10,
+      "base": ["@base-1min"], "new": ["book-imbalance"]
+    }
+  ],
+  "described": []
+}

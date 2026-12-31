@@ -202,6 +202,7 @@ impl Asked {
             folds: self.folds(),
             least: if self.span < WEEK { 200 } else { 100 },
             least_days: 0,
+            least_learned: 60,
             base: BASE.map(String::from).to_vec(),
             new: vec![self.new_fact().into()],
         }
