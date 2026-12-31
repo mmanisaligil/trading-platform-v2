@@ -13,8 +13,13 @@ const LAB: &[&str] = &[
     "macro-data",
     "lab-stocks",
     "lab-crypto",
+    "costs",
+    "outcomes",
+    "facts",
 ];
 const MAY_OPEN_FILES: &[&str] = &["lab-core/src/list.rs", "lab-core/src/rules.rs"];
+/// Reads the hourly files of the map's years by itself until its readers move to `store`. Then this line goes.
+const NOT_YET_IN_STORE: &str = "facts/src/disk.rs";
 /// The standard library's doors to files, programs, settings and the internet, and the ways to build a file in.
 const DOORS: &[&str] = &[
     "fs",
@@ -98,6 +103,8 @@ fn only_store_opens_market_data() {
                     found.iter().all(|door| ["fs", "File", "OpenOptions"].contains(door)),
                     "{name} uses {found:?}"
                 );
+            } else if name == NOT_YET_IN_STORE {
+                assert_eq!(found, ["fs", "env"], "{name}");
             } else {
                 assert_eq!(found, Vec::<&str>::new(), "{name}");
             }

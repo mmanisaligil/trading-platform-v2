@@ -7,6 +7,8 @@ use lab_core::day::Day;
 use lab_crypto::not_coins::is_coin;
 use store::Data;
 
+use crate::map_downloads;
+
 pub const HELP: &str = "\
 lab fetch <what> --into <folder> [--refresh]
     klines|spot|premium|funding [interval] [CONTRACT,...]    Binance's archive up to August 2026; hourly bars unless given
@@ -21,6 +23,7 @@ lab fetch <what> --into <folder> [--refresh]
     macro                                FRED's series and release dates
     long                                 daily series that reach back decades, up to 2024
     cboe                                 the S&P 500 and VIX futures, up to 2024
+    map <what>                           the data of the map; `lab fetch map` lists it
 A file that exists stays as it is. --refresh replaces it, and finished tests were judged on the old one.";
 
 /// The options of a download, as typed.
@@ -46,6 +49,13 @@ pub fn run(root: &Path, words: &[String], options: &Options) -> Result<(), Strin
     let (from, to) = (day(&options.from)?, day(&options.to)?);
     let list = |text: &str| -> Vec<String> { text.split(',').map(str::to_owned).collect() };
     let (what, rest) = words.split_first().ok_or(HELP)?;
+    if *what == "map" {
+        if from.is_some() || to.is_some() || options.refresh {
+            return Err("the map has fixed dates, and its files stay as they are".into());
+        }
+        let into = options.into.as_ref().ok_or(map_downloads::HELP)?;
+        return map_downloads::run(root, keys(root), rest, Path::new(into));
+    }
     let kind = Kind::of(what);
     let most = match *what {
         "funds" | "history" => 1,

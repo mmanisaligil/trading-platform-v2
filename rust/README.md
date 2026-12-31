@@ -39,6 +39,15 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - **Market data** comes from the nearest `data/` folder above, or from `VIVIENNE_DATA_DIR`. It is only read. Without it the checks fail
   instead of being skipped. One check also needs `results/lab/` of the main checkout.
 
+## The map's table
+
+- **`costs`** is the one place that knows fees and spreads, by venue, contract, date and kind of order. Funding isn't in it.
+- **`outcomes`** says what came after a moment: return, best and worst point, target before stop, fills. What a bar can't tell counts against us.
+- **`facts`** is the table of what was known about each coin at each full hour of 2020 to 2023: [TABLE.md](../docs/research/map/TABLE.md). Until its
+  readers move to `store`, `facts/src/disk.rs` opens the hourly files itself and stops at the end of 2023.
+- `cargo run --locked -p facts --example table` renews the lists in TABLE.md, KINDS.md and `facts/src/full_years.rs` after a download, in about
+  three minutes. Commit all three together.
+
 ## A new theory, without Node
 
 `crates/lab-stocks/src/rehearsal.rs` is the shortest example of a theory: made-up prices and one rule. A test takes it through all of this on a
@@ -120,6 +129,7 @@ the Rust tests. A new lock needs no run: `histories.mjs` begins with the first 8
 | `lab.mjs T14 T18b T19 T27 T29` | Every bet and day of the five theories, and T29's fills. T14 takes a few minutes, the others 45 seconds together |
 | `futures.mjs` | Fingerprints of the two big price tables after the leak check has changed them |
 | `calendar.mjs` | The researchers' check of T27 with the corrected calendar |
+| `outcomes.mjs` | What the old trade simulator says to 1,480 made-up trades, and seven small cases in which it is wrong |
 | `stocks.mjs` | What the three stock screens say to 281 made-up questions: missing, late and garbled answers, early closes, clock changes |
 
 `stocks-many.mjs 4000` asks both sides thousands more of these and saves nothing. `npm run trial` does the same with live data

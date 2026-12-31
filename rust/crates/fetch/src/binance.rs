@@ -220,7 +220,7 @@ impl<O: Outside> Fetch<'_, O> {
 }
 
 /// The texts between `<tag>` and `</tag>`.
-fn inside(xml: &str, tag: &str) -> Vec<String> {
+pub(crate) fn inside(xml: &str, tag: &str) -> Vec<String> {
     let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
     let texts = xml.split(&open).skip(1).filter_map(|rest| rest.split_once(&close));
     texts

@@ -16,11 +16,13 @@ mod history;
 mod iex;
 mod js;
 mod long;
+mod map;
 mod outside;
 mod zip;
 
 pub use binance::Kind;
 pub use folder::Folder;
+pub use map::Table;
 pub use outside::{Internet, Outside, Turns};
 
 /// What a download works with.
