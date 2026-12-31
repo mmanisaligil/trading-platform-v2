@@ -5,7 +5,7 @@ Written by the program `map`. Everything is before costs.
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 4 | 0 | 0 | 48 | 0.021% |
-| timing | 17 | 4 | 0 | 0 | 13 | 0.043% |
+| timing | 17 | 5 | 0 | 0 | 12 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
@@ -17,6 +17,7 @@ Written by the program `map`. Everything is before costs.
 | [A01](A01.md) | Bitcoin → Ether, 10s: does the leader's last move say where the follower goes over the same span? | +0.030 ± 0.0043 bp | 0.00037% | 12 of 12 | 97% | timing: when to send an order and when to pull one | 10.5 bp |
 | [A02](A02.md) | Bitcoin → Ether, 1min: does the leader's last move say where the follower goes over the same span? | +0.019 ± 0.0044 bp | 0.051% | 11 of 12 | 138% | timing: when to send an order and when to pull one | 10.5 bp |
 | [A08](A08.md) | Ether → Bitcoin, 10s: does the leader's last move say where the follower goes over the same span? | +0.027 ± 0.0040 bp | 0.0016% | 11 of 12 | 112% | timing: when to send an order and when to pull one | 10.5 bp |
+| [A09](A09.md) | Ether → Bitcoin, 1min: does the leader's last move say where the follower goes over the same span? | +0.028 ± 0.0069 bp | 0.057% | 12 of 12 | 92% | timing: when to send an order and when to pull one | 10.5 bp |
 
 ## Promising, needs more months
 
