@@ -1,0 +1,100 @@
+//! What the table promises beside its definitions: names, moments, the list of coins, and the real files.
+
+mod common;
+
+use std::{collections::BTreeSet, fs, path::Path};
+
+use common::{HOUR, made_up};
+use facts::{
+    Table,
+    columns::{self, Known},
+    disk,
+    not_coins::is_coin,
+};
+use lab_core::day::Day;
+
+/// Names go into `map/register.json` and stay.
+#[test]
+fn names_are_small_letters_and_hyphens() {
+    let facts = columns::all();
+    let names: BTreeSet<&str> = facts.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names.len(), facts.len(), "a name twice");
+    for fact in &facts {
+        let fine = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+        assert!(
+            fact.name.chars().all(fine) && !fact.name.starts_with('-'),
+            "{}",
+            fact.name
+        );
+        assert!(fact.meaning.len() > 10 && !fact.source.is_empty(), "{}", fact.name);
+    }
+}
+
+#[test]
+fn no_value_is_known_later_than_its_row() {
+    let table = Table::build(&made_up(14, 60));
+    let mut counted = 0;
+    for fact in table.facts() {
+        for coin in 0..table.coins.len() {
+            for hour in (0..table.hours.len()).step_by(7) {
+                let Some(known) = table.known(&fact.name, coin, hour) else {
+                    continue;
+                };
+                assert!(known <= table.hours[hour], "{}", fact.name);
+                if fact.known == Known::Settlement {
+                    assert!(
+                        known < table.hours[hour] && table.hours[hour] - known <= 24 * HOUR,
+                        "{}",
+                        fact.name
+                    );
+                }
+                counted += 1;
+            }
+        }
+    }
+    assert!(counted > 100_000, "{counted}");
+}
+
+/// The list is a copy, because the map's parts may not use the old crypto engine.
+#[test]
+fn the_same_list_of_things_that_arent_coins() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../lab/crypto/not-coins.js");
+    let source = fs::read_to_string(file).unwrap();
+    let list = source.split('`').nth(1).unwrap();
+    assert!(list.split_whitespace().count() > 250);
+    assert!(list.split_whitespace().all(|name| !is_coin(name)));
+    for coin in ["BTCUSDT", "ETHUSDT", "LUNAUSDT", "1000SHIBUSDT"] {
+        assert!(is_coin(coin));
+    }
+    let ours = include_str!("../src/not_coins.rs").split('"').nth(1).unwrap();
+    assert_eq!(ours.split_whitespace().count(), list.split_whitespace().count());
+}
+
+/// The real files: the years end where they have to, dead coins are there, and the busiest is who it was.
+#[test]
+fn the_real_table() {
+    let inputs = disk::read(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let (first, last) = ((disk::FROM / HOUR) as i32, (disk::TO / HOUR) as i32);
+    for coin in &inputs.coins {
+        let mut hours = coin.futures.iter().chain(&coin.spot).map(|b| b.hour);
+        assert!(hours.all(|h| (first..last).contains(&h)), "{}", coin.name);
+        assert!(coin.premium.iter().all(|g| g.hour < last) && coin.funding.iter().all(|s| s.t < disk::TO));
+        assert!(coin.futures.windows(2).all(|w| w[0].hour < w[1].hour), "{}", coin.name);
+        assert!(coin.funding.windows(2).all(|w| w[0].t < w[1].t), "{}", coin.name);
+    }
+    let table = Table::build(&inputs);
+    assert_eq!(table.hours.len(), 1461 * 24);
+    let at = |day: Day| table.hour(day.start()).unwrap();
+    let place = |name: &str, day: Day| table.place(table.coin(name).unwrap(), at(day));
+    assert_eq!(place("BTCUSDT", Day::of(2022, 6, 1)), Some(0));
+    assert!(
+        place("LUNAUSDT", Day::of(2022, 5, 1)).is_some(),
+        "dead coins were busy once"
+    );
+    assert_eq!(place("LUNAUSDT", Day::of(2022, 6, 1)), None);
+    let busy = |day: Day| (0..table.coins.len()).filter(|&c| table.busy(c, at(day))).count();
+    for day in [Day::of(2021, 1, 1), Day::of(2022, 1, 1), Day::of(2023, 12, 31)] {
+        assert_eq!(busy(day), 50, "{day}");
+    }
+    assert_eq!(table.first_twenty(at(Day::of(2021, 1, 1))).len(), 20);
+}
