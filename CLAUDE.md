@@ -20,7 +20,7 @@ signals evaluated over a shared pure-compute engine, one `analyze()` market-stat
 `d` per bar. Node ESM (22.13+ or 24+, see `engines` in `package.json`), Vite for the panel UI.
 
 It has two tracks (two hubs on the landing page):
-- **Crypto**: Binance USDT-M majors. Research finished; forward paper test running. Most
+- **Crypto**: Binance USDT-M majors. The first forward paper test was ended on 2026-12-31. Most
   of this file is about it.
 - **Stocks**: started 2026-10-11. US equities, with Alpaca SIP for history and Binance
   TradFi perps as the venue. Intraday only, manual entry, $10 × 3x, 5 slots. Plan and
@@ -29,7 +29,7 @@ It has two tracks (two hubs on the landing page):
 Ten scenarios are built (S1–S10). The architecture was designed as score-then-gate;
 the evidence says otherwise — **every tradeable edge is veto + geometry, and the
 score is telemetry** (`docs/S1-SCORING-DECISION.md`, `docs/S4-FINDINGS.md`).
-The project is in its **forward paper-test phase** (`docs/PAPER-TEST-PROTOCOL.md`).
+Paper book `paper-v1` ended early on 2026-12-31, without a verdict (`docs/PAPER-TEST-PROTOCOL.md`, Amendment 2). A new book in Rust is next.
 Nothing trades real capital.
 
 The engine core (`src/core/analyze.js`) was extracted **byte-identical** from the
@@ -97,7 +97,7 @@ npm run golden:capture   # regenerate baseline — deliberate act only
 npm run fetch            # rebuild the kline cache in data/
 npm run fetch-funding    # rebuild the funding cache
 npm run s1 … s10         # per-scenario backtests (see each tools/run-sN.js header)
-npm run paper            # forward paper book: refresh, recompute, update paper/ledger.json
+npm run paper            # ENDED book paper-v1: do not run
 npm run dev              # the panel (Vite, 127.0.0.1:5190) — reads paper/ledger.json, never writes it
 npm run build            # production build of the panel → dist/
 npm run preview          # serve that build on 127.0.0.1:5191
@@ -124,8 +124,8 @@ npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/
 4. **Costs are real by default.** A gross/`--costs none` run is a diagnostic that
    separates "no edge" from "an edge smaller than the cost of trading it" — never
    a tradable result. Directional holds also pay funding (`tools/lib/funding.js`).
-5. **The paper book is pre-registered.** `tools/paper/book.js` and every source it
-   fingerprints are frozen for the life of book `paper-v1`. Never edit
+5. **Every paper book is pre-registered.** Its rules and sources are frozen while it runs. `paper-v1` has ended: its
+   ledger is a finished record. Never edit
    `paper/ledger.json` by hand, never `--accept-change` without a matching dated
    amendment in `docs/PAPER-TEST-PROTOCOL.md`, and never add a gate or sleeve to
    a running book — that is a new book with its own ledger and start date.
@@ -134,7 +134,7 @@ npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/
 
 Historical testing is exhausted and **no scenario is a confirmed edge**
 (`docs/STAT-HARDENING-FINDINGS.md`). The only untouched evidence is **forward data**:
-the paper book (S2 core + S1 overlay, 4h, nine majors) runs from 2026-09-04. Status is in
+the paper book `paper-v1` (S2 core + S1 overlay, 4h, nine majors) ran from 2026-09-04 to 2026-12-30. Its last status is in
 `paper/REPORT.md`, session state in `AGENT-HANDOFF.md`, next steps in `docs/ROADMAP.md`.
 
 ## The panel (frontend)

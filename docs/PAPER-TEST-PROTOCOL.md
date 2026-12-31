@@ -161,3 +161,18 @@ other gate now would mean fitting it to the backtest (hard rule 3). So:
   late run changes is `firstSeenAt`, which records the lag.
 - `paper-monitor.js` stays as the tool for reading a backtest results file. The forward
   verdict comes from `npm run paper`.
+
+---
+
+## Amendment 2 (2026-12-31): the book is ended early
+
+**The user ended `paper-v1` on 2026-12-31** to start a new book in Rust. No rule of this protocol called for it.
+
+- **Last bar:** 2026-12-30 12:00 UTC, day 117 of 180. No position was open and no entry was pending. No drift was ever logged.
+- **S2:** 9 closed trades, all losses, E[R] −1.078. **S1:** 28 closed, E[R] +0.128, CI [−0.931, 1.723].
+- **There is no verdict.** Both sleeves were still COLLECTING, and the end was decided after these numbers had been seen. So the book counts
+  neither as passed nor as failed, for S1 or for S2.
+- **The record stays:** `paper/ledger.json` and `paper/REPORT.md` are not edited, continued or deleted. `npm run paper` must not be run again.
+- The daily Windows task is switched off, not deleted.
+- The fingerprinted sources (`5332affbd42d`) no longer have to stay frozen. Git keeps the version that produced the record.
+- **The next book is a new one:** own name, ledger, start date and rules, written down before its first bar. No trade of `paper-v1` counts in it.

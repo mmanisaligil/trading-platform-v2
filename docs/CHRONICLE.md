@@ -207,3 +207,9 @@ Built on 2026-12-28 from the archived handoffs
 
 - The user approved both merges into `feat/lab`. There were no conflicts and the engine files are unchanged.
 - Two Rust tests failed at first: their saved answers came from a test list two locks shorter. After JavaScript wrote them again, everything passed.
+
+## 2026-12-31, midday: the paper book is ended
+
+- The user ended `paper-v1` on day 117 of 180, to be free of Node and start a new book in Rust. Claude had advised letting it run, because it was
+  the only forward test. S2 stood at 9 losses out of 9, S1 at +0.128R over 28 trades. No verdict was due before 3 March 2027.
+- Phases 3 and 4 of the Rust plan were started the same morning in two parallel sessions.
