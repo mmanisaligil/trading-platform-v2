@@ -16,8 +16,8 @@
 //! A program that starts again, or a new list of contracts, begins a new file: `best3-14-2.csv.gz`. No file is ever continued.
 //!
 //! **Every group has a connection of its own, and gaps of its own** (`book3` in the journal). One connection for all contracts gets one share of a busy
-//! line, seven get seven: while other programs on this PC downloaded at full speed on 2026-12-31, one connection fell 10 s behind, seven
-//! didn't. A contract stays in its group while it is recorded. `contracts` in the first line of a file says which ones its marks speak for.
+//! line, seven get seven: while other programs on this PC downloaded at full speed on 2026-12-31, one brought 32 to 56 kB/s and was 10 s behind,
+//! seven brought 183 kB/s. Even seven fall behind when the line is fuller than that (see late messages). A contract stays in its group while it is recorded. `contracts` in the first line of a file says which ones its marks speak for.
 //!
 //! # A file
 //!
@@ -29,7 +29,7 @@
 //! - A line that starts with `=` says `=<from>,<to>`: **between these moments the stream was watched.** Without rows in
 //!   it, nothing happened. Outside of them nothing is known. Marks of one kind join without a hole while the stream runs.
 //! - Everything else is a row with the columns below, separated by commas. **Within a block, rows are ordered by contract, then by time.**
-//!   That halves the size. Sort by `ours` if the order between contracts matters.
+//!   That saves a tenth of the size. Sort by `ours` if the order between contracts matters.
 //!
 //! Prices and sizes are written as the exchange wrote them. Times are milliseconds since 1970, except in `iex`.
 //!
@@ -47,7 +47,6 @@
 //! - `best` gets a row when a best price or its size differs from the row before.
 //! - `depth` gets the first snapshot of every half second (of `event`).
 //! - Once a day has passed 2.5 GB, `best` keeps one row a second and `depth` one every two seconds for the rest of that day. The journal says so (`thinner`).
-//!
 //! - A group whose messages come more than 5 s late asks for `depth20@500ms` instead, for a quarter of an hour or longer. The journal says so (`thrifty`,
 //!   `thrifty-over`), and `best` then has at most two rows a second.
 //!
@@ -65,6 +64,7 @@
 //! When something else fills the line, messages arrive late. The marks are about our clock: watched means that messages came in, not that they were
 //! new. `ours - event` shows it on every row. If a late connection breaks, everything that was on its way is lost. So a `gap` line has
 //! both: `from`, `to` by our clock and `event_from`, `event_to` by Binance's. **Take the second pair to find out which of Binance's moments are missing.**
+//! The first gap after a start has no such pair: take the last `event` in the files before it.
 //!
 //! # The two clocks
 //!
