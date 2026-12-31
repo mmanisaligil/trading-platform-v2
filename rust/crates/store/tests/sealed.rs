@@ -68,6 +68,7 @@ fn stock_prices_and_volumes() {
     let times = [STOCKS - DAY, STOCKS - 1, STOCKS, STOCKS + 1, STOCKS + 500 * DAY];
     made.table::<6>("equity/daily/A.bin", &times);
     made.table::<6>("equity/rth/A-B.bin", &times);
+    made.table::<6>("map/iex/A-B.bin", &times);
     made.table::<2>("equity/dollars/A.bin", &times);
     let stocks = made.data().open_stocks();
     let times = |bars: Vec<store::Bar>| bars.iter().map(|b| b.t).collect::<Vec<_>>();
@@ -76,6 +77,9 @@ fn stock_prices_and_volumes() {
         times(stocks.five_minutes("A.B").unwrap().unwrap()),
         [STOCKS - DAY, STOCKS - 1]
     );
+    let iex = |ticker| made.data().iex_five_minutes(ticker);
+    assert_eq!(times(iex("A.B").unwrap().unwrap()), [STOCKS - DAY, STOCKS - 1]);
+    assert!(iex("C").unwrap().is_none() && iex("../iex/A-B").is_err());
     assert_eq!(
         stocks.dollars("A").unwrap().unwrap(),
         [(STOCKS - DAY, 1.5), (STOCKS - 1, 1.5)]

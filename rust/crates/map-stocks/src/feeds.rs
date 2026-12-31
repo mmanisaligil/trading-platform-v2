@@ -32,7 +32,7 @@ enum Both {
 /// Why one side has no trade where the other has one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Silent {
-    /// One of the 14 sessions before has no bar at all.
+    /// The day or one of the 15 sessions before has no bar at all.
     NoHistory,
     TooManyMissingBars,
     /// Range, gap or volume-weighted price give no signal.
@@ -49,7 +49,7 @@ const SILENT: [(Silent, &str); 9] = [
     (Silent::Volume, "Relative volume below the mark"),
     (Silent::NoSignal, "No signal at all that day"),
     (Silent::TooManyMissingBars, "More than 10% of the bars missing"),
-    (Silent::NoHistory, "A session without any bar in the 14 before"),
+    (Silent::NoHistory, "No bar at all that day or in one of the 15 before"),
     (Silent::TooTight, "Stop too close"),
     (Silent::TooWide, "Stop too far"),
     (Silent::GivenBack, "Half the gap given back"),
@@ -89,6 +89,8 @@ struct Case {
     session: usize,
     /// The moment of the SIP signal, or of the IEX signal where SIP has none.
     slot: usize,
+    /// The moment of the IEX trade.
+    iex_slot: Option<usize>,
     both: Both,
     /// The return at SIP prices.
     sip: Option<Trade>,
@@ -122,7 +124,7 @@ struct Ticker {
     days: usize,
     unread: usize,
     only_iex_days: usize,
-    /// Bars of all exchanges and of IEX up to 10:00, up to 11:30 and all day.
+    /// Bars of all exchanges, and how many of them IEX doesn't have, up to 10:00, up to 11:30 and all day.
     bars: [(usize, usize); 3],
     volume: (f64, f64),
     numbers: Numbers,
@@ -319,8 +321,9 @@ fn ticker(world: &World, name: &'static str, from: usize, market: [&[Option<Day>
         if let Some(iex) = iex {
             found.numbers.add(sip, iex);
             for (bars, slots) in found.bars.iter_mut().zip(BARS_UP_TO) {
-                let there = |d: &Day| d.c.iter().take(slots).filter(|c| c.is_finite()).count();
-                *bars = (bars.0 + there(sip), bars.1 + there(iex));
+                let there: Vec<usize> = (0..slots.min(sip.n)).filter(|s| sip.c[*s].is_finite()).collect();
+                let missing = there.iter().filter(|s| !iex.c[**s].is_finite()).count();
+                *bars = (bars.0 + there.len(), bars.1 + missing);
             }
             let all = |d: &Day| d.v.iter().sum::<f64>();
             found.volume = (found.volume.0 + all(sip), found.volume.1 + all(iex));
@@ -349,6 +352,7 @@ fn ticker(world: &World, name: &'static str, from: usize, market: [&[Option<Day>
             found.cases[i].push(Case {
                 session,
                 slot,
+                iex_slot: x.taken().map(|s| s.slot),
                 both,
                 sip: s.trade,
                 iex: x.trade,
@@ -375,7 +379,7 @@ fn all_tickers(world: &World) -> Result<(usize, Vec<Ticker>), String> {
 /// Every day with a trade on either side as a line of text, to check the tables with another program. Returns are shares of the
 /// price, at SIP prices and before costs. The last column names the parts that would each make IEX decide as SIP does.
 pub fn list(world: &World) -> Result<String, String> {
-    let mut lines = String::from("rule,ticker,date,both,slot,sip,iex,silent,dollars,mended\n");
+    let mut lines = String::from("rule,ticker,date,both,slot,iexSlot,sip,iex,silent,dollars,mended\n");
     for t in all_tickers(world)?.1 {
         for (rule, cases) in RULES.iter().zip(&t.cases) {
             for c in cases {
@@ -387,6 +391,7 @@ pub fn list(world: &World) -> Result<String, String> {
                     world.sessions[c.session].date.clone(),
                     format!("{:?}", c.both),
                     c.slot.to_string(),
+                    c.iex_slot.map_or(String::new(), |s| s.to_string()),
                     ret(c.sip),
                     ret(c.iex),
                     c.silent.map_or(String::new(), |s| format!("{s:?}")),
@@ -410,6 +415,7 @@ pub fn report(world: &World) -> Result<String, String> {
     numbers(&tickers, &mut page);
     marks(&tickers, &mut page);
     results(&tickers, &mut page);
+    order(&tickers, &mut page);
     groups(world, &tickers, &mut page);
     Ok(page.done())
 }
@@ -429,7 +435,7 @@ fn decisions(world: &World, tickers: &[Ticker], from: usize, page: &mut Page) {
         .iter()
         .fold((0.0, 0.0), |(a, b), t| (a + t.volume.0, b + t.volume.1));
     page.text(&format!(
-        "{} tickers, {} to {}, {days} ticker days. On {unread} of them IEX can't be read, because a session before has no bar. On {} \
+        "{} tickers, {} to {}, {days} ticker days. On {unread} of them IEX can't be read, because that day or one of the 15 sessions before has no bar. On {} \
          days only IEX can be read. IEX has {:.2}% of the shares traded.",
         tickers.len(),
         world.sessions[from].date,
@@ -483,29 +489,33 @@ fn reasons(tickers: &[Ticker], page: &mut Page) {
         page.row(&row);
     }
     page.end();
-    page.text("### Which single part, taken from SIP, would make IEX decide the same");
-    page.table("|E1|E2|E3", 1);
-    let different: Vec<Vec<[bool; PARTS.len()]>> = all
-        .iter()
-        .map(|cases| cases.iter().filter_map(|c| c.mended).collect())
-        .collect();
-    for (at, (_, name)) in PARTS.iter().enumerate() {
-        let mut row = vec![(*name).to_owned()];
-        row.extend(
-            different
-                .iter()
-                .map(|d| percent(d.iter().filter(|m| m[at]).count(), d.len())),
-        );
-        page.row(&row);
-    }
-    let mut row = vec!["No single part".to_owned()];
-    row.extend(
-        different
-            .iter()
-            .map(|d| percent(d.iter().filter(|m| !m.contains(&true)).count(), d.len())),
+    page.text("### Which single part, taken from SIP, would settle it");
+    page.table(
+        "|E1: SIP's trade comes back|E1: extra IEX trade goes away|E2: comes back|E2: goes away|E3: comes back|E3: goes away",
+        1,
     );
-    page.row(&row);
-    let mut row = vec!["Different decisions".to_owned()];
+    // Days on which SIP trades and IEX doesn't do the same, and days on which only IEX trades.
+    let different: Vec<Vec<&Case>> = all
+        .iter()
+        .flat_map(|cases| {
+            let some = |extra: bool| {
+                let those = cases
+                    .iter()
+                    .filter(|c| c.both != Both::Same && (c.both == Both::OnlyIex) == extra);
+                those.copied().collect::<Vec<_>>()
+            };
+            [some(false), some(true)]
+        })
+        .collect();
+    let mut line = |name: &str, settled: &dyn Fn([bool; PARTS.len()]) -> bool| {
+        let share = |d: &Vec<&Case>| percent(d.iter().filter(|c| c.mended.is_some_and(settled)).count(), d.len());
+        page.row(&[vec![name.to_owned()], different.iter().map(share).collect()].concat());
+    };
+    for (at, (_, name)) in PARTS.iter().enumerate() {
+        line(name, &|m| m[at]);
+    }
+    line("At least one of them", &|m| m.contains(&true));
+    let mut row = vec!["Days".to_owned()];
     row.extend(different.iter().map(|d| d.len().to_string()));
     page.row(&row);
     page.end();
@@ -543,16 +553,27 @@ fn numbers(tickers: &[Ticker], page: &mut Page) {
     line("Open of a bar, 09:45 to 11:30", " bp", 1, &|n| n.entry.clone());
     page.end();
     let missing = |at: usize| {
-        let (sip, iex) = tickers
+        let (sip, missing) = tickers
             .iter()
             .fold((0, 0), |b, t| (b.0 + t.bars[at].0, b.1 + t.bars[at].1));
-        percent(sip - iex.min(sip), sip)
+        percent(missing, sip)
     };
     page.text(&format!(
         "Bars that SIP has and IEX doesn't: {} up to 10:00, {} up to 11:30, {} over the whole day.",
         missing(0),
         missing(1),
         missing(2)
+    ));
+    let [high, low] = [0, 1].map(|at| {
+        tickers
+            .iter()
+            .flat_map(|t| t.numbers.range[at].iter().copied())
+            .collect::<Vec<_>>()
+    });
+    let beyond = high.iter().filter(|x| **x > 0.0).count() + low.iter().filter(|x| **x < 0.0).count();
+    page.text(&format!(
+        "A high or low of the first 15 minutes lies beyond SIP's in {} of the cases.",
+        percent(beyond, high.len() + low.len())
     ));
     // A split counted on one side only would show here.
     let middle = |t: &Ticker| quantile(&mut t.numbers.before.clone(), 0.5).abs();
@@ -662,9 +683,9 @@ fn results(tickers: &[Ticker], page: &mut Page) {
             cell(&b),
         ]);
         let same: Vec<&Case> = all.iter().copied().filter(|c| c.both == Both::Same).collect();
-        let only = |both: Both, side| -> String {
+        let only = |both: Both, side: fn(&Case) -> Option<Trade>| -> String {
             let some: Vec<&Case> = all.iter().copied().filter(|c| c.both == both).collect();
-            with_error(difference(&returns(&some, side), &returns(&same, sip)), 1)
+            with_error(difference(&returns(&some, side), &returns(&same, side)), 1)
         };
         let mut apart: Vec<f64> = same
             .iter()
@@ -686,6 +707,28 @@ fn results(tickers: &[Ticker], page: &mut Page) {
     );
     for row in later {
         page.row(&row);
+    }
+    page.end();
+}
+
+/// Who is first on the days with the same side at another moment, and what IEX's trades earn there.
+fn order(tickers: &[Ticker], page: &mut Page) {
+    page.text("Same side, other moment, by who trades first:");
+    page.table("|First|Trades|As SIP decides|As IEX decides", 2);
+    for (i, rule) in RULES.iter().enumerate().take(2) {
+        for (name, iex_first) in [("IEX", true), ("SIP", false)] {
+            let all = cases(tickers, i).into_iter().filter(|c| c.both == Both::OtherMoment);
+            let some: Vec<&Case> = all
+                .filter(|c| c.iex_slot.is_some_and(|x| x < c.slot) == iex_first)
+                .collect();
+            page.row(&[
+                format!("{:?}", rule.code),
+                name.into(),
+                some.len().to_string(),
+                with_error(mean(returns(&some, |c| c.sip)), 1),
+                with_error(mean(returns(&some, |c| c.iex)), 1),
+            ]);
+        }
     }
     page.end();
 }
@@ -741,7 +784,7 @@ fn groups(world: &World, tickers: &[Ticker], page: &mut Page) {
             } else {
                 "–".into()
             },
-            percent(t.bars[2].0 - t.bars[2].1.min(t.bars[2].0), t.bars[2].0),
+            percent(t.bars[2].1, t.bars[2].0),
         ];
         for cases in &t.cases {
             let refs: Vec<&Case> = cases.iter().collect();
