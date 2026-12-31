@@ -4,11 +4,9 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 49 | 2 | 0 | 1 | 0.021% |
+| money | 52 | 50 | 2 | 0 | 0 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 18 | 0 | 1 | 0 | 0.037% |
-
-**Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
 ## Real
 
@@ -107,6 +105,7 @@ Nothing.
 | [I01](I01.md) | Same facts (all full-year facts), same moments, same trees. One learns "up or down", the other the result of a trade with a stop at one unit and a target at two. Does the second choose trades with a better result than the first? | -0.087 ± 1.45 bp | 95% | 4 of 12 | -31% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.5 bp |
 | [I02](I02.md) | Same facts (all full-year facts), same moments, same trees. One learns "up or down", the other the result of a trade with a stop at one unit and a target at two. Does the second choose trades with a better result than the first? | +11.2 ± 10.3 bp | 32% | 9 of 12 | 31% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.5 bp |
 | [Z01](Z01.md) | Trees with all full-year facts of every study, whether they were found useful or not: do they add to the base, which holds round 22's and T11's facts for this question? | +3.30 ± 1.96 bp | 6.0% | 10 of 12 | 20% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.5 bp |
+| [Z02](Z02.md) | Trees with all full-year facts of every study, whether they were found useful or not: do they add to the base, which holds round 22's and T11's facts for this question? | -12.0 ± 13.4 bp | 84% | 5 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before; the trees beat the straight line with the same facts | 17.5 bp |
 
 ## Without an answer
 
