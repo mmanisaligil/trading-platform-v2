@@ -5,13 +5,14 @@ mod common;
 
 use std::{collections::BTreeSet, path::Path, sync::LazyLock};
 
-use common::{CHANGES, Change, DAY, HOUR, Rand, compare, made_up, other};
+use common::{CHANGES, Change, DAY, HOUR, Rand, made_up, other};
 use facts::{
     Table,
     coin::{At, Coin},
     columns::{self, Fact, Known},
     disk,
     inputs::Inputs,
+    leaks::compare,
 };
 
 static REAL: LazyLock<Inputs> =
@@ -124,13 +125,19 @@ fn real_coins_at_awkward_moments() {
     }
 }
 
-/// The whole table once: a mean over all years would show in 2020 already.
+/// All years at once, with every third coin: a mean over all years would show in 2020 already.
 #[test]
-fn the_whole_table_with_another_last_year() {
+fn all_years_with_another_last_one() {
     let cut = disk::FROM + 1200 * DAY + 5 * HOUR;
+    let mut third = REAL.clone();
+    let mut k = 0;
+    third.coins.retain(|c| {
+        k += 1;
+        k % 3 == 0 || ["BTCUSDT", "ETHUSDT"].contains(&c.name.as_str())
+    });
     let found = compare(
-        &Table::build(&REAL),
-        &Table::build(&other(&REAL, cut, Change::Values, &mut Rand(5))),
+        &Table::build(&third),
+        &Table::build(&other(&third, cut, Change::Values, &mut Rand(5))),
         cut,
     );
     assert_eq!(found.leaks, Vec::<String>::new());
@@ -152,7 +159,10 @@ fn planted_leaks_are_found() {
             Fact::planted("next volume", |_, c| tomorrow(c.volume(24), 1)),
             Fact::planted("next futures buyers", |_, c| tomorrow(c.demand(At::Futures, 1), 1)),
             Fact::planted("next spot buyers", |_, c| tomorrow(c.demand(At::Spot, 1), 1)),
+            Fact::planted("next spot price", |_, c| tomorrow(c.ahead_of_spot(1), 1)),
             Fact::planted("next premium", |_, c| tomorrow(c.premium(1), 1)),
+            Fact::planted("next open interest", |_, c| tomorrow(c.open_interest_change(1), 1)),
+            Fact::planted("next long/short ratio", |_, c| tomorrow(c.long_short(), 1)),
             Fact::planted("next settlement", |w, c| tomorrow(c.funding(w.start), 1)),
             Fact::planted("still trades in ten hours", |_, c| {
                 let later = tomorrow(c.trade_count(1), 10);

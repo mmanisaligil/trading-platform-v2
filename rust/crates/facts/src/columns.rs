@@ -16,6 +16,8 @@ use crate::{
 pub enum Known {
     /// The close of the hour that ended at the row's moment.
     Close,
+    /// A snapshot stamped five minutes before the row's moment, or earlier. It is taken up to a minute after its stamp.
+    Snapshot,
     /// The stamp of the last settlement before the row's moment.
     Settlement,
     /// The clock: known long before.
@@ -41,7 +43,7 @@ pub(crate) enum Make {
 pub struct Fact {
     pub name: String,
     pub meaning: String,
-    /// Folders below `data/vision`.
+    /// Folders below `data/vision`, or `data` when it begins with `map/`.
     pub source: &'static str,
     pub known: Known,
     pub(crate) make: Make,
@@ -53,6 +55,12 @@ impl Fact {
             Make::Coin(_) => About::Coin,
             Make::Market(_) => About::Market,
         }
+    }
+
+    /// Does it cover 2020 to 2023? Open interest and the long/short ratio begin in December 2021 for all coins but Bitcoin, so
+    /// they aren't among "all facts with full years" of C16, C17, I and Z.
+    pub fn full_years(&self) -> bool {
+        !self.source.contains(HELD)
     }
 
     /// For tests that plant a fault: a fact of a coin that isn't in the table.
@@ -71,6 +79,7 @@ const FUTURES: &str = "1h";
 const SPOT: &str = "spot-1h, 1h";
 const PREMIUM: &str = "premium-1h";
 const FUNDING: &str = "funding";
+const HELD: &str = "map/open-interest";
 
 /// Name, hours, in words.
 type Span = (&'static str, usize, &'static str);
@@ -132,6 +141,7 @@ fn smooth(list: &[f32], hours: usize) -> Vec<f32> {
     crate::series::moments(list.len(), |m| totals.mean(m + 1, hours))
 }
 
+/// Without the long/short ratio, which would take two years from every question about it (QUESTIONS.md).
 fn crowded(world: &World, coin: &Coin) -> Vec<f32> {
     let funding = coin.funding_units(world.start);
     let premium = in_units(&coin.premium(1), 1);
@@ -160,10 +170,10 @@ impl List {
         source: &'static str,
         make: impl Fn(&World, &Coin) -> Vec<f32> + Send + Sync + 'static,
     ) {
-        let known = if source == FUNDING {
-            Known::Settlement
-        } else {
-            Known::Close
+        let known = match source {
+            FUNDING => Known::Settlement,
+            HELD => Known::Snapshot,
+            _ => Known::Close,
         };
         self.add(name.into(), meaning.into(), source, known, Make::Coin(Box::new(make)));
     }
@@ -506,6 +516,15 @@ fn trading(list: &mut List) {
         SPOT,
         |_, c| c.spot_share(24),
     );
+    list.coin(
+        "futures-ahead-1h",
+        "The contract's move of the last hour minus the spot market's, bp. Not known when either had no trade in it or in the hour before",
+        SPOT,
+        |_, c| c.ahead_of_spot(1),
+    );
+    list.coin("futures-ahead-1h-units", "The same in units", SPOT, |_, c| {
+        in_units(&c.ahead_of_spot(1), 1)
+    });
 }
 
 fn leverage(list: &mut List) {
@@ -574,9 +593,34 @@ fn leverage(list: &mut List) {
     list.coin("funding-age", "Hours since the last settlement", FUNDING, |w, c| {
         c.funding_age(w.start)
     });
+    for (tag, hours, words) in [H1, H4, D1] {
+        list.coin(
+            format!("open-interest-change-{tag}"),
+            format!("Logarithmic change of the number of open contracts over the last {words}, bp"),
+            HELD,
+            move |_, c| c.open_interest_change(hours),
+        );
+        list.coin(
+            format!("open-interest-change-{tag}-place"),
+            format!(
+                "Share of the 720 hours before in which that change over {words} was lower. A drop in its top 10% is 0.1 or less"
+            ),
+            HELD,
+            move |_, c| place(&c.open_interest_change(hours), hours, MONTH),
+        );
+    }
     list.coin(
-        "crowded-longs-without-ratio",
-        "Average of funding and premium, each in units. The long/short ratio is missing, so this isn't `crowded-longs` yet",
+        "long-short",
+        "Accounts that are long ÷ accounts that are short, over all accounts",
+        HELD,
+        |_, c| c.long_short(),
+    );
+    list.coin("long-short-units", "The same in units", HELD, |_, c| {
+        in_units(&c.long_short(), 1)
+    });
+    list.coin(
+        "crowded-longs",
+        "Average of funding and premium, each in units",
         "funding, premium-1h",
         crowded,
     );
@@ -596,7 +640,7 @@ fn market(list: &mut List) {
                 move |w| who(w, &|c| c.moves(hours)),
             );
         }
-        for (tag, hours, words) in [H1, D1] {
+        for (tag, hours, words) in [H1, H4, D1, D7] {
             list.market(
                 format!("{name}-move-{tag}-units"),
                 format!("{title}'s move over the last {words}, in units"),
@@ -635,8 +679,8 @@ fn market(list: &mut List) {
         w.of(w.ether(), |c| c.demand(At::Spot, 24))
     });
     list.market(
-        "ether-crowded-longs-without-ratio",
-        "`crowded-longs-without-ratio` of Ether",
+        "ether-crowded-longs",
+        "`crowded-longs` of Ether",
         "funding, premium-1h",
         |w| w.of(w.ether(), |c| crowded(w, c)),
     );
@@ -718,6 +762,24 @@ fn states(list: &mut List) {
         |_, c| c.move_per_dollar(24),
     );
     list.state("price", "the price", FUTURES, |_, c| c.price());
+    list.coin(
+        "open-interest-place-90d",
+        "Share of the 90 days before the last day in which the number of open contracts was lower",
+        HELD,
+        |_, c| place(&c.open_interest(), 24, QUARTER),
+    );
+    list.coin(
+        "open-interest-change-3d",
+        "The same place minus the one three days earlier. Not known when a hole lies between",
+        HELD,
+        |_, c| {
+            let now = place(&c.open_interest(), 24, QUARTER);
+            let change = minus(&now, &earlier(&now, 72));
+            let whole = c.open_interest_change(72);
+            let known = |(x, whole): (f32, f32)| if whole.is_nan() { f32::NAN } else { x };
+            change.into_iter().zip(whole).map(known).collect()
+        },
+    );
     list.market_state("bitcoin-price", "Bitcoin's price", |w| w.of(w.bitcoin(), Coin::price));
     list.market_state("coins-rising-1d", "the share of rising coins over a day", |w| {
         w.across(|c| c.moves(24), rising)

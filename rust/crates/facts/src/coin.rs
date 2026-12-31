@@ -31,7 +31,12 @@ pub struct Coin {
     pressed: Vec<f32>,
     spot_dollars: Vec<f32>,
     spot_pressed: Vec<f32>,
+    /// The spot market's last price of an hour with a trade.
+    spot_price: Vec<f32>,
     premium: Vec<f32>,
+    /// Number of open contracts, and accounts long ÷ accounts short, at the end of the hour.
+    contracts: Vec<f32>,
+    ratio: Vec<f32>,
     funding: Vec<Settled>,
 }
 
@@ -85,7 +90,10 @@ impl Coin {
             pressed: empty(),
             spot_dollars: empty(),
             spot_pressed: empty(),
+            spot_price: empty(),
             premium: empty(),
+            contracts: empty(),
+            ratio: empty(),
             funding: Vec::new(),
         };
         let mine = |hour: i32| (start..stop).contains(&hour).then(|| (hour - start) as usize);
@@ -102,10 +110,17 @@ impl Coin {
             let Some(i) = mine(bar.hour) else { continue };
             coin.spot_dollars[i] = bar.dollars;
             coin.spot_pressed[i] = 2.0 * bar.bought - bar.dollars;
+            if bar.trades > 0.0 {
+                coin.spot_price[i] = bar.c;
+            }
         }
         for &Gap { hour, c } in &raw.premium {
             let Some(i) = mine(hour) else { continue };
             coin.premium[i] = (f64::from(c) * BP) as f32;
+        }
+        for held in &raw.held {
+            let Some(i) = mine(held.hour) else { continue };
+            (coin.contracts[i], coin.ratio[i]) = (held.contracts, held.ratio);
         }
         let from = i64::from(start) * HOUR;
         let to = i64::from(stop) * HOUR;
@@ -212,7 +227,18 @@ impl Coin {
         let (spot, futures) = (Totals::of(&self.spot_dollars), Totals::of(&self.dollars));
         self.each(|m| {
             let (spot, futures) = (spot.mean(m, hours)?, futures.mean(m, hours)?);
-            (spot + futures > 0.0).then(|| spot / (spot + futures))
+            (spot + futures > 0.0).then_some(spot / (spot + futures))
+        })
+    }
+
+    /// The contract's move minus the spot market's, bp. Only when both traded in the hours at both ends: an old price would look like
+    /// a market that follows.
+    pub fn ahead_of_spot(&self, hours: usize) -> Vec<f32> {
+        let traded = |i: usize| self.trades[i] > 0.0;
+        self.each(|m| {
+            let (now, then) = (m - 1, (m - 1).checked_sub(hours)?);
+            let step = |price: &[f32]| (f64::from(price[now]) / f64::from(price[then])).ln() * BP;
+            (traded(now) && traded(then)).then(|| step(&self.price) - step(&self.spot_price))
         })
     }
 
@@ -279,6 +305,31 @@ impl Coin {
         self.each(|m| premium.mean(m, hours))
     }
 
+    /// Number of open contracts. Only its changes and its place can be compared between coins.
+    pub fn open_interest(&self) -> Vec<f32> {
+        self.each(|m| Some(self.contracts[m - 1].into()))
+    }
+
+    /// Logarithmic change of that number over the last hours, in bp. Not known when any hour from one end to the other is missing:
+    /// around Binance's outages the number was partly summed or frozen, and a change across that isn't one.
+    pub fn open_interest_change(&self, hours: usize) -> Vec<f32> {
+        let mut whole = 0; // hours in a row up to the last one
+        let mut runs = vec![0; self.len() + 1];
+        for (i, x) in self.contracts.iter().enumerate() {
+            whole = if x.is_nan() { 0 } else { whole + 1 };
+            runs[i + 1] = whole;
+        }
+        self.each(|m| {
+            let before = f64::from(self.contracts[(m - 1).checked_sub(hours)?]);
+            (runs[m] > hours).then(|| (f64::from(self.contracts[m - 1]) / before).ln() * BP)
+        })
+    }
+
+    /// Accounts long ÷ accounts short.
+    pub fn long_short(&self) -> Vec<f32> {
+        self.each(|m| Some(self.ratio[m - 1].into()))
+    }
+
     /// For each moment how many settlements were known: those stamped before it.
     pub(crate) fn settled(&self, start: i64) -> Vec<usize> {
         let at = |m: usize| start + (self.first + m) as i64 * HOUR;
@@ -292,7 +343,7 @@ impl Coin {
     }
 
     /// `f` gets the settlements known so far, the newest last, and the moment.
-    fn from_funding(&self, start: i64, f: impl Fn(&[Settled], i64) -> Option<f64>) -> Vec<f32> {
+    fn with_funding(&self, start: i64, f: impl Fn(&[Settled], i64) -> Option<f64>) -> Vec<f32> {
         let settled = self.settled(start);
         self.each(|m| f(&self.funding[..settled[m]], start + (self.first + m) as i64 * HOUR))
     }
@@ -300,7 +351,7 @@ impl Coin {
     /// The same for facts that only change with a settlement: computed once for each.
     fn at_settlements(&self, start: i64, f: impl Fn(&[Settled]) -> Option<f64>) -> Vec<f32> {
         let last = std::cell::Cell::new((usize::MAX, None));
-        self.from_funding(start, |s, now| {
+        self.with_funding(start, |s, now| {
             fresh(s, now)?;
             if last.get().0 != s.len() {
                 last.set((s.len(), f(s)));
@@ -311,14 +362,14 @@ impl Coin {
 
     /// The last settled rate for eight hours, in bp.
     pub fn funding(&self, start: i64) -> Vec<f32> {
-        self.from_funding(start, |s, now| {
+        self.with_funding(start, |s, now| {
             fresh(s, now)?.last().map(|_| per_eight(s, s.len() - 1))?
         })
     }
 
     /// What a holder paid over the last days, in bp.
     pub fn funding_paid(&self, start: i64, days: i64) -> Vec<f32> {
-        self.from_funding(start, |s, now| {
+        self.with_funding(start, |s, now| {
             let paid = fresh(s, now)?
                 .iter()
                 .rev()
@@ -359,7 +410,7 @@ impl Coin {
 
     /// Hours between the last two settlements.
     pub fn funding_hours(&self, start: i64) -> Vec<f32> {
-        self.from_funding(start, |s, now| fresh(s, now).and_then(|s| gap(s, s.len() - 1)))
+        self.with_funding(start, |s, now| fresh(s, now).and_then(|s| gap(s, s.len() - 1)))
     }
 
     /// The middle distance of settlements in the month before the last one.
@@ -375,7 +426,7 @@ impl Coin {
 
     /// Hours since the last settlement.
     pub fn funding_age(&self, start: i64) -> Vec<f32> {
-        self.from_funding(start, |s, now| {
+        self.with_funding(start, |s, now| {
             Some((now - fresh(s, now)?.last()?.t) as f64 / HOUR as f64)
         })
     }

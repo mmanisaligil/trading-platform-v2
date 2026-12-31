@@ -189,6 +189,13 @@ fn trading_and_demand() {
                 }
             }
             world.check("dollars-30d", k, m, (slow.dollars(m - 720, m) / 30.0).log10());
+            let coin = &world.inputs.coins[k];
+            let ahead = |m: usize| {
+                let spot = f64::from(coin.spot[m - 1].c) / f64::from(coin.spot[m - 2].c);
+                slow.moved(m, 1) - spot.ln() * 1e4
+            };
+            world.check("futures-ahead-1h", k, m, ahead(m));
+            world.check("futures-ahead-1h-units", k, m, ahead(m) / sd(&month(m, 1, ahead)));
         }
     }
 }
@@ -269,6 +276,79 @@ fn premium_and_funding() {
         let (m, slot) = (100 * 24 + 8, (100 * 24 + 8) / 8 - 1);
         world.check("funding", k, m, f64::from(coin.funding[slot].rate) * 1e4);
         world.check("funding", k, m + 1, f64::from(coin.funding[slot + 1].rate) * 1e4);
+    }
+}
+
+#[test]
+fn open_interest_and_crowded_longs() {
+    let world = World::new();
+    for k in COINS {
+        let coin = &world.inputs.coins[k];
+        let held = |m: usize| coin.held[m - 1];
+        let change =
+            |m: usize, hours: usize| (f64::from(held(m).contracts) / f64::from(held(m - hours).contracts)).ln() * 1e4;
+        for m in MOMENTS {
+            for (tag, hours) in [("1h", 1), ("4h", 4), ("1d", 24)] {
+                world.check(&format!("open-interest-change-{tag}"), k, m, change(m, hours));
+                let before = month(m, hours, |m| change(m, hours));
+                let place = lower(&before, change(m, hours));
+                world.check(&format!("open-interest-change-{tag}-place"), k, m, place);
+            }
+            let ratio = |m: usize| f64::from(held(m).ratio);
+            let units = ratio(m) / sd(&month(m, 1, ratio));
+            world.check("long-short", k, m, ratio(m));
+            world.check("long-short-units", k, m, units);
+            let at = |name: &str| {
+                let row = world.table.at(world.table.coin(&coin.name).unwrap(), m);
+                f64::from(world.table.fact(name).unwrap()[row])
+            };
+            let crowded = (at("funding-units") + at("premium-units")) / 2.0;
+            world.check("crowded-longs", k, m, crowded);
+        }
+        let place = |m: usize| {
+            let before: Vec<f64> = (m - 24 - 2159..=m - 24).map(|m| held(m).contracts.into()).collect();
+            lower(&before, held(m).contracts.into())
+        };
+        let m = MOMENTS[1];
+        world.check("open-interest-place-90d", k, m, place(m));
+        world.check("open-interest-change-3d", k, m, place(m) - place(m - 72));
+    }
+}
+
+/// Around Binance's outages open interest is missing, and then so is every change with such an hour at either end or between.
+#[test]
+fn a_hole_in_open_interest_breaks_every_change_across_it() {
+    let mut inputs = made_up(12, 140);
+    let (from, to) = (115 * 24, 115 * 24 + 30); // hours that begin then are missing
+    for (i, held) in inputs.coins[6].held.iter_mut().enumerate() {
+        if (from..to).contains(&i) {
+            held.contracts = f32::NAN;
+        }
+    }
+    // For the source a missing row and an empty one are the same.
+    let mut without = inputs.clone();
+    without.coins[6].held.retain(|h| !h.contracts.is_nan());
+    for table in [Table::build(&inputs), Table::build(&without)] {
+        let coin = table.coin("C06USDT").unwrap();
+        for (name, hours) in [
+            ("open-interest-change-1h", 1),
+            ("open-interest-change-4h", 4),
+            ("open-interest-change-1d", 24),
+            ("open-interest-change-1d-place", 24),
+            ("open-interest-change-3d", 72),
+        ] {
+            let list = table.fact(name).unwrap();
+            for m in from - 100..to + 200 {
+                // At moment m the change goes from the end of hour m - 1 - hours to the end of hour m - 1.
+                let across = m > from && m - 1 - hours < to;
+                assert_eq!(list[table.at(coin, m)].is_nan(), across, "{name}, {m}");
+            }
+        }
+        let place = table.fact("open-interest-place-90d").unwrap();
+        for m in from - 100..to + 200 {
+            assert_eq!(place[table.at(coin, m)].is_nan(), m > from && m <= to, "{m}");
+        }
+        assert!(!table.fact("crowded-longs").unwrap()[table.at(coin, from + 5)].is_nan());
     }
 }
 

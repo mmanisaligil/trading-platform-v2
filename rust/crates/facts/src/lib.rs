@@ -17,6 +17,7 @@ pub mod columns;
 pub mod disk;
 pub mod inputs;
 pub mod kinds;
+pub mod leaks;
 pub mod not_coins;
 pub mod series;
 pub mod waiting;
@@ -142,7 +143,7 @@ impl Table {
             return None;
         }
         match self.facts[i].known {
-            Known::Close => Some(self.hours[hour]),
+            Known::Close | Known::Snapshot => Some(self.hours[hour]),
             Known::Settlement => {
                 let coin = &self.world.coins[coin];
                 let known = coin.settled(self.world.start)[hour - coin.first];

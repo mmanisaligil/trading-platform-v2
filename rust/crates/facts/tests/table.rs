@@ -9,9 +9,41 @@ use facts::{
     Table,
     columns::{self, Known},
     disk,
-    not_coins::is_coin,
+    inputs::Hourly,
+    not_coins::{WERE_COINS, was_coin},
 };
 use lab_core::day::Day;
+use store::Data;
+
+/// docs/research/map/TABLE.md lists every column, and names none in its list of questions that isn't there. KINDS.md sorts every one.
+#[test]
+fn the_pages_know_every_column() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/research/map");
+    let [table, kinds] = ["TABLE.md", "KINDS.md"].map(|page| fs::read_to_string(docs.join(page)).unwrap());
+    let facts = columns::all();
+    for fact in &facts {
+        let line = format!("| `{}` | {}.", fact.name, fact.meaning);
+        assert!(
+            table.contains(&line),
+            "TABLE.md: run `cargo run -p facts --example table` for {}",
+            fact.name
+        );
+        assert!(kinds.contains(&format!("`{}`", fact.name)), "KINDS.md: {}", fact.name);
+    }
+    let names: BTreeSet<&str> = facts.iter().map(|f| f.name.as_str()).collect();
+    let questions = table
+        .split_once("## Question")
+        .unwrap()
+        .1
+        .split_once("\n## ")
+        .unwrap()
+        .0;
+    let used: Vec<&str> = questions.split('`').skip(1).step_by(2).collect();
+    assert!(used.len() > 60);
+    for name in used {
+        assert!(names.contains(name), "no column {name}");
+    }
+}
 
 /// Names go into `map/register.json` and stay.
 #[test]
@@ -62,12 +94,56 @@ fn the_same_list_of_things_that_arent_coins() {
     let source = fs::read_to_string(file).unwrap();
     let list = source.split('`').nth(1).unwrap();
     assert!(list.split_whitespace().count() > 250);
-    assert!(list.split_whitespace().all(|name| !is_coin(name)));
+    let coins: Vec<&str> = list.split_whitespace().filter(|name| was_coin(name)).collect();
+    assert_eq!(
+        coins,
+        ["ANTUSDT", "MDTUSDT", "NUUSDT"],
+        "names that stocks took over later"
+    );
     for coin in ["BTCUSDT", "ETHUSDT", "LUNAUSDT", "1000SHIBUSDT"] {
-        assert!(is_coin(coin));
+        assert!(was_coin(coin));
     }
     let ours = include_str!("../src/not_coins.rs").split('"').nth(1).unwrap();
     assert_eq!(ours.split_whitespace().count(), list.split_whitespace().count());
+}
+
+/// The hourly rows of open interest are the last five-minute snapshots that could be used by then, found a second time the slow way.
+#[test]
+fn open_interest_is_the_newest_that_was_known() {
+    let map = Data::find(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap().open_map();
+    let series = map.open_interest("BTCUSDT").unwrap().unwrap();
+    let held = disk::hold(&series);
+    assert!(held.len() > 28_000 && held.windows(2).all(|w| w[0].hour < w[1].hour));
+    let mut holes = 0;
+    for h in &held {
+        let over = (i64::from(h.hour) + 1) * HOUR;
+        let begun = over - HOUR - 300_000;
+        let row = ((begun - series.time(0)) / 300_000 + 12) as usize;
+        assert!(series.known(row) == over && series.known(row + 1) > over);
+        let whole = (row - 11..=row).all(|r| series.rows()[r].contracts > 0.0);
+        if whole {
+            assert_eq!(h.contracts, series.rows()[row].contracts);
+        } else {
+            assert!(h.contracts.is_nan(), "a hole within the hour");
+            holes += 1;
+        }
+    }
+    assert!((1..300).contains(&holes), "{holes}");
+}
+
+/// Facts that don't cover the years stay out of the questions about all facts with full years (C16, C17, I and Z).
+#[test]
+fn full_years() {
+    let part: Vec<String> = columns::all()
+        .into_iter()
+        .filter(|f| !f.full_years())
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(part.len(), 10, "{part:?}");
+    assert!(
+        part.iter()
+            .all(|n| n.starts_with("open-interest") || n.starts_with("long-short"))
+    );
 }
 
 /// The real files: the years end where they have to, dead coins are there, and the busiest is who it was.
@@ -81,6 +157,16 @@ fn the_real_table() {
         assert!(coin.premium.iter().all(|g| g.hour < last) && coin.funding.iter().all(|s| s.t < disk::TO));
         assert!(coin.futures.windows(2).all(|w| w[0].hour < w[1].hour), "{}", coin.name);
         assert!(coin.funding.windows(2).all(|w| w[0].t < w[1].t), "{}", coin.name);
+    }
+    for (name, _, first, last) in WERE_COINS {
+        let coin = inputs.coins.iter().find(|c| c.name == *name).unwrap();
+        let day = |b: Option<&Hourly>| Day::at(i64::from(b.unwrap().hour) * HOUR).to_string();
+        let mut traded = coin.futures.iter().filter(|b| b.trades > 0.0);
+        assert_eq!(
+            (day(traded.next()), day(traded.next_back())),
+            (first.to_string(), last.to_string()),
+            "{name}"
+        );
     }
     let table = Table::build(&inputs);
     assert_eq!(table.hours.len(), 1461 * 24);

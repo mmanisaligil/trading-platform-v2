@@ -1,5 +1,8 @@
-//! Contracts that are not coins, copied from `lab/crypto/not-coins.js` (`tests/table.rs` compares): stocks, metals, energy, currencies and indexes
-//! (underlyingType in Binance's exchangeInfo, read 2026-12-29), plus stablecoins and gold tokens.
+//! Contracts that are not coins, **as they were in the years of the map.**
+//!
+//! `NOT_COINS` is a copy of `lab/crypto/not-coins.js` (`tests/table.rs` compares): stocks, metals, energy, currencies and indexes
+//! (underlyingType in Binance's exchangeInfo, read 2026-12-29), plus stablecoins and gold tokens. It says what a name means today.
+//! Binance gave some names of dead coins to stocks, so `WERE_COINS` takes those back.
 
 const NOT_COINS: &str = "
 AAOIUSDT AAPLUSDT ABBVUSDT ACNUSDT ADBEUSDT AGPUUSDT AKAMUSDT ALABUSDT ALLUSDT AMATUSDT AMCUSDT AMDLUSDT AMDUSDT
@@ -26,6 +29,17 @@ TUSDUSDT TWSTUSDT TXNUSDT TZAUSDT UBERUSDT UNHUSDT UNITREEUSDT URNMUSDT USARUSDT
 USDEUSDT USDEXUSDT USDPUSDT UVXYUSDT VKTXUSDT VRTUSDT VSTUSDT VUSDT WDCUSDT WENUSDT WMTUSDT XAGUSDT XAUTUSDT
 XAUUSDT XBIUSDT XIAOMIUSDT XLEUSDT XOMUSDT XPDUSDT XPTUSDT XUSDUSDT ZCSHUSDT ZHIPUUSDT ZHONGJIUSDT ZMUSDT ZSUSDT";
 
-pub fn is_coin(contract: &str) -> bool {
-    !NOT_COINS.split_whitespace().any(|name| name == contract)
+/// Contracts of that list that were a coin until 2024: contract, coin, its first and its last day of trading within the map's years.
+/// Found by looking at every name of the list that has an hourly bar before 2024. The others among them are what the list says:
+/// baskets of coins (BLUEBIRD, BTCDOM, DEFI, FOOTBALL) and a stablecoin (USDC).
+pub const WERE_COINS: &[(&str, &str, &str, &str)] = &[
+    ("ANTUSDT", "Aragon", "2021-12-27", "2023-12-31"),
+    ("MDTUSDT", "Measurable Data", "2023-06-30", "2023-12-31"),
+    ("NUUSDT", "NuCypher", "2021-10-21", "2022-02-15"),
+];
+
+/// Was this contract a coin from 2020 to 2023? Not an answer for any later year.
+pub fn was_coin(contract: &str) -> bool {
+    let not_today = NOT_COINS.split_whitespace().any(|name| name == contract);
+    !not_today || WERE_COINS.iter().any(|(name, ..)| *name == contract)
 }

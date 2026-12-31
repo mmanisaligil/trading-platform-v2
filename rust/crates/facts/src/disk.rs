@@ -12,11 +12,14 @@ use std::{
 
 use lab_core::day::{Day, HOUR};
 use rayon::prelude::*;
-use store::Data;
+use store::{
+    Data,
+    map::{Interest, Series},
+};
 
 use crate::{
-    inputs::{Gap, Hourly, Inputs, RawCoin, Settled, over},
-    not_coins::is_coin,
+    inputs::{Gap, Held, Hourly, Inputs, RawCoin, Settled, over},
+    not_coins::was_coin,
 };
 
 /// The years of the map for crypto (docs/MAP-DESIGN.md, rule 2), end not included.
@@ -80,11 +83,35 @@ fn hourly(rows: &[[f64; 8]]) -> Vec<Hourly> {
     rows.iter().map(bar).filter(|b| over(b.hour) <= TO).collect()
 }
 
+/// For the end of every hour of the table the newest snapshot that could be used then; nothing older takes its place. The number of
+/// contracts is missing as soon as one of the hour's twelve snapshots is, so that a change over any span shows a hole between its
+/// ends. The reader marks what its list of faulty coins and days (docs/research/map/DATA.md) names as missing.
+pub fn hold(series: &Series<Interest>) -> Vec<Held> {
+    let hours = (FROM / HOUR) as i32..(TO / HOUR) as i32;
+    let in_an_hour = (HOUR / series.step()) as usize;
+    let one = |hour: i32| {
+        let newest = series.newest(over(hour))?;
+        let row = series.rows()[newest];
+        let number = |x: f32| if x > 0.0 { x } else { f32::NAN };
+        let snapshots = &series.rows()[(newest + 1).checked_sub(in_an_hour)?..=newest];
+        let whole = snapshots.iter().all(|s| s.contracts > 0.0);
+        Some(Held {
+            hour,
+            contracts: if whole { row.contracts } else { f32::NAN },
+            ratio: number(row.all_accounts),
+        })
+    };
+    let known = |h: &Held| !(h.contracts.is_nan() && h.ratio.is_nan());
+    hours.filter_map(one).filter(known).collect()
+}
+
 /// Every coin contract that traded in the map's years. `from` is a folder at or below the one that holds `data`.
+/// It reads the files each time, so new files are in the next table without a cache to renew.
 pub fn read(from: &Path) -> Result<Inputs, String> {
     let root = root(from)?;
-    let crypto = Data::at(&root)?.open_crypto();
-    let contracts: Vec<String> = crypto.contracts()?.into_iter().filter(|c| is_coin(c)).collect();
+    let data = Data::at(&root)?;
+    let (crypto, map) = (data.open_crypto(), data.open_map());
+    let contracts: Vec<String> = crypto.contracts()?.into_iter().filter(|c| was_coin(c)).collect();
     let one = |name: &String| -> Result<Option<RawCoin>, String> {
         // A look at the first row spares reading the coins that came later.
         let mut futures = crypto.hours(name)?;
@@ -116,6 +143,7 @@ pub fn read(from: &Path) -> Result<Inputs, String> {
             spot: hourly(&spot),
             premium: premium.iter().map(gap).collect(),
             funding: funding.iter().map(settled).filter(|s| s.t < TO).collect(),
+            held: map.open_interest(name)?.map_or_else(Vec::new, |s| hold(&s)),
         }))
     };
     let coins = contracts.par_iter().map(one).collect::<Result<Vec<_>, _>>()?;

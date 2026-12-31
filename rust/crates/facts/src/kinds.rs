@@ -19,23 +19,40 @@ pub struct Kinds {
 /// Fewer rows in common than this say nothing.
 const FEWEST: usize = 1000;
 
-/// Facts from `least` average correlation on are one kind. Rows are the busy coins at every `step`th hour of `hours`.
-pub fn kinds(table: &Table, names: &[String], hours: std::ops::Range<usize>, step: usize, least: f32) -> Kinds {
-    let rows: Vec<usize> = hours
-        .step_by(step)
-        .flat_map(|h| {
-            (0..table.coins.len())
-                .filter(move |&c| table.busy(c, h))
-                .map(move |c| table.at(c, h))
-        })
-        .collect();
-    let ranked: Vec<Vec<f32>> = names
-        .iter()
-        .map(|name| {
-            let all = table.compute(name).unwrap_or_else(|| panic!("no fact {name}"));
-            ranks(&rows.iter().map(|&i| all[i]).collect::<Vec<_>>())
-        })
-        .collect();
+/// Every fact in the rows of the busy coins at every so many hours.
+pub struct Sample {
+    names: Vec<String>,
+    /// The hour of each row, in order.
+    hours: Vec<usize>,
+    values: Vec<Vec<f32>>,
+}
+
+impl Sample {
+    pub fn of(table: &Table, step: usize) -> Self {
+        let busy = |h: usize| (0..table.coins.len()).filter(move |&c| table.busy(c, h));
+        let rows: Vec<(usize, usize)> = (0..table.hours.len())
+            .step_by(step)
+            .flat_map(|h| busy(h).map(move |c| (h, table.at(c, h))))
+            .collect();
+        let one = |name: &String| -> Vec<f32> {
+            let all = table.compute(name).expect("its own fact");
+            rows.iter().map(|&(_, i)| all[i]).collect()
+        };
+        let names: Vec<String> = table.facts().iter().map(|f| f.name.clone()).collect();
+        Self {
+            values: names.iter().map(one).collect(),
+            hours: rows.iter().map(|r| r.0).collect(),
+            names,
+        }
+    }
+}
+
+/// Facts from `least` average correlation on are one kind, over the rows of these hours.
+pub fn kinds(sample: &Sample, hours: std::ops::Range<usize>, least: f32) -> Kinds {
+    let place = |h: usize| sample.hours.partition_point(|&x| x < h);
+    let rows = place(hours.start)..place(hours.end);
+    let names = &sample.names;
+    let ranked: Vec<Vec<f32>> = sample.values.par_iter().map(|v| ranks(&v[rows.clone()])).collect();
     let n = names.len();
     let together: Vec<f32> = (0..n * n)
         .into_par_iter()

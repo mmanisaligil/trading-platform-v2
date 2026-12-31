@@ -32,6 +32,16 @@ pub struct Settled {
     pub rate: f32,
 }
 
+/// Who holds the contract, from the newest snapshot that could be used at the end of an hour (`disk::hold`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Held {
+    pub hour: i32,
+    /// Number of open contracts, never dollars.
+    pub contracts: f32,
+    /// Accounts that are long ÷ accounts that are short, over all accounts.
+    pub ratio: f32,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RawCoin {
     pub name: String,
@@ -39,6 +49,7 @@ pub struct RawCoin {
     pub spot: Vec<Hourly>,
     pub premium: Vec<Gap>,
     pub funding: Vec<Settled>,
+    pub held: Vec<Held>,
 }
 
 /// Every contract that isn't something else than a coin, dead ones included, in the order of their names.
@@ -66,6 +77,7 @@ impl Inputs {
             spot: c.spot.iter().filter(|b| bar(b.hour)).copied().collect(),
             premium: c.premium.iter().filter(|b| bar(b.hour)).copied().collect(),
             funding: c.funding.iter().filter(|s| from <= s.t && s.t < to).copied().collect(),
+            held: c.held.iter().filter(|b| bar(b.hour)).copied().collect(),
         });
         Self {
             from,

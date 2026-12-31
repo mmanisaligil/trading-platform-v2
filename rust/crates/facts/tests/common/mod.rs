@@ -1,10 +1,7 @@
 //! Made-up coins, and another future for real or made-up inputs.
 #![allow(dead_code)] // each test file uses its own part
 
-use facts::{
-    Table,
-    inputs::{Gap, Hourly, Inputs, RawCoin, Settled},
-};
+use facts::inputs::{Gap, Held, Hourly, Inputs, RawCoin, Settled};
 
 pub const HOUR: i64 = 3_600_000;
 pub const DAY: i64 = 24 * HOUR;
@@ -49,6 +46,7 @@ pub fn made_up(coins: usize, days: i64) -> Inputs {
             ..RawCoin::default()
         };
         let mut price = 100.0 * (k + 1) as f64;
+        let (mut holders, mut contracts) = (Rand(1000 + k as u64), 1e6);
         for (i, m) in market.iter().enumerate() {
             let alive = match k {
                 2 => i < hours * 3 / 4,
@@ -84,13 +82,21 @@ pub fn made_up(coins: usize, days: i64) -> Inputs {
             if alive {
                 raw.futures
                     .push(bar(dollars, dollars * a, (100.0 * (1.0 + rand.draw())).floor()));
-                raw.spot.push(bar(spot, spot * b, 50.0));
+                let mut own = bar(spot, spot * b, 50.0);
+                own.c *= 1.0 + 0.002 * holders.draw() as f32;
+                raw.spot.push(own);
             } else if k != 4 {
                 raw.futures.push(bar(0.0, 0.0, 0.0)); // Binance goes on printing flat bars
             }
             raw.premium.push(Gap {
                 hour,
                 c: ((rand.draw() - 0.5) * 0.001) as f32,
+            });
+            contracts *= 1.0 + (holders.draw() - 0.5) * 0.03;
+            raw.held.push(Held {
+                hour,
+                contracts: contracts as f32,
+                ratio: (1.0 + holders.draw()) as f32,
             });
             if i % 8 == 0 {
                 raw.funding.push(Settled {
@@ -177,6 +183,18 @@ pub fn other(inputs: &Inputs, cut: i64, change: Change, rand: &mut Rand) -> Inpu
             }
         }
         coin.premium.retain(|g| g.hour < last);
+        coin.held.retain(|b| known(b.hour) || change != Change::Cut);
+        for b in coin.held.iter_mut().filter(|b| !known(b.hour)) {
+            match change {
+                Change::Values => {
+                    b.contracts *= (0.5 + rand.draw()) as f32;
+                    b.ratio *= (0.5 + rand.draw()) as f32;
+                }
+                Change::Later => b.hour += 1,
+                _ => {}
+            }
+        }
+        coin.held.retain(|b| b.hour < last);
         // A settlement stamped at the very moment of the cut isn't known at it.
         coin.funding.retain(|s| s.t < cut || change != Change::Cut);
         for s in coin.funding.iter_mut().filter(|s| s.t >= cut) {
@@ -189,62 +207,4 @@ pub fn other(inputs: &Inputs, cut: i64, change: Change, rand: &mut Rand) -> Inpu
         coin.funding.retain(|s| s.t < inputs.to);
     }
     out
-}
-
-/// What the comparison of two futures found, one entry for each fact of the table and a last one for the list of busy coins.
-#[derive(Clone, Debug, Default)]
-pub struct Found {
-    /// Rows up to the cut that differ, the first few in words.
-    pub leaks: Vec<String>,
-    /// Facts with a row after the cut that differs.
-    pub moved: Vec<String>,
-}
-
-fn same(a: f32, b: f32) -> bool {
-    a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
-}
-
-/// Compares every row of both tables, coin by coin and by name: a coin that only one of them has must not be known in the
-/// other's past.
-pub fn compare(a: &Table, b: &Table, cut: i64) -> Found {
-    let n = a.hours.len();
-    assert_eq!(a.hours, b.hours);
-    let past = a.hours.partition_point(|&t| t <= cut);
-    let mut names: Vec<&String> = a.coins.iter().chain(&b.coins).collect();
-    names.sort();
-    names.dedup();
-    let pairs: Vec<(&String, Option<usize>, Option<usize>)> =
-        names.iter().map(|name| (*name, a.coin(name), b.coin(name))).collect();
-    let mut found = Found::default();
-    let mut look = |fact: &str, x: &dyn Fn(usize, usize) -> f32, y: &dyn Fn(usize, usize) -> f32| {
-        let mut moved = false;
-        for &(name, i, j) in &pairs {
-            let at = |which: Option<usize>, get: &dyn Fn(usize, usize) -> f32, h| which.map_or(f32::NAN, |c| get(c, h));
-            for h in 0..n {
-                let (p, q) = (at(i, x, h), at(j, y, h));
-                if same(p, q) {
-                    continue;
-                }
-                if h < past {
-                    found.leaks.push(format!(
-                        "{fact}, {name}, {} hours before the cut: {p} or {q}",
-                        past - 1 - h
-                    ));
-                    break;
-                }
-                moved = true;
-                break;
-            }
-        }
-        if moved {
-            found.moved.push(fact.to_owned());
-        }
-    };
-    for fact in a.facts() {
-        let (x, y) = (a.compute(&fact.name).unwrap(), b.compute(&fact.name).unwrap());
-        look(&fact.name, &|c, h| x[a.at(c, h)], &|c, h| y[b.at(c, h)]);
-    }
-    let place = |t: &Table, c, h| t.place(c, h).map_or(f32::NAN, |p| p as f32);
-    look("the busy coins", &|c, h| place(a, c, h), &|c, h| place(b, c, h));
-    found
 }
