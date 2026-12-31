@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 5 | 0 | 0 | 47 | 0.021% |
+| money | 52 | 6 | 0 | 0 | 46 | 0.021% |
 | timing | 17 | 6 | 0 | 0 | 11 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -34,6 +34,7 @@ Nothing.
 | [A07](A07.md) | Bitcoin → Ether, 1w: does the leader's last move say where the follower goes over the same span? | +3.03 ± 2.57 bp | 13% | 6 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 | [A10](A10.md) | Ether → Bitcoin, 15min: does the leader's last move say where the follower goes over the same span? | +0.085 ± 0.053 bp | 6.8% | 9 of 12 | 1% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 10.5 bp |
 | [A11](A11.md) | Ether → Bitcoin, 1h: does the leader's last move say where the follower goes over the same span? | +0.14 ± 0.10 bp | 9.4% | 7 of 12 | 32% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 10.5 bp |
+| [A12](A12.md) | Ether → Bitcoin, 4h: does the leader's last move say where the follower goes over the same span? | +0.00052 ± 0.057 bp | 50% | 6 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before; goes in the direction that was asked | 10.5 bp |
 
 ## Without an answer
 
