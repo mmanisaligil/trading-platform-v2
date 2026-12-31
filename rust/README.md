@@ -81,6 +81,8 @@ temporary copy of the test list (`crates/cli/tests/rehearsal.rs`). The program k
 - **They go as far as the JavaScript ones do.** Most end at the sealed date. Macro series and five-minute bars go past it, and `store` cuts them
   while reading.
 - **Keys** come from the main checkout's `.env`. Only `net` reads them, and no message contains an address, because FRED's key is part of it.
+- **The map's data** (`lab fetch map <what> --into <the folder data/map>`) is new: 2020 to 2023 only, read through `Data::open_map()`. What there is, what
+  is wrong with it and how to complete it: [DATA](../docs/research/map/DATA.md).
 - **Not here:** SEC filings, which need a contact address, prices for the old engine in `data/perp`, and the one-off downloads of failed ideas.
 
 ## A paper book
