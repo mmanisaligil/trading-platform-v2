@@ -48,6 +48,9 @@
 //! - `depth` gets the first snapshot of every half second (of `event`).
 //! - Once a day has passed 2.5 GB, `best` keeps one row a second and `depth` one every two seconds for the rest of that day. The journal says so (`thinner`).
 //!
+//! - A group whose messages come more than 5 s late asks for `depth20@500ms` instead, for a quarter of an hour or longer. The journal says so (`thrifty`,
+//!   `thrifty-over`), and `best` then has at most two rows a second.
+//!
 //! Every snapshot carries the number of the one before. If one is missing, the journal has a `lost` line for that contract. The
 //! separate stream of best prices has no such number and needs three times the traffic.
 //!
@@ -56,6 +59,12 @@
 //! Measured on a quiet morning (2026-12-31, 35 contracts): best 0.2, depth 0.6 GB a day. The ceiling, if every contract changed all day:
 //! 35 contracts x 172,800 half seconds x about 160 bytes = 1.0 GB of depth, and 35 x 864,000 x about 20 bytes = 0.6 GB of best prices.
 //! Livelier numbers compress worse, so the 2.5 GB rule stands behind that.
+//!
+//! # Late messages
+//!
+//! When something else fills the line, messages arrive late. The marks are about our clock: watched means that messages came in, not that they were
+//! new. `ours - event` shows it on every row. If a late connection breaks, everything that was on its way is lost. So a `gap` line has
+//! both: `from`, `to` by our clock and `event_from`, `event_to` by Binance's. **Take the second pair to find out which of Binance's moments are missing.**
 //!
 //! # The two clocks
 //!

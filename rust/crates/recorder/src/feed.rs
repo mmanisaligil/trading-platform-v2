@@ -1,10 +1,15 @@
 //! The parts that wait: connections, the daily list, IEX and the disk. They only send events to the keeper.
 
-use std::{path::PathBuf, pin::Pin, sync::Arc, time::Duration};
+use std::{
+    path::PathBuf,
+    pin::Pin,
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
 
 use net::{Alpaca, AlpacaPath, Binance, BinanceFailure, BinancePath, Failure, Heard, Route, Streams};
 use tokio::{
-    sync::{Notify, mpsc::Sender, oneshot, watch},
+    sync::{mpsc::Sender, oneshot, watch},
     task::JoinHandle,
     time::{Instant, sleep, sleep_until, timeout},
 };
@@ -13,7 +18,7 @@ use us_session::ny_to_utc_ms;
 use crate::{
     contracts::{Choice, choose},
     format::Feed,
-    keeper::Event,
+    keeper::{Event, Wish},
     pace::Pace,
     time::{Clock, DAY, day, day_start},
 };
@@ -59,11 +64,17 @@ struct Line {
     pace: Pace,
     out: Out,
     conn: u64,
+    wish: Arc<Wish>,
 }
 
 impl Line {
-    fn open(&mut self, names: Vec<String>) -> Connection {
+    fn open(&mut self, mut names: Vec<String>) -> Connection {
         self.conn += 1;
+        if self.wish.thrifty.load(Ordering::Relaxed) {
+            for name in &mut names {
+                *name = name.replace("@100ms", "@500ms");
+            }
+        }
         let (heard, is_heard) = watch::channel(false);
         let (quit, stop) = oneshot::channel();
         let (streams, out, dead) = (self.streams.clone(), self.out.clone(), self.pace.dead);
@@ -141,13 +152,13 @@ async fn read(
 
 // ── a feed ─────────────────────────────────────────────────────────
 
-/// Keeps a feed running for good. `names` may change, `anew` asks for another connection.
+/// Keeps a feed running for good. `names` may change, `wish` asks for another connection.
 pub async fn keep_open(
     feed: Feed,
     route: Route,
     streams: Arc<Streams>,
     mut names: watch::Receiver<Vec<String>>,
-    anew: Arc<Notify>,
+    wish: Arc<Wish>,
     pace: Pace,
     out: Out,
 ) {
@@ -161,6 +172,7 @@ pub async fn keep_open(
         pace,
         out,
         conn: 0,
+        wish: wish.clone(),
     };
     let mut pause = pace.first_pause;
     let ask = names.borrow_and_update().clone();
@@ -198,7 +210,7 @@ pub async fn keep_open(
                 }
                 next_try = Some(Instant::now());
             }
-            () = anew.notified(), if next.is_none() && next_try.is_none() => {
+            () = wish.anew.notified(), if next.is_none() && next_try.is_none() => {
                 next_try = Some(Instant::now());
             }
             () = sleep_until(next_try.unwrap_or_else(Instant::now)), if next_try.is_some() && next.is_none() => {

@@ -552,6 +552,66 @@ async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_told() {
+    let (folder, clock) = (Folder::new("late"), noon());
+    let server = Server::start(clock);
+    let pace = Pace {
+        late: 1000,
+        thrifty: 1500,
+        ..pace()
+    };
+    let running = start(setup(&folder, &server, pace, clock));
+    until_watching(&folder, clock).await;
+    pause(500).await;
+    server.world.lock().unwrap().full_since = Some(server.moment());
+    pause(3500).await;
+    server.world.lock().unwrap().full_since = None;
+    pause(3000).await;
+    stop(&folder, running).await;
+
+    let day = today(clock);
+    let report = check(&folder.0, &day, clock.now()).unwrap();
+    assert_eq!(report.faults, 0, "{}", report.text);
+    let journal = journal(&folder.0, &day);
+    let of = |what: &str| {
+        let lines = journal.iter().filter(|l| l["what"] == what && l["feed"] == "book1");
+        lines.collect::<Vec<_>>()
+    };
+    assert!(
+        !of("thrifty").is_empty() && !of("thrifty-over").is_empty(),
+        "{}",
+        report.text
+    );
+    assert!(!journal.iter().any(|l| l["what"] == "lost"), "{}", report.text);
+    let asked = server.world.lock().unwrap().asked.clone();
+    let asked: Vec<&String> = asked.iter().filter(|a| a.contains("aaausdt")).collect();
+    assert!(
+        asked[1].contains("@500ms") && asked.last().unwrap().contains("@100ms"),
+        "{asked:?}"
+    );
+
+    // Every half second of Binance's time is in the files or in the line of a gap.
+    let gaps: Vec<(i64, i64)> = of("gap")
+        .iter()
+        .filter_map(|l| Some((l["event_from"].as_i64()?, l["event_to"].as_i64()?)))
+        .collect();
+    assert!(gaps.iter().any(|(from, to)| to - from >= 900), "{gaps:?}");
+    let rows = kept(&folder.0, &day, Kind::Best, "AAAUSDT").rows;
+    let rows = rows.iter().filter(|r| r[3] == "AAAUSDT");
+    let moments: Vec<i64> = rows.map(|r| r[4].parse().unwrap()).collect();
+    let once: BTreeSet<i64> = moments.iter().copied().collect();
+    assert_eq!(once.len(), moments.len());
+    for moment in *once.first().unwrap()..*once.last().unwrap() {
+        let event = moment * MOMENT;
+        let told = gaps.iter().any(|(from, to)| (*from..*to).contains(&event));
+        assert!(
+            moment % 25 != 0 || once.contains(&moment) || told,
+            "{moment} is missing, {gaps:?}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_market_without_any_liquidation_is_a_doubt() {
     let (folder, clock) = (Folder::new("doubt"), noon());
     let server = Server::start(clock);

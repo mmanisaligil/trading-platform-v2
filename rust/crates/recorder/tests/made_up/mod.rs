@@ -42,6 +42,8 @@ pub struct World {
     pub without: Option<String>,
     /// Moments that are left out everywhere.
     pub skipped: Vec<i64>,
+    /// From this moment on, streams with ten snapshots a second only get half of the time through: they fall behind.
+    pub full_since: Option<i64>,
     /// The paths that were asked for.
     pub asked: Vec<String>,
 }
@@ -63,6 +65,7 @@ impl Server {
             closed: false,
             without: None,
             skipped: Vec::new(),
+            full_since: None,
             asked: Vec::new(),
         }));
         let over = Arc::new(AtomicBool::new(false));
@@ -136,6 +139,7 @@ fn serve(mut socket: TcpStream, world: &Mutex<World>, over: &AtomicBool, clock: 
     socket.set_nonblocking(true).ok()?;
     let streams: Vec<String> = path.split("streams=").nth(1)?.split('/').map(str::to_owned).collect();
     let mut last = clock.now() / MOMENT;
+    let heavy = path.contains("@100ms");
     loop {
         thread::sleep(Duration::from_millis(5));
         // Pings are read and never answered, as from a server that is half dead.
@@ -144,12 +148,15 @@ fn serve(mut socket: TcpStream, world: &Mutex<World>, over: &AtomicBool, clock: 
             Err(e) if e.kind() != ErrorKind::WouldBlock => return None,
             _ => {}
         }
-        let now = clock.now() / MOMENT;
+        let mut now = clock.now() / MOMENT;
         let mut out = Vec::new();
         {
             let world = world.lock().unwrap();
             if number <= world.cut_before || over.load(Ordering::Relaxed) {
                 return None;
+            }
+            if let Some(since) = world.full_since.filter(|_| heavy) {
+                now = (since + (now - since) / 2).max(last);
             }
             for moment in last + 1..=now {
                 if world.mood == Mood::Silent || world.skipped.contains(&moment) {
@@ -188,17 +195,21 @@ fn messages(stream: &str, moment: i64, _before: i64, world: &World) -> Vec<Strin
             r#"{{"stream":"{stream}","data":{{"e":"forceOrder","E":{event},"o":{{"s":"币USDT","S":"SELL","o":"LIMIT","f":"IOC","q":"{moment}","p":"2","ap":"1.9","X":"FILLED","l":"1","z":"{moment}","T":{event}}}}}}}"#
         )];
     }
-    let contract = stream
-        .strip_suffix("@depth20@100ms")
-        .expect("a stream it knows")
-        .to_uppercase();
+    let (contract, every) = match stream.split_once("@depth20@") {
+        Some((contract, "100ms")) => (contract.to_uppercase(), 1),
+        Some((contract, "500ms")) => (contract.to_uppercase(), 500 / MOMENT),
+        _ => panic!("an unknown stream: {stream}"),
+    };
+    if moment % every != 0 {
+        return Vec::new();
+    }
     if world.without.as_ref() == Some(&contract) {
         return Vec::new();
     }
     // `pu` is always the moment before, sent or not. So a skipped moment is missed.
     vec![format!(
         r#"{{"stream":"{stream}","data":{{"e":"depthUpdate","E":{event},"T":{event},"s":"{contract}","U":{moment},"u":{moment},"pu":{},"b":[["{moment}","1.5"],["1","2"]],"a":[["{moment}.5","3"]]}}}}"#,
-        moment - 1
+        moment - every
     )]
 }
 

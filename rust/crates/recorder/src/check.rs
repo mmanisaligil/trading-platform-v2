@@ -202,6 +202,23 @@ pub fn check(root: &Path, day: &str, now: i64) -> Result<Report, String> {
             .filter(|l| l["what"] == "disconnected" && l["planned"] == false)
             .count()
     ));
+    // By Binance's clock more can be missing than by ours: what was on its way when a late connection broke.
+    let mut missing: BTreeMap<&str, i64> = BTreeMap::new();
+    for line in journal.iter().filter(|l| l["what"] == "gap") {
+        if let (Some(feed), Some(from), Some(to)) = (
+            line["feed"].as_str(),
+            line["event_from"].as_i64(),
+            line["event_to"].as_i64(),
+        ) {
+            *missing.entry(feed).or_default() += (to - from).max(0);
+        }
+    }
+    for (feed, ms) in missing {
+        say(format!(
+            "{feed}: {} of Binance's own time are missing in the gaps between two messages",
+            span(ms)
+        ));
+    }
     let lost: u64 = journal
         .iter()
         .filter(|l| l["what"] == "lost")
@@ -239,9 +256,16 @@ pub fn check(root: &Path, day: &str, now: i64) -> Result<Report, String> {
         ));
     }
     for line in journal.iter().filter(|l| {
-        ["clock-step", "stood-still", "thinner", "note"]
-            .iter()
-            .any(|w| l["what"] == *w)
+        [
+            "clock-step",
+            "stood-still",
+            "thinner",
+            "thrifty",
+            "thrifty-over",
+            "note",
+        ]
+        .iter()
+        .any(|w| l["what"] == *w)
     }) {
         let shown = line["text"].as_str().map_or_else(
             || match line["ms"].as_i64() {

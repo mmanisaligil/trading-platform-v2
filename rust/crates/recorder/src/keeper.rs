@@ -9,7 +9,10 @@ use std::{
     collections::{BTreeMap, HashMap},
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Instant,
 };
 
@@ -119,6 +122,15 @@ struct Gap {
     tries: u32,
 }
 
+/// What the keeper wants from a feed.
+#[derive(Default)]
+pub struct Wish {
+    /// A new connection, beside the old one until it delivers.
+    pub anew: Notify,
+    /// Snapshots every half second instead of every tenth.
+    pub thrifty: AtomicBool,
+}
+
 struct Conn {
     /// Something readable came from it.
     heard: bool,
@@ -134,7 +146,12 @@ struct Watch {
     listed: Vec<String>,
     /// Watched from and to, as far as it isn't written yet.
     watched: Option<(i64, i64)>,
+    /// The latest of Binance's times, and the connection it came from.
     last_event: i64,
+    last_conn: u64,
+    /// Until when the group is content with half-second snapshots, and for how long the next time.
+    thrifty_until: Option<i64>,
+    thrifty_next: i64,
     gap: Option<Gap>,
     /// The hour the open files belong to.
     hour: i64,
@@ -158,6 +175,7 @@ struct Watch {
 struct Seen {
     group: u8,
     update: Option<u64>,
+    conn: u64,
     best: String,
     best_slot: i64,
     depth_slot: i64,
@@ -186,8 +204,9 @@ pub struct Keeper {
     twice: HashMap<String, Twice>,
     last_liquidation: i64,
     quotes: HashMap<String, String>,
-    /// Asks the feed for a new connection.
-    anew: HashMap<Feed, Arc<Notify>>,
+    wishes: HashMap<Feed, Arc<Wish>>,
+    /// The quickest way here so far. The clock difference is in it, so only what comes on top of it is late.
+    quickest: Option<i64>,
     flushed: i64,
     shown: i64,
     clocks: i64,
@@ -231,6 +250,9 @@ impl Keeper {
                 listed: Vec::new(),
                 watched: None,
                 last_event: 0,
+                last_conn: 0,
+                thrifty_until: None,
+                thrifty_next: pace.thrifty,
                 gap: Some(Gap {
                     from,
                     why,
@@ -264,7 +286,8 @@ impl Keeper {
             twice: HashMap::new(),
             last_liquidation: at,
             quotes: HashMap::new(),
-            anew: feeds.iter().map(|&feed| (feed, Arc::default())).collect(),
+            wishes: feeds.iter().map(|&feed| (feed, Arc::default())).collect(),
+            quickest: None,
             flushed: at,
             shown: 0,
             clocks: at,
@@ -294,8 +317,8 @@ impl Keeper {
         Ok(keeper)
     }
 
-    pub fn anew(&self, feed: Feed) -> Arc<Notify> {
-        self.anew[&feed].clone()
+    pub fn wish(&self, feed: Feed) -> Arc<Wish> {
+        self.wishes[&feed].clone()
     }
 
     /// Does what the event asks for. A text is the goodbye, an error is one too.
@@ -349,7 +372,7 @@ impl Keeper {
             Event::Quotes { at, text } => self.quotes(at, &text)?,
             Event::Rest { at, why } => {
                 if self.watch(Feed::Iex).gap.as_ref().is_some_and(|gap| !gap.rest) {
-                    self.resume(Feed::Iex, at)?; // what was missing ends where IEX closes
+                    self.resume(Feed::Iex, at, None)?; // what was missing ends where IEX closes
                 }
                 self.interrupt(Feed::Iex, at, why, true)?;
             }
@@ -413,6 +436,9 @@ impl Keeper {
         {
             let why = if watch.garbled_at > to {
                 "only unreadable messages came".to_owned()
+            } else if watch.last_conn != conn {
+                let behind = span(event - watch.last_event);
+                format!("the old connection was {behind} behind, and the new one goes on from now")
             } else {
                 let silent = span(event - watch.last_event);
                 format!("the exchange sent nothing for {silent}, although the connection stood")
@@ -420,15 +446,22 @@ impl Keeper {
             self.interrupt(feed, at, &why, false)?;
         }
         let delay = at - event;
+        if feed != Feed::Iex {
+            self.quickest = Some(self.quickest.map_or(delay, |q| q.min(delay)));
+        }
         let watch = self.watch(feed);
-        watch.last_event = event;
         if let Some(conn) = watch.conns.get_mut(&conn) {
             conn.heard = true;
         }
-        watch.delay = delay;
+        let before = watch.last_event;
+        // What an old connection still brings, while a new one has taken over, says nothing about now. And a time from the
+        // future is somebody's mistake.
+        if event >= before && delay > -60 * SECOND {
+            (watch.last_event, watch.last_conn, watch.delay) = (event, conn, delay);
+        }
         watch.least_delay = Some(watch.least_delay.map_or(delay, |d| d.min(delay)));
         self.next_hour(feed, at)?;
-        self.resume(feed, at)?;
+        self.resume(feed, at, Some((before, event)))?;
         Ok(at)
     }
 
@@ -476,8 +509,9 @@ impl Keeper {
         self.journal_days(at, to, at, line)
     }
 
-    /// Watched again from `at` on. If there was a gap, it is written down now.
-    fn resume(&mut self, feed: Feed, at: i64) -> Result<(), String> {
+    /// Watched again from `at` on. If there was a gap, it is written down now, also in the exchange's time: a connection
+    /// that was late when it broke takes along everything that was still on its way.
+    fn resume(&mut self, feed: Feed, at: i64, events: Option<(i64, i64)>) -> Result<(), String> {
         let watch = self.watch(feed);
         if let Some((_, to)) = &mut watch.watched {
             *to = at;
@@ -489,6 +523,9 @@ impl Keeper {
         };
         let mut line = json!({"what": if gap.rest { "rest" } else { "gap" }, "feed": feed.name(),
             "from": gap.from, "to": at, "why": gap.why});
+        if let Some((from, to)) = events.filter(|(from, _)| *from > 0 && feed != Feed::Iex) {
+            (line["event_from"], line["event_to"]) = (json!(from), json!(to));
+        }
         if gap.tries > 0 {
             line["failed_tries"] = json!(gap.tries);
         }
@@ -531,6 +568,9 @@ impl Keeper {
             self.bytes = 0;
             self.rows.clear();
             self.thin = false;
+            for watch in &mut self.watches {
+                watch.thrifty_next = self.pace.thrifty;
+            }
         }
         self.bytes += written;
         if self.bytes > self.pace.thin_after && !self.thin {
@@ -597,7 +637,7 @@ impl Keeper {
             }
             (Feed::Book(_), Some(Message::Depth(d))) if self.contracts.contains_key(&d.contract) => {
                 let at = self.heard(feed, conn, at, d.event)?;
-                self.depth(feed, at, &d);
+                self.depth(feed, conn, at, &d);
             }
             _ => {
                 let watch = self.watch(feed);
@@ -611,7 +651,7 @@ impl Keeper {
         Ok(())
     }
 
-    fn depth(&mut self, feed: Feed, at: i64, d: &messages::Depth) {
+    fn depth(&mut self, feed: Feed, conn: u64, at: i64, d: &messages::Depth) {
         let (best_every, depth_every) = if self.thin {
             (1000, 2000)
         } else {
@@ -623,14 +663,15 @@ impl Keeper {
             if d.update <= last {
                 return; // two connections overlap
             }
-            if d.before > last {
+            // Another connection counts in steps of its own. What is missing between two is in the gap's line.
+            if d.before > last && seen.conn == conn {
                 if seen.lost == 0 {
                     seen.lost_from = at;
                 }
                 seen.lost += 1;
             }
         }
-        seen.update = Some(d.update);
+        (seen.update, seen.conn) = (Some(d.update), conn);
         let start = format!("{at},{},{},{}", d.event, d.trade, d.contract);
         let best = d.best();
         let slot = if best_every == 0 {
@@ -757,9 +798,10 @@ impl Keeper {
             let dark = watch.watched.is_none() && at - watch.garbled_at < silent;
             if dark && !watch.conns.is_empty() && at - watch.asked_anew > at_most {
                 watch.asked_anew = at;
-                self.anew[&feed].notify_one();
+                self.wishes[&feed].anew.notify_one();
             }
         }
+        self.thrift(at)?;
         // The stream lives, but the whole market has no liquidation. Rather a doubt too many than a false "nothing happened".
         let watch = self.watch(Feed::Liquidations);
         if watch.watched.is_none() {
@@ -774,13 +816,47 @@ impl Keeper {
             if let Some(gap) = &mut self.watch(Feed::Liquidations).gap {
                 gap.from = from;
             }
-            self.anew[&Feed::Liquidations].notify_one();
+            self.wishes[&Feed::Liquidations].anew.notify_one();
         }
         if at - self.shown >= self.pace.show || at < self.shown {
             self.shown = at;
             self.show(None);
         }
         Ok(())
+    }
+
+    /// When the line is full, a group that falls behind asks for less. Late prices are bad, and Binance ends a connection
+    /// that is too late.
+    fn thrift(&mut self, at: i64) -> Result<(), String> {
+        let Some(quickest) = self.quickest else {
+            return Ok(());
+        };
+        let pace = self.pace;
+        let mut lines = Vec::new();
+        for watch in self.watches.iter_mut().filter(|w| matches!(w.feed, Feed::Book(_))) {
+            let late = watch.delay - quickest;
+            let feed = watch.feed.name();
+            let thrifty = match watch.thrifty_until {
+                None if watch.watched.is_some() && late > pace.late => {
+                    watch.thrifty_until = Some(at + watch.thrifty_next);
+                    watch.thrifty_next = (watch.thrifty_next * 2).min(pace.thrifty_most);
+                    let text = format!("{feed} came {} late: snapshots every half second for now", span(late));
+                    lines.push(json!({"what": "thrifty", "feed": feed, "late_ms": late, "text": text}));
+                    true
+                }
+                Some(until) if watch.watched.is_some() && at > until && late < pace.late / 2 => {
+                    watch.thrifty_until = None;
+                    let text = format!("{feed} asks for snapshots every tenth of a second again");
+                    lines.push(json!({"what": "thrifty-over", "feed": feed, "text": text}));
+                    false
+                }
+                _ => continue,
+            };
+            let wish = &self.wishes[&watch.feed];
+            wish.thrifty.store(thrifty, Ordering::Relaxed);
+            wish.anew.notify_one();
+        }
+        lines.into_iter().try_for_each(|line| self.journal(at, line))
     }
 
     /// Everything that is noted once per block at most.
@@ -818,6 +894,7 @@ impl Keeper {
         if step.abs() > 500 {
             lines.push(json!({"what": "clock-step", "ms": step}));
             self.clock = (Instant::now(), at);
+            self.quickest = None;
         }
         if at - self.clocks >= self.pace.clocks {
             self.clocks = at;
@@ -857,7 +934,8 @@ impl Keeper {
                     json!({"gap_since": gap.from, "why": gap.why, "last_trouble": w.trouble.as_ref().map(|(_, why)| why)})
                 }
             };
-            json!({"feed": w.feed.name(), "state": state, "messages": w.messages, "last_message": w.watched.map(|(_, to)| to), "delay": w.delay,
+            json!({"feed": w.feed.name(), "state": state, "messages": w.messages, "last_message": w.watched.map(|(_, to)| to), "late": w.delay - self.quickest.unwrap_or(w.delay),
+                "thrifty": w.thrifty_until.is_some(),
                 "connections": w.conns.len(), "last_gap": w.last_gap})
         });
         let status = json!({

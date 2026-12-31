@@ -59,7 +59,7 @@ pub fn status(root: &Path, now: i64) -> (String, bool) {
     for feed in status["feeds"].as_array().into_iter().flatten() {
         let name = feed["feed"].as_str().unwrap_or("?");
         let state = match &feed["state"] {
-            Value::String(state) => match feed["delay"].as_i64().unwrap_or(0) {
+            Value::String(state) => match feed["late"].as_i64().unwrap_or(0) {
                 late if late > 5 * SECOND => format!("{state}, BUT {} LATE (is the line full?)", span(late)),
                 _ => state.clone(),
             },
@@ -80,6 +80,9 @@ pub fn status(root: &Path, now: i64) -> (String, bool) {
             feed["messages"],
             time(&feed["last_message"])
         ));
+        if feed["thrifty"] == true {
+            say("                asks for a snapshot every half second only, because it was late".to_owned());
+        }
         let gap = &feed["last_gap"];
         if gap.is_object() {
             let length = gap["to"].as_i64().unwrap_or(0) - gap["from"].as_i64().unwrap_or(0);

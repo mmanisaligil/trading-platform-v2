@@ -25,6 +25,11 @@ pub struct Pace {
     pub doubt: i64,
     pub depth_every: i64,
     pub anew_at_most: i64,
+    /// A group whose messages arrive this much later than the quickest ones changes to half-second snapshots, a quarter of the traffic.
+    pub late: i64,
+    /// After so long it tries the full stream again, after twice as long the next time, and so on.
+    pub thrifty: i64,
+    pub thrifty_most: i64,
     /// Bytes of rows that wait in memory at most.
     pub largest_block: usize,
 
@@ -64,6 +69,9 @@ impl Default for Pace {
             doubt: 600 * SECOND,
             depth_every: SECOND / 2,
             anew_at_most: 60 * SECOND,
+            late: 5 * SECOND,
+            thrifty: 900 * SECOND,
+            thrifty_most: 4 * 3600 * SECOND,
             largest_block: 8_000_000,
             dead: Duration::from_secs(10),
             renew: Duration::from_secs(12 * 3600),

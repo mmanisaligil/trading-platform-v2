@@ -117,8 +117,8 @@ pub async fn run(setup: Setup) -> Result<String, String> {
     }
     let last = contracts::last_choice(&into);
     let mut keeper = Keeper::new(&into, &feeds, pace, clock.now(), Some(space))?;
-    let anew_liquidations = keeper.anew(Feed::Liquidations);
-    let anew_books: Vec<_> = (1..=pace.groups).map(|g| keeper.anew(Feed::Book(g))).collect();
+    let wish_liquidations = keeper.wish(Feed::Liquidations);
+    let wish_books: Vec<_> = (1..=pace.groups).map(|g| keeper.wish(Feed::Book(g))).collect();
 
     let (to, mut events) = mpsc::channel(QUEUE);
     let (done, end) = oneshot::channel();
@@ -148,7 +148,7 @@ pub async fn run(setup: Setup) -> Result<String, String> {
     let (_fixed, liquidations) = watch::channel(vec!["!forceOrder@arr".to_owned(), "btcusdt@markPrice@1s".to_owned()]);
     let mut groups = Vec::new();
     let mut books = Vec::new();
-    for (group, anew) in (1..=pace.groups).zip(anew_books) {
+    for (group, wish) in (1..=pace.groups).zip(wish_books) {
         let (names, wanted) = watch::channel(Vec::new());
         groups.push(names);
         let (feed, streams, out) = (Feed::Book(group), streams.clone(), out.clone());
@@ -157,7 +157,7 @@ pub async fn run(setup: Setup) -> Result<String, String> {
             Route::Public,
             streams,
             wanted,
-            anew,
+            wish,
             pace,
             out,
         )));
@@ -202,7 +202,7 @@ pub async fn run(setup: Setup) -> Result<String, String> {
         // The keeper answers before it lets go of the queue. Without this order, another part could notice that first.
         biased;
         end = end => end.unwrap_or_else(|_| Err("the keeper broke down".to_owned())),
-        () = keep_open(Feed::Liquidations, Route::Market, streams.clone(), liquidations, anew_liquidations, pace, out.clone()) => broken("liquidations"),
+        () = keep_open(Feed::Liquidations, Route::Market, streams.clone(), liquidations, wish_liquidations, pace, out.clone()) => broken("liquidations"),
         _ = select_all(books) => broken("the book"),
         () = keep_list(last, ask_list, groups, stocks, pace, out.clone()) => broken("the list"),
         () = iex => broken("IEX"),
