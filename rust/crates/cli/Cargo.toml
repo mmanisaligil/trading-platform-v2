@@ -17,6 +17,7 @@ path = "src/main.rs"
 lab-core.workspace = true
 
 [dependencies]
+jsnum.workspace = true
 lab-core.workspace = true
 rayon.workspace = true
 store.workspace = true

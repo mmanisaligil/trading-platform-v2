@@ -1,4 +1,4 @@
-//! Reads the Alpaca keys the way `tools/lib/env.js` does: the environment wins, then the project's own `.env`, then
+//! Reads the keys the way `tools/lib/env.js` does: the environment wins, then the project's own `.env`, then
 //! the `.env` of the folder above. They are read again for every request, so a corrected file works at once.
 
 use std::{fs, path::Path};
@@ -21,19 +21,20 @@ pub(crate) fn environment(name: &str) -> Option<String> {
 
 impl Keys {
     pub(crate) fn read(project: &Path, environment: impl Fn(&str) -> Option<String>) -> Option<Keys> {
-        let files = [project.join(".env"), project.join("..").join(".env")]
-            .map(|file| fs::read(file).map_or_else(|_| String::new(), |b| String::from_utf8_lossy(&b).into_owned()));
-        // A name that is set but empty stays empty, as in JavaScript, and counts as missing.
-        let find = |name: &str| {
-            environment(name)
-                .or_else(|| files.iter().find_map(|text| value(text, name)))
-                .filter(|found| !found.is_empty())
-        };
         Some(Keys {
-            id: find(ID)?,
-            secret: find(SECRET)?,
+            id: one(project, &environment, ID)?,
+            secret: one(project, &environment, SECRET)?,
         })
     }
+}
+
+/// One key by its name. A name that is set but empty stays empty, as in JavaScript, and counts as missing.
+pub(crate) fn one(project: &Path, environment: impl Fn(&str) -> Option<String>, name: &str) -> Option<String> {
+    let files = [project.join(".env"), project.join("..").join(".env")];
+    let text = |file| fs::read(file).map_or_else(|_| String::new(), |b| String::from_utf8_lossy(&b).into_owned());
+    environment(name)
+        .or_else(|| files.into_iter().find_map(|file| value(&text(file), name)))
+        .filter(|found| !found.is_empty())
 }
 
 /// `parseEnv` in `tools/lib/env.js`, for one name. The last line with that name counts.

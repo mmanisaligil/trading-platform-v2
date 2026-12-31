@@ -34,8 +34,8 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
     ("feeds", &["jsnum", "net"], &["serde", "serde_json", "tokio"]),
     (
         "fetch",
-        &["lab-core", "net", "store"],
-        &["flate2", "serde", "serde_json", "tokio"],
+        &["jsnum", "lab-core", "net", "us-session"],
+        &["flate2", "futures-util", "serde", "serde_json", "sha2", "tokio"], // sha2 for its tests
     ),
     (
         "stocks-live",
@@ -48,6 +48,7 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
         "cli",
         &[
             "fetch",
+            "jsnum",
             "lab-core",
             "lab-crypto",
             "lab-stocks",

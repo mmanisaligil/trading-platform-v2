@@ -5,8 +5,10 @@
 
 mod alpaca;
 mod binance;
+mod downloads;
 mod keys;
 mod web;
 
 pub use alpaca::{Alpaca, AlpacaPath, Failure};
 pub use binance::{Binance, BinanceAnswer, BinanceFailure, BinancePath};
+pub use downloads::{Answer, Downloads, Source, Trouble};
