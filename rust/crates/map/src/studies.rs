@@ -4,9 +4,15 @@
 use map_core::{Description, Study};
 
 pub fn all() -> Vec<Box<dyn Study>> {
-    Vec::new()
+    let mut all = Vec::new();
+    all.extend(map_crypto::books::studies());
+    all.extend(map_crypto::depth::studies());
+    all.extend(map_crypto::macro_surprises::studies());
+    all
 }
 
 pub fn described() -> Vec<Box<dyn Description>> {
-    Vec::new()
+    let mut all = Vec::new();
+    all.extend(map_crypto::macro_surprises::described());
+    all
 }

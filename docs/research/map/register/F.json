@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "Study F, a part of map/register.json. F02 can't reach its 30 dates as it is worded: docs/research/map/F-data.md.",
+  "families": { "money": { "share": 0.05 }, "timing": { "share": 0.025 }, "risk": { "share": 0.025 } },
+  "folds": {
+    "crypto": [
+      { "learn": ["2020-01-01", "2021-01-01"], "score": ["2021-01-01", "2022-01-01"] },
+      { "learn": ["2020-01-01", "2022-01-01"], "score": ["2022-01-01", "2023-01-01"] },
+      { "learn": ["2020-01-01", "2023-01-01"], "score": ["2023-01-01", "2024-01-01"] }
+    ],
+    "crypto-all": [{ "score": ["2020-01-01", "2024-01-01"] }]
+  },
+  "facts": {},
+  "questions": [
+    {
+      "id": "F01", "study": "F", "family": "money",
+      "asks": "Inflation above the Cleveland Fed's last forecast: do Bitcoin and Ether together fall from 5 minutes after the release on (and rise after a figure below it)?",
+      "measure": "gain", "way": "own", "side": 1, "span": "4h",
+      "who": "Bitcoin's and Ether's contracts together (Binance futures)", "market": "crypto",
+      "moments": "Five minutes after each release of US consumer prices, 2020 to 2023",
+      "outcome": "The move over four hours from the first price after the decision, counted as a gain when it goes against the surprise. The surprise is the first published change from the month before minus the last forecast known before the release. No learning, compared with nothing",
+      "folds": "crypto-all", "least": 40, "least_days": 40
+    },
+    {
+      "id": "F02", "study": "F", "family": "money",
+      "asks": "When the first five minutes were small for the size of the surprise, does the price catch up?",
+      "measure": "gain", "way": "own", "side": 1, "span": "4h",
+      "who": "Bitcoin's and Ether's contracts together (Binance futures)", "market": "crypto",
+      "moments": "Five minutes after each release whose first five minutes were small: their move, without its sign, for each percentage point of surprise is below the middle of all earlier releases. The first eight drop out",
+      "outcome": "As in F01",
+      "folds": "crypto-all", "least": 30, "least_days": 30
+    },
+    {
+      "id": "F03", "study": "F", "family": "risk",
+      "asks": "Does the size of the surprise improve the volatility forecast for the rest of the day, without the first five minutes?",
+      "measure": "risk", "way": "adds", "learner": "line", "side": 1, "span": "1d",
+      "who": "Bitcoin's and Ether's contracts together (Binance futures)", "market": "crypto",
+      "moments": "Five minutes after each release. Learned also from the other weekdays of 2020 at the same time in New York, which are never scored",
+      "outcome": "Volatility an hour from five minutes after the release to midnight UTC, from moves of one minute",
+      "folds": "crypto", "least": 30, "least_days": 30,
+      "base": ["volatility-1d", "volatility-7d", "volatility-30d", "release-day"], "new": ["surprise-size"]
+    }
+  ],
+  "described": [
+    {
+      "id": "F-positioning", "study": "F",
+      "asks": "The reaction by positioning before the release: crowded longs, and the CFTC figures from their publication on",
+      "who": "Bitcoin and Ether together", "market": "crypto"
+    },
+    {
+      "id": "F-duration", "study": "F",
+      "asks": "How long did reactions last, compared with earlier ones?",
+      "who": "Bitcoin and Ether together", "market": "crypto"
+    }
+  ]
+}
