@@ -74,11 +74,13 @@ impl Desk {
         fs::write(self.dir.join(format!("data/equity/daily/{TICKER}.bin")), bytes).unwrap();
     }
 
+    /// The keys are empty, so no download that needs one can start here, even if a check in front of it is gone.
     fn lab_in(&self, folder: &Path, words: &[&str]) -> Result<String, String> {
         let done = Command::new(env!("CARGO_BIN_EXE_lab"))
             .args(words)
             .current_dir(folder)
             .env("VIVIENNE_DATA_DIR", self.dir.join("data"))
+            .envs(["ALPACA_KEY_ID", "ALPACA_SECRET_KEY", "FRED_KEY"].map(|key| (key, "")))
             .creation_flags(NO_WINDOW)
             .output()
             .unwrap();

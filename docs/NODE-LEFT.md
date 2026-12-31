@@ -4,18 +4,19 @@ Written on 2026-12-31, after phase 3 of [RUST-TAURI-PLAN](RUST-TAURI-PLAN.md) wa
 
 ## The short version
 
-**Node has three jobs left:**
+**Node isn't gone yet. It has four jobs left:**
 
 1. **The daily paper book.** It runs in Node every day at 15:10 until you end `paper-v1`. This is the only job that runs by itself.
-2. **Building the desktop program.** Its window shows a web page, and Vite packs that page. The finished program doesn't need Node. The PC that builds it does.
-3. **Being the reference for the Rust code.** The scripts in `rust/oracle/` run the old JavaScript so that Rust can be compared with it.
+2. **The stock trial.** `npm run trial` compares Rust with JavaScript on live prices, for five US sessions. Then this job is over.
+3. **Being the reference for the Rust code.** The scripts in `rust/oracle/` run the old JavaScript so that Rust can be compared with it. This ends when the JavaScript behind it goes.
+4. **Building the desktop program.** Its window shows a web page, and Vite packs that page. The finished program doesn't need Node. The PC that builds it does, for good.
 
 **Research no longer needs it.** Downloads, locks, both periods and the test list all work from Rust (`rust/README.md`).
 
 | When | What can go | Size |
 |---|---|---|
-| **Now** | Finished crypto and stock backtests, one-off downloads of failed ideas | 28 files in `tools/`, 24 in `lab/`, 2 tests and parts of 3 more, 14 npm scripts |
-| **When you agree that new theories are written in Rust** | The rest of `lab/` with its 19 tests, and `rust/oracle/` | 62 files in `lab/`, 4 in `tools/` |
+| **Now** | Finished crypto and stock backtests, one-off downloads of failed ideas | 28 files in `tools/`, 22 in `lab/`, 2 tests and parts of 3 more, 14 npm scripts |
+| **When you agree that new theories are written in Rust** | The rest of `lab/` with its 19 tests, and `rust/oracle/` | 64 files in `lab/`, 4 in `tools/` |
 | **After the stock trial** (five US sessions side by side, phase 4) | The browser's Alpaca proxy, the trial's own script, and the stock maths that Rust does by then | 2 files in `tools/`, 4 in `rust/oracle/`, plus what the desktop session lists for `src/` |
 | **When `paper-v1` ends** | The daily task, the paper book and the tools its protocol names | 15 files in `tools/` |
 | **Stays as a build tool** | Vite, the linter, `node --test` for the page | – |
@@ -81,7 +82,8 @@ All 35 tests that were locked in JavaScript are finished: 33 have a result and 2
 | Files | What still uses them | What must happen first | When |
 |---|---|---|---|
 | `crypto/`: `fetch-bybit`, `fetch-minutes`, `fetch-options`, `fetch-payday`, `fetch-payments`, `fetch-twins`, `fetch-twin-ticks` | Nobody. Failed ideas and side checks of T29 | Nothing | **Now** |
-| `stocks/`: `fetch-auctions`, `fetch-closed-funds`, `closed-funds`, `closed-funds-list`, `fetch-falls`, `fetch-foreign`, `fetch-jumpers`, `fetch-jump-spreads`, `fetch-lastminutes`, `fetch-mornings`, `fetch-premarket`, `fetch-spacs`, `fetch-spac-prices`, `spacs`, `fetch-offers`; `fx/`: `fetch-minutes`, `fetch-ticks` | Nobody | Nothing. `fetch-offers` only if you don't follow the buybacks by hand (`docs/ROADMAP.md`) | **Now** |
+| `stocks/`: `fetch-auctions`, `fetch-closed-funds`, `closed-funds`, `closed-funds-list`, `fetch-falls`, `fetch-foreign`, `fetch-lastminutes`, `fetch-mornings`, `fetch-premarket`, `fetch-spacs`, `fetch-spac-prices`, `spacs`, `fetch-offers`; `fx/`: `fetch-minutes`, `fetch-ticks` | Nobody | Nothing. `fetch-offers` only if you don't follow the buybacks by hand (`docs/ROADMAP.md`) | **Now** |
+| `stocks/`: `fetch-jumpers`, `fetch-jump-spreads` | The theory in `stocks/jumpers.js`: its lock covers both files | The theory goes too | With the rest of `lab/` |
 | `stocks/`: `fetch-sec`, `build-sec`, `sec`, `sec-web`, `fetch-splits` | `test/lab-sec.test.js`. **The only way to fetch SEC filings:** not in Rust, because no finished rule that is worth following needs them | A new idea with filings would need its own module in Rust | With the rest of `lab/` |
 | `crypto/fetch-archive`, `crypto/fill-holes`, `stocks/fetch-daily`, `stocks/find-tickers`, `stocks/fetch-funds`, `stocks/fetch-cboe`, `macro/fetch`, `macro/fetch-long` | `rust/oracle/fetch.mjs`. Rust writes the same files | This step is merged and used once | With the rest of `lab/` |
 | `core/`, `macro/`, `cli.js`, `proof.js` and all theories in `crypto/`, `stocks/` and `fx/` | `node lab/cli.js`, 19 tests, `rust/oracle/`, and the research scripts in `docs/research/` | The three points below | When you agree to the move |
@@ -115,10 +117,11 @@ None of these is part of a program. They are run by hand.
 
 | Script | What it does | What must happen first | When |
 |---|---|---|---|
-| `compare.mjs`, `jsnum.mjs`, `core.mjs`, `known.mjs`, `histories.mjs`, `lab.mjs`, `then.mjs`, `market.mjs`, `futures.mjs`, `calendar.mjs` | Save what the JavaScript lab answers | The JavaScript lab goes. The saved answers stay | With `lab/` |
+| `jsnum.mjs`, `core.mjs`, `known.mjs`, `histories.mjs`, `lab.mjs`, `then.mjs`, `market.mjs`, `futures.mjs`, `calendar.mjs` | Save what the JavaScript lab answers | The JavaScript lab goes. The saved answers stay | With `lab/` |
 | `fetch.mjs`, `servers.mjs` | Run the JavaScript downloaders against made-up servers | The same | With `lab/` |
 | `macro.mjs` | US sessions and macro dates | The same, and the page uses the sessions from Rust | After the stock trial and `lab/` |
 | `stocks.mjs`, `stocks-many.mjs`, `stock-answers.mjs`, `made-up-stocks.mjs` | Compare the stock screens' answers in both languages | The stock trial | After the stock trial |
+| `compare.mjs` | Saving and comparing, for all the others | The others go | With the last of them |
 | `rust/checks/uses.mjs` | Makes the list behind this page | Everything here is archived | Last of all |
 | `rust/app/check/` (`page`, `leak`, `refuse`, `fail`, `late`, `switch`) | Opens the finished window unseen and tests it. Also needs Python | Nothing planned | Stays as a build tool |
 
