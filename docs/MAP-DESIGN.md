@@ -20,7 +20,7 @@ Belongs to [ROADMAP](ROADMAP.md), stages 1 and 2 (approved by the user on 2026-1
 | `crates/fetch`, `crates/net`, `crates/store` | Downloads and readers for the new archives. Writes to `data/map/` | session `map-data` |
 | `crates/costs`, `crates/outcomes`, `crates/facts` | The common table, the outcomes, the costs | session `map-table` |
 | `crates/map-core`, `crates/map` | Register, years, statistics, models, pages, the command | session `map-judge` |
-| `crates/map-stocks` | Studies H and 0 (E1 to E3) | session `stock-feeds` |
+| `crates/map-stocks` | Studies H and 0 (E1 to E3), merged | session `stock-feeds` |
 | `crates/map-crypto` | One module for each crypto study, one session each, from the first wave on | later |
 | `Cargo.toml`, `Cargo.lock`, `checks/src/lib.rs`, `map/register.json`, this page | Shared | the coordinating session. A session that needs a library asks first or states it in its report |
 
@@ -31,25 +31,13 @@ Belongs to [ROADMAP](ROADMAP.md), stages 1 and 2 (approved by the user on 2026-1
 Fixed names and meanings; the owner may add to them.
 
 ```rust
-// map-core
-pub enum Market { Crypto, Stocks }
-pub struct Fold { pub learn: (i64, i64), pub score: (i64, i64) }          // milliseconds UTC, end not included
-pub fn folds(market: Market) -> Vec<Fold>;
-
-pub enum Measure { Gain, Risk, Chance }                                    // bp; loss of a volatility forecast; loss of a stated probability
-pub struct Question { pub id: String, pub study: char, pub asks: String, pub measure: Measure,
-                      pub side: i8,                                        // +1 or -1 expected, 0 both ways
-                      pub span_ms: i64, pub who: String, pub least: usize } // fewest independent dates for an answer
-/// One scored moment: how much better it went WITH the new information than with the plain base alone.
-pub struct Point { pub t: i64, pub end: i64, pub key: u32, pub better: f64 }
-pub struct Answer { pub points: usize, pub dates: usize, pub mean: f64, pub error: f64, pub p: f64,   // the worst of blocks of 14, 30, 90 days
-                    pub by_year: Vec<(i32, usize, f64, f64)>, pub without_year: Vec<(i32, f64)>, pub last_year_kept: f64 }
-pub fn answer(points: &[Point], question: &Question) -> Result<Answer, TooFew>;
-pub fn bar(ps: &[f64], share: f64) -> Vec<bool>;                           // Benjamini-Yekutieli over the whole register
-
-/// Straight line (ridge) and boosted trees. Base facts and new facts come apart, so that both models are learned the same way.
-pub struct Row<'a> { pub t: i64, pub end: i64, pub key: u32, pub base: &'a [f32], pub new: &'a [f32], pub y: f32 }
-pub fn compare(rows: &[Row], folds: &[Fold], model: Model, question: &Question) -> Vec<Point>;
+// map-core, built and merged on 2026-12-31. The sources are the truth, this is the shape:
+// register.rs  Question { id, study, family, asks, measure, way, side, direction, span, who, market, moments, outcome, folds, least, least_days }
+// study.rs     Study { id, facts, work, cost, data }: every value passes through sees(future, known_at, which, value), or the leak check refuses
+// model.rs     Row, compare_fully -> Compared { points, folds, over_line, direction, not_through_size, ... }
+// judge.rs     Point, answer -> Answer { mean, error, p (the worst of blocks of 14, 30, 90 days), by_year, without_year, last_year_kept, quarters, ... }, bar
+// gate.rs      Cost { bp, source, alone }, Gate: real, promising or not real, and what it may become
+// A study is listed in one line of crates/map/src/studies.rs and works its cost out itself, with `costs`.
 
 // facts: one column for each fact, coin after coin, hour after hour. NAN means not known.
 pub struct Table { pub hours: Vec<i64>, pub coins: Vec<String> }
@@ -64,10 +52,13 @@ pub struct Resting { pub filled_at: Option<i64>, pub after: Option<Outcome> }   
 pub fn round_trip(venue: Venue, contract: &str, day: i64, entry: Order, exit: Order) -> Cost;   // bp, with fee and spread apart and the source named
 ```
 
-**Gain** of a comparison: both models trade the same moments with the same money; a model's position is its forecast divided by its usual size in the learning years, cut at ±1. `better` is the difference of the two results in bp.
+**Gain** of a comparison: both models trade the same moments with the same money; a model's position is its forecast divided by its usual size in the learning years, cut at ±1. `better` is the difference of the two results in bp. How it is judged, and how far that can be trusted: [JUDGE](research/map/JUDGE.md).
 For an event study without a model, `better` is the event's result in the expected direction minus the average of its matched equals.
 
-**Base facts,** the same in all crypto studies: last move over the span, move over a day and a week, volatility, Bitcoin's and Ether's move over the span, trading volume against usual, hour of the day.
+**Base facts,** the same in all crypto studies except A (there without any move of the leader, see [QUESTIONS](research/map/QUESTIONS.md)): last move over the span, move over a day and a week, volatility, Bitcoin's and Ether's move over the span, trading volume against usual, hour of the day.
+
+**Order of work with the register:** `map check`, `map count` for every question, `map freeze`, commit both files in `map/`. Then for each question `map ask`, look at the page, commit `map/answers.jsonl` and the page **before the next one**. Start it with `cargo run -p map --`, never an old
+`map.exe`. Questions are asked in the main checkout only, one session at a time, never on a branch: the list of answers must stay one line of history.
 
 ## Data folders
 
