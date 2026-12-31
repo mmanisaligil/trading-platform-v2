@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 24 | 0 | 0 | 28 | 0.021% |
+| money | 52 | 25 | 0 | 0 | 27 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -62,6 +62,7 @@ Nothing.
 | [C01](C01.md) | After a large move with spot **and** futures demand in its direction (each in its own top 30% of the 30 days before): does it go on, compared with equal moves? | -5.34 ± 10.6 bp | 77% | 5 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.3 bp |
 | [C02](C02.md) | After a large move with futures demand in its top 30% and spot demand in its lower half: does it come back, compared with equal moves? | -10.2 ± 14.0 bp | 78% | 6 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.6 bp |
 | [C03](C03.md) | All hours, line: do spot demand and futures demand add to the base? | +0.14 ± 0.092 bp | 8.3% | 8 of 12 | 43% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.4 bp |
+| [C04](C04.md) | All hours, line: do spot demand and futures demand add to the base? | +0.77 ± 0.84 bp | 19% | 8 of 12 | -23% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 
 ## Without an answer
 
