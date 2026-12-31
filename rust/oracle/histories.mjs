@@ -17,6 +17,8 @@ import { runConfirm, runFind } from '../../lab/core/run.js';
 import { seeded } from '../../tools/lib/significance.js';
 import { NODE, hash, save, sources } from './compare.mjs';
 
+/** The copy begins with this many lines of the real list. They never change, so a new lock asks for no new answers. */
+const LINES = 84;
 const DAY = 864e5, AHEAD = DAY, MIDDLE = 400, DAYS = 700, LIST = fileURLToPath(new URL('../../lab/tests.jsonl', import.meta.url));
 
 /**
@@ -75,7 +77,7 @@ const HISTORIES = {
   'too close to call': ['lock close', 'find close', 'confirm close'],
 };
 
-const start = fs.readFileSync(LIST, 'utf8'), done = {};
+const start = fs.readFileSync(LIST, 'utf8').split(/(?<=\n)/).slice(0, LINES).join(''), done = {};
 for (const [name, steps] of Object.entries(HISTORIES)) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'histories-')), file = path.join(dir, 'tests.jsonl');
   const rule = (f) => path.join(dir, f), text = (f) => `the rules of ${f}\nand more of them\n`;
@@ -109,5 +111,5 @@ for (const [name, steps] of Object.entries(HISTORIES)) {
 }
 save(new URL('../crates/lab-core/tests/histories.json', import.meta.url), {
   node: NODE, sources: sources(['lab/core/clock.js', 'lab/core/judge.js', 'lab/core/register.js', 'lab/core/run.js']),
-  list: hash(start.replace(/\r\n/g, '\n')), theories: THEORIES, histories: done,
+  lines: LINES, list: hash(start.replace(/\r\n/g, '\n')), theories: THEORIES, histories: done,
 });
