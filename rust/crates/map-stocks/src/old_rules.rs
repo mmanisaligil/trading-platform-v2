@@ -82,14 +82,14 @@ pub fn all_trades(world: &World) -> Result<[Vec<Done>; 3], String> {
     Ok(all)
 }
 
-/// The whole trade, the entry alone (held until the last bar), what stop and targets change, and the whole trade in planned risks.
+/// The whole trade, the same entry held until the last bar, what stop and targets change, and the whole trade in planned risks.
 fn measures(trade: &Trade) -> Measures {
     [trade.ret, trade.held, trade.ret - trade.held, trade.r()]
 }
 const NAMES: [&str; MEASURES] = [
     "Whole trade, bp",
-    "Entry alone, bp",
-    "Stop and targets, bp",
+    "Held to the close, bp",
+    "What stop and targets change, bp",
     "Whole trade, R",
 ];
 const SCALE: Measures = [1e4, 1e4, 1e4, 1.0];
@@ -180,6 +180,12 @@ fn beyond(done: &[&Done], measure: usize, group: Grouping) -> Mean {
     mean(placed.map(|d| (group(d.session), more(d))))
 }
 
+/// What the same trades give on the sessions around them, on average.
+fn usual(done: &[&Done], measure: usize) -> f64 {
+    let placed = done.iter().filter(|d| d.matched.alternatives() > 0);
+    mean(placed.map(|d| (0, d.matched.usual()[measure] * SCALE[measure]))).mean
+}
+
 /// The tables of the page.
 pub fn report(world: &World) -> Result<String, String> {
     let all = all_trades(world)?;
@@ -223,7 +229,7 @@ fn parts(world: &World, all: [&[Done]; 3], page: &mut Page) {
     let by_month = |session: usize| world.month(session);
     page.text("### Entry and exit against random entries, without costs");
     page.table(
-        "||Rule, ± by day|Random entries|Rule minus random, ± by day|Error by month|Difference in errors by day|p of the random repeats",
+        "||Rule, ± by day|Random entries|Rule minus random, ± by day|Error by month|Scatter of the random repeats|Random repeats at least as good",
         2,
     );
     for (rule, done) in RULES.iter().zip(all) {
@@ -237,17 +243,17 @@ fn parts(world: &World, all: [&[Done]; 3], page: &mut Page) {
                 format!("{:?}", rule.code),
                 NAMES[m].into(),
                 with_error(earned(&done, m, BY_DAY), digits),
-                format!("{:+.digits$}", result[m].random * SCALE[m]),
+                format!("{:+.digits$}", usual(&done, m)),
                 with_error(more, digits),
                 format!("{:.digits$}", beyond(&done, m, &by_month).error),
-                format!("{:+.1}", more.mean / more.error),
+                format!("{:.digits$}", result[m].scatter * SCALE[m]),
                 format!("{:.4}", result[m].p),
             ]);
         }
     }
     page.end();
     page.text(&format!(
-        "p: share of {} random repeats at least as good.",
+        "{} random repeats. Their scatter is one standard deviation of their averages.",
         STREAMS as usize * EACH
     ));
 }
@@ -273,7 +279,10 @@ fn years(world: &World, all: [&[Done]; 3], page: &mut Page) {
 
 fn sides(all: [&[Done]; 3], page: &mut Page) {
     page.text("### Long and short, bp before costs");
-    page.table("|Side|Trades|Whole trade|Minus random|Entry alone|Minus random", 2);
+    page.table(
+        "|Side|Trades|Whole trade|Minus random|Held to the close|Minus random",
+        2,
+    );
     for (rule, done) in RULES.iter().zip(all) {
         for (name, side) in [("long", Side::Long), ("short", Side::Short)] {
             let some: Vec<&Done> = done.iter().filter(|d| d.signal.dir == side).collect();
@@ -330,30 +339,36 @@ fn without_best_day(done: &[&Done]) -> f64 {
     mean(rest.map(|d| (0, d.gross.ret * 1e4))).mean
 }
 
-/// Every trade as a line of text, to compare with the export of the JavaScript test.
+/// Every trade as a line of text, to compare with the export of the JavaScript test. The last two are the averages of the same
+/// trade on the sessions around it, whole and held to the close.
 pub fn list(world: &World) -> Result<String, String> {
-    let mut lines =
-        String::from("rule,ticker,date,session,slot,side,relVol,riskAtr,net,risk,gross,held,entry,exit,why\n");
+    const TITLES: &str =
+        "rule,ticker,date,session,slot,side,relVol,riskAtr,net,risk,gross,held,entry,exit,why,usualGross,usualHeld";
+    let mut lines = format!("{TITLES}\n");
     for (rule, done) in RULES.iter().zip(all_trades(world)?) {
         for d in done {
-            let (date, g, s) = (&world.sessions[d.session].date, d.gross, &d.signal);
-            let side = if s.dir.is_long() { "LONG" } else { "SHORT" };
-            lines.push_str(&format!(
-                "{:?},{},{date},{},{},{side},{},{},{},{},{},{},{},{},{:?}\n",
-                rule.code,
-                d.ticker,
-                d.session,
-                s.slot,
-                s.rel_vol,
-                d.ranges,
-                d.net.ret,
-                g.risk,
-                g.ret,
-                g.held,
-                g.entry,
-                g.exit,
-                g.why
-            ));
+            let (s, g, usual) = (&d.signal, d.gross, d.matched.usual());
+            let cells = [
+                format!("{:?}", rule.code),
+                d.ticker.to_owned(),
+                world.sessions[d.session].date.clone(),
+                d.session.to_string(),
+                s.slot.to_string(),
+                if s.dir.is_long() { "LONG" } else { "SHORT" }.to_owned(),
+                s.rel_vol.to_string(),
+                d.ranges.to_string(),
+                d.net.ret.to_string(),
+                g.risk.to_string(),
+                g.ret.to_string(),
+                g.held.to_string(),
+                g.entry.to_string(),
+                g.exit.to_string(),
+                format!("{:?}", g.why),
+                usual[0].to_string(),
+                usual[1].to_string(),
+            ];
+            lines.push_str(&cells.join(","));
+            lines.push('\n');
         }
     }
     Ok(lines)

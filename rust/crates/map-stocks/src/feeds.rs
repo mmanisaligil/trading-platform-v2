@@ -519,6 +519,17 @@ fn numbers(tickers: &[Ticker], page: &mut Page) {
         missing(1),
         missing(2)
     ));
+    // A split counted on one side only would show here.
+    let middle = |t: &Ticker| quantile(&mut t.numbers.before.clone(), 0.5).abs();
+    let worst = tickers
+        .iter()
+        .max_by(|a, b| middle(a).total_cmp(&middle(b)))
+        .expect("tickers");
+    page.text(&format!(
+        "Both sides are on the same scale: the middle difference of the previous close is at most {:.1} bp ({}).",
+        middle(worst),
+        worst.name
+    ));
 }
 
 const VOLUMES: [(f64, f64); 8] = [

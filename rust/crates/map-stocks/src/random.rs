@@ -120,6 +120,8 @@ impl Xorshift {
 pub struct Against {
     pub real: f64,
     pub random: f64,
+    /// One standard deviation of the random averages.
+    pub scatter: f64,
     /// Share of random repeats at least as good as the real trades.
     pub p: f64,
 }
@@ -171,9 +173,13 @@ pub fn against(trades: &[Matched], repeats: &[Measures]) -> [Against; MEASURES] 
     std::array::from_fn(|m| {
         let real = trades.iter().map(|t| t.real[m]).sum::<f64>() / trades.len() as f64;
         let as_good = repeats.iter().filter(|r| r[m] >= real).count();
+        let n = repeats.len() as f64;
+        let random = repeats.iter().map(|r| r[m]).sum::<f64>() / n;
+        let squares = repeats.iter().map(|r| (r[m] - random).powi(2)).sum::<f64>();
         Against {
             real,
-            random: repeats.iter().map(|r| r[m]).sum::<f64>() / repeats.len() as f64,
+            random,
+            scatter: (squares / (n - 1.0)).sqrt(),
             p: (1 + as_good) as f64 / (repeats.len() + 1) as f64,
         }
     })
