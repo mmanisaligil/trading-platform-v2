@@ -38,11 +38,20 @@ Binance archive, `daily/metrics`. Contracts that were ever among the 60 busiest 
 1. A **hole** is a row that is missing, zero or frozen.
 2. **Zero:** the archive says zero contracts or zero dollars.
 3. **Frozen:** the same number of contracts in at least three rows on end. The first of them is sound.
-4. **Partly summed:** the number is more than 20% below the last sound one (at most a day old), and an outage was at most half an hour before: a hole of the contract itself, or holes that began at the same stamp in at least three contracts. It ends with the first row that is back within 20%. If that takes more than a day, the lower number is taken as true.
+4. **Partly summed** and **too high:** the number is less than 0.8 or more than 1.25 times the last sound one (at most a day old), and an outage was at most half an hour before: a hole of the contract itself, or holes that began at the same stamp in at least three contracts. It ends with the first row that is back inside. If that takes more than a day, the new number is taken as true.
+5. **Miscounted:** after an outage of at least three contracts, at least a tenth of all contracts jumped out of that range within one row. Then no contract is believed until the last one that jumped is back. This happened twice: 2022-03-10 from 18:10 to 21:00 UTC and 2022-03-15 from 04:15 to 10:15, when 62% and 72% of all contracts changed by more than 5% within one row. Usually 0.1% do.
 
-FAULTS
+| Reason | Stretches | Contracts | Contract-hours, 2021-12 to 2023 | of them while the contract traded | Needs later open interest? |
+|---|---:|---:|---:|---:|---|
+| zero | 2,003 | 209 | 1,742 | 464 | No |
+| frozen | 331 | 144 | 1,281 | 131 | Ten minutes: seen at the third equal row, and then the second is taken out as well |
+| miscounted | 265 | 134 | 1,104 | 1,104 | The beginning no, the end yes |
+| partly summed | 32 | 26 | 56 | 56 | **Yes,** up to a day: only the return shows that it was an error |
+| too high | 28 | 23 | 38 | 38 | **Yes,** the same |
 
-The rule looks at what came after: "partly summed" needs the number to come back within a day. That is right for cleaning the past, but a live program couldn't do the same.
+**What looks ahead.** The last three reasons take out 1,198 contract-hours from December 2021 to 2023, 0.04% of all. **A live recorder couldn't have left them out at that moment:** it sees the jump, but not that it is an error, nor when it is over. For the map that is no advantage, because both models lose the same moments. A paper book must not copy the list: it needs a rule from the past alone, for example "believe nothing for some hours after an outage", and its results are then not those of the map at these moments. Before December 2021 the list only touches Bitcoin (26 hours, nearly all frozen, 2021-05-21 to 22 above all).
+
+**What stays in.** 52 changes by a factor of 1.65 or more within five minutes, because the rule can't show them to be faulty. Most are the first hours of a new contract (ARB, SUI, PEPE, APT, WLD, …) or the closing of one (LUNA, RAY, SRM, SC, TLM, DODO, CVC, BTT, BZRX, KEEP, BNX). Neither is a flow of money, so leave out a contract's first day and what comes after its last trade. The command prints all of them. Smaller errors after the other outages may be there too.
 
 ### Premium (`premium-1m/`, every minute)
 
@@ -111,4 +120,22 @@ Alpaca, all US exchanges, adjusted for splits, not for dividends, each bar marke
 
 Against [QUESTIONS](QUESTIONS.md) as of 2026-12-31. Not named: hourly prices, funding and volume, which were on this PC before.
 
-QUESTIONS_TABLE
+| Questions | Data | Covered? |
+|---|---|---|
+| A01 to A18 | Seconds of Bitcoin and Ether, spot and futures, 2020 to 2023 | Yes. 48 months each; entry 1, 5 and 30 seconds later is possible |
+| A19 to A24 | Minutes of the 20 busiest coins without Bitcoin and Ether | Yes, dead ones included |
+| A25 to A27 | QQQ by the minute, regular hours | Yes, every trading day. The price is that of the last trade in the minute |
+| A28 to A30, C10 | Coinbase by the minute, from 2021 | Yes. Before 2021 nothing was fetched, so the first year only serves for learning |
+| B01 to B06 | Crowded longs from funding and premium | Yes, from January 2020. The long/short ratio is only there from December 2021 (Bitcoin September 2020) |
+| C01 to C04, C09 | Hourly spot and futures volume with market buying | Was here before |
+| C05, C06, D03 to D06, E04, G01 | Open interest as number of contracts, every 5 minutes | From 2021-12-01: 25 months. Faulty rows are missing |
+| C07, C08 | Premium by the minute | Yes, from January 2020 |
+| C11, C12, G02 | Depth within 1% by the minute | 2023 only, contracts among the 52 busiest. July to December, the scored half, has every day |
+| C13, C14 | Orders added and taken away, trades, best five prices | Yes, for Bitcoin and Ether and ten more coins: 47 free days (2020-01-01 is too coarse), 36 of them from 2021 on. Orders taken back = "taken away" minus the trades of the same time; where that is below zero, orders were added and filled between two messages |
+| C15 | Forced sales | 47 free days: 15 with every one, 32 with at most one a second for each contract. Rank them apart |
+| C16, C17, I01, I02, Z01, Z02 | Full-year facts | Premium counts as one. Open interest, ratios and depth don't |
+| D13 to D17 | All changes together | **Only from December 2021 if the changes of open interest are among them** |
+| E06 | QQQ and UUP by the minute | Yes, but UUP has no trade in more than a quarter of the regular minutes: leave out hours whose last price is old |
+| F01 to F03 | Forecast before the release, first published figure, release time | Yes: 48 releases from 2020 to 2023 |
+| D11, D12, E07 | Stocks 2016 to 2021 | **Not part of this download** |
+| G03 | Deribit's option trades | **Not part of this download** |
