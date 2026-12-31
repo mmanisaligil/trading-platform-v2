@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 39 | 0 | 0 | 13 | 0.021% |
+| money | 52 | 40 | 0 | 0 | 12 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 17 | 0 | 1 | 1 | 0.037% |
 
@@ -96,6 +96,7 @@ Nothing.
 | [E01](E01.md) | After a rest of −2.5 units within a day: does the rest recover? | +4.34 ± 16.2 bp | 43% | 8 of 12 | -41% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 29.7 bp |
 | [E02](E02.md) | After a rest of −2.5 units within a day: does the rest recover? | -7.48 ± 44.1 bp | 59% | 8 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 29.8 bp |
 | [E03](E03.md) | The same with spot demand in its lowest 30%: does it recover **less** than the others? | -29.7 ± 56.7 bp | 73% | 2 of 12 | -775% | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 30.3 bp |
+| [E04](E04.md) | After a rest of +2.5 units within a day with rising open interest and spot demand in its top 30%: does it go on, compared with equal moves? From December 2021 | -60.5 ± 45.2 bp | 93% | 1 of 6 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 30.1 bp |
 
 ## Without an answer
 
