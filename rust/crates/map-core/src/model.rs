@@ -69,7 +69,7 @@ pub struct Side {
     pub settings: String,
     /// Its own result: gain in bp for a moment, coins averaged, or average loss.
     pub result: f64,
-    /// Gain only: average size of its positions, before both are brought to the same money.
+    /// Gain only: average size of its positions, after both were brought to the same money.
     pub money: Option<f64>,
 }
 
@@ -77,7 +77,9 @@ pub struct Side {
 pub struct FoldReport {
     pub fold: Fold,
     pub learned: usize,
+    /// Rows and moments scored.
     pub scored: usize,
+    pub moments: usize,
     /// Learning rows left out because their outcome ends after the border.
     pub over_border: usize,
     pub plain: Side,
@@ -222,7 +224,7 @@ impl<'a> Prepared<'a> {
         if learner == Learner::Line && base > 0 {
             let (of_base, of_new) = columns.split_at_mut(base);
             for column in of_new {
-                let by_base = fit_ridge(of_base, column, 1e-6);
+                let by_base = fit_ridge(of_base, column, 1e-10);
                 let before = scatter(column);
                 for (i, v) in column.iter_mut().enumerate() {
                     *v = (f64::from(*v) - by_base.predict(|j| of_base[j][i])) as f32;
@@ -409,33 +411,46 @@ fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure:
     }
 }
 
-/// How many moments the learning years count for in [`same_money`], so that the first scored ones don't swing.
+/// How many moments the learning years count for when the usual size of a position is estimated, and how many it takes to
+/// make up for a difference in money.
 const START: f64 = 60.0;
 
-/// Makes the larger positions smaller, so that both models have used the same money on average. At each moment only the
-/// positions before it count. Returns the average size of each before that.
-fn same_money(score: &[&Row], a: &mut Says, b: &mut Says) -> (f64, f64) {
-    let mut sums = (a.money * START, b.money * START);
-    let mut from = 0;
-    while from < score.len() {
-        let coins = score[from..].iter().take_while(|r| r.t == score[from].t).count();
-        let same = sums.0.min(sums.1);
-        for (values, sum) in [(&mut a.values, &mut sums.0), (&mut b.values, &mut sums.1)] {
-            let factor = if *sum > 0.0 { same / *sum } else { 0.0 };
-            let mut own = 0.0;
-            for size in &mut values[from..from + coins] {
-                own += size.abs();
-                *size *= factor;
+/// Keeps both models at the same money, without a look at later forecasts. The model with the larger positions gets them
+/// made smaller. What one has used more than the other so far is carried on, over the folds too, and given back bit by bit.
+#[derive(Default)]
+struct SameMoney {
+    ahead: [f64; 2],
+}
+
+impl SameMoney {
+    /// Changes the positions of one fold and returns the average size used by each model.
+    fn apply(&mut self, score: &[&Row], a: &mut Says, b: &mut Says) -> (f64, f64) {
+        let mut own = [a.money * START, b.money * START];
+        let mut used = [0.0; 2];
+        let (mut seen, mut from) = (0.0, 0);
+        while from < score.len() {
+            let coins = score[from..].iter().take_while(|r| r.t == score[from].t).count();
+            let usual = own.map(|sum| sum / (START + seen));
+            let same = usual[0].min(usual[1]);
+            for (i, values) in [&mut a.values, &mut b.values].into_iter().enumerate() {
+                let factor = if usual[i] > 0.0 {
+                    ((same - self.ahead[i] / START) / usual[i]).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let sizes = &mut values[from..from + coins];
+                let size = sizes.iter().fold(0.0, |s, v| s + v.abs()) / coins as f64;
+                sizes.iter_mut().for_each(|v| *v *= factor);
+                own[i] += size;
+                used[i] += size * factor;
+                self.ahead[i] += size * factor;
+                self.ahead[1 - i] -= size * factor;
             }
-            *sum += own / coins as f64;
+            from += coins;
+            seen += 1.0;
         }
-        from += coins;
+        (used[0] / seen, used[1] / seen)
     }
-    let moments = score.chunk_by(|a, b| a.t == b.t).count() as f64;
-    (
-        (sums.0 - a.money * START) / moments,
-        (sums.1 - b.money * START) / moments,
-    )
 }
 
 /// QLIKE, less the part that no forecast can change. Lower is better.
@@ -546,6 +561,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
         Model::Adds(learner) => ((learner, Sees::Base), (learner, Sees::All)),
         Model::TreesBeatLine => ((Learner::Line, Sees::All), (Learner::Trees, Sees::All)),
     };
+    let (mut same_money, mut line_money) = (SameMoney::default(), SameMoney::default());
     let mut goes_with = 0.0;
     let mut stated: Vec<(f64, f64)> = Vec::new();
     let mut losses = (0.0, 0.0);
@@ -571,6 +587,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
         let mut a = says(&learn, &score, plain.1, best(plain.0, &both[0]), measure);
         let mut b = says(&learn, &score, with.1, best(with.0, &both[1]), measure);
         let weights = moment_weights(&score);
+        let moments = score.chunk_by(|a, b| a.t == b.t).count();
         let average = |v: &[f64]| v.iter().zip(&weights).fold(0.0, |s, (x, w)| s + x * w);
         if model == Model::Adds(Learner::Trees) {
             // Trees only count when they also beat the straight line with the same facts.
@@ -581,15 +598,14 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
                 ..b
             };
             if measure == Measure::Gain {
-                same_money(&score, &mut line, &mut trees);
+                line_money.apply(&score, &mut line, &mut trees);
             }
             let (line, trees) = (results(&score, &line, measure), results(&score, &trees, measure));
             let better = average(&trees) - average(&line);
             let better = if measure == Measure::Gain { better } else { -better };
-            let moments = score.chunk_by(|a, b| a.t == b.t).count() as f64;
-            over_line.push((better, moments));
+            over_line.push((better, moments as f64));
         }
-        let money = (measure == Measure::Gain).then(|| same_money(&score, &mut a, &mut b));
+        let money = (measure == Measure::Gain).then(|| same_money.apply(&score, &mut a, &mut b));
         let (of_a, of_b) = (results(&score, &a, measure), results(&score, &b, measure));
         for (i, r) in score.iter().enumerate() {
             let more = of_b[i] - of_a[i];
@@ -624,6 +640,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
             fold: *fold,
             learned: learn.len(),
             scored: score.len(),
+            moments,
             over_border,
             plain: side(&a, &of_a, money.map(|m| m.0)),
             with: side(&b, &of_b, money.map(|m| m.1)),

@@ -16,6 +16,9 @@ pub struct Cost {
     pub bp: f64,
     /// Where the number comes from, in words.
     pub source: String,
+    /// For events and comparisons of the study's own: what the outcome is on average, in bp before costs, with nothing
+    /// taken off for the equals and the sign of the question's points. Without it a finding is never called a trade of its own.
+    pub alone: Option<f64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +71,7 @@ fn checks(answer: &Answer, question: &Question, compared: Option<&Compared>) -> 
     let reached = answer.by_year.last().map(|y| y.0) == planned;
     let mut checks = vec![
         (
-            "adds something, measured in blocks of 14, 30 and 90 days",
+            "Adds something, measured in blocks of 14, 30 and 90 days",
             if answer.mean * side > 0.0 && answer.blocks.len() < BLOCKS.len() {
                 Check::NotPossible
             } else {
@@ -76,11 +79,11 @@ fn checks(answer: &Answer, question: &Question, compared: Option<&Compared>) -> 
             },
         ),
         (
-            "stays positive whichever year is left out",
+            "Stays positive whichever year is left out",
             over_years(answer.without_year.iter().all(|(_, mean)| mean * side > 0.0)),
         ),
         (
-            "its last year keeps at least half of the years before",
+            "The last year keeps at least half of the years before",
             if reached {
                 over_years(answer.last_year_kept.is_some_and(|kept| kept >= 0.5))
             } else {
@@ -90,12 +93,12 @@ fn checks(answer: &Answer, question: &Question, compared: Option<&Compared>) -> 
     ];
     if let Some(expected) = question.direction {
         let learned = compared.and_then(|c| c.direction);
-        checks.push(("goes in the direction that was asked", yes(learned == Some(expected))));
+        checks.push(("Goes in the direction that was asked", yes(learned == Some(expected))));
     }
     if question.model() == Some(Model::Adds(Learner::Trees)) {
         let over_line = compared.and_then(|c| c.over_line);
         checks.push((
-            "its trees beat the straight line with the same facts",
+            "The trees beat the straight line with the same facts",
             yes(over_line.is_some_and(|better| better > 0.0)),
         ));
     }
@@ -132,20 +135,20 @@ pub fn candidate(answer: &Answer, question: &Question, compared: Option<&Compare
 ///
 /// The other checks come BEFORE the bar. A question that fails one of them counts as p = 1. Otherwise strong effects that
 /// fail them would lower the bar for the rest, and all that is left at the end could be false. For the real ones only those
-/// count that can be real; the promising ones are held against both kinds together. So the share of false findings holds
-/// for the list of real ones, and for real and promising ones together.
+/// count that can be real, for the promising ones only those that can be promising. So the share of false findings holds for
+/// each of the two lists by itself, not for both together.
 pub fn clears(family: &[(f64, Standing)], share: f64) -> Vec<bool> {
     let among = |counts: &dyn Fn(Standing) -> bool| {
         let ps: Vec<f64> = family.iter().map(|&(p, s)| if counts(s) { p } else { 1.0 }).collect();
         bar(&ps, share)
     };
     let real = among(&|s| s == Standing::Real);
-    let both = among(&|s| s != Standing::NotReal);
+    let promising = among(&|s| s == Standing::Promising);
     let all = among(&|_| true); // only shown, for those that fail another check anyway
     (family.iter().enumerate())
         .map(|(i, (_, s))| match s {
             Standing::Real => real[i],
-            Standing::Promising => both[i],
+            Standing::Promising => promising[i],
             Standing::NotReal => all[i],
         })
         .collect()
@@ -163,16 +166,19 @@ pub fn gate(
     checks.insert(
         0,
         (
-            "clears the bar of its family",
+            "Clears the bar of its family",
             if clears_bar { Check::Yes } else { Check::No },
         ),
     );
     let standing = standing(&checks);
     // A trade of its own has to earn it, not only to lose less than a bad base.
-    let earns = compared.map_or(f64::INFINITY, |c| {
-        let scored: usize = c.folds.iter().map(|f| f.scored).sum();
-        c.folds.iter().map(|f| f.with.result * f.scored as f64).sum::<f64>() / scored.max(1) as f64
-    });
+    let earns = match compared {
+        Some(c) => {
+            let moments: usize = c.folds.iter().map(|f| f.moments).sum();
+            c.folds.iter().map(|f| f.with.result * f.moments as f64).sum::<f64>() / moments.max(1) as f64
+        }
+        None => cost.and_then(|c| c.alone).unwrap_or(0.0) * side(answer, question),
+    };
     let size = (answer.mean * side(answer, question)).min(earns);
     let pays = standing == Standing::Real
         && question.measure == Measure::Gain

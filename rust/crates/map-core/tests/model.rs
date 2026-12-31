@@ -129,6 +129,41 @@ fn copies_add_nothing() {
     }
 }
 
+/// Two base facts that are nearly the same: their tiny difference is known already, whatever the new fact calls it.
+#[test]
+fn the_difference_of_two_base_facts_adds_nothing() {
+    let q = question(Measure::Gain);
+    let tiny = 2f32.powi(-13);
+    let near: Vec<Made> = made(15, 5, |_, new, noise| 100.0 * (0.3 * new + noise))
+        .into_iter()
+        .map(|m| Made {
+            base: [m.base[0] + tiny * m.new[0], m.base[0] - tiny * m.new[0]],
+            ..m
+        })
+        .collect();
+    let points = compare(&rows(&near), &q.folds, LINE, &q);
+    let mean = points.iter().map(|p| p.better).sum::<f64>() / points.len() as f64;
+    assert!(mean.abs() < 0.5, "{mean}");
+}
+
+/// The new fact is louder in the scored years than in the learning years. Both models still get the same money.
+#[test]
+fn louder_facts_get_no_more_money() {
+    let q = question(Measure::Gain);
+    let mut made = made(16, 5, |a, new, noise| 100.0 * (0.1 * a + 0.1 * new + noise));
+    for m in &mut made {
+        if m.t >= Day::of(2021, 1, 1).start() {
+            m.new[0] *= 3.0;
+        }
+        m.y += 1000.0;
+    }
+    let all = compare_fully(&rows(&made), &q.folds, LINE, &q);
+    for f in &all.folds {
+        let (without, with) = (f.plain.money.unwrap(), f.with.money.unwrap());
+        assert!((with / without - 1.0).abs() < 0.0003, "{f:?}");
+    }
+}
+
 /// What comes later in a scored year doesn't change the positions before it.
 #[test]
 fn positions_use_no_later_forecasts() {

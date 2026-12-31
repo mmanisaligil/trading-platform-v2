@@ -218,7 +218,14 @@ pub fn question(results: &Results, id: &str, runs: &[Record]) -> Result<String, 
         State::Void(reason) => put(format!(
             "**Void:** {reason}. It still counts for the length of its family.\n"
         )),
-        State::NoAnswer(why) => put(format!("**Can't be answered:** {why}.\n")),
+        State::NoAnswer(why) => {
+            put(format!("**Can't be answered:** {why}.\n"));
+            if let Some(compared) = runs.first().and_then(|r| r.compared.as_ref()) {
+                let mut text = String::new();
+                models(&mut text, q, compared);
+                put(text);
+            }
+        }
         State::Answered(both) => put(answered(results, q, &both.0, &both.1)),
     }
     if let Some(first) = runs.first() {
@@ -289,6 +296,11 @@ fn answered(results: &Results, q: &Question, record: &Record, gate: &Gate) -> St
     );
     if let Some(cost) = &record.cost {
         let _ = write!(text, "\nCost: {}.\n", cost.source.trim_end_matches('.'));
+        if record.compared.is_none() && cost.alone.is_none() {
+            text.push_str(
+                "\nWhat the trade earns by itself wasn't measured, so it can't be called a trade of its own.\n",
+            );
+        }
     }
     text.push_str("\n| Check | |\n|---|---|\n");
     for (name, check) in &gate.checks {
@@ -297,7 +309,7 @@ fn answered(results: &Results, q: &Question, record: &Record, gate: &Gate) -> St
             Check::No => "**no**",
             Check::NotPossible => "not possible",
         };
-        let _ = writeln!(text, "| It {name} | {word} |");
+        let _ = writeln!(text, "| {name} | {word} |");
     }
     text.push_str("\n## Year by year\n\n");
     years(&mut text, a);
@@ -388,7 +400,7 @@ fn models(text: &mut String, q: &Question, c: &crate::Compared) {
         text.push('\n');
     }
     if q.measure == Measure::Gain {
-        text.push_str("\nThe result is the gain of each model for one moment, coins averaged, at the same money.\n");
+        text.push_str("\nThe result is the gain of each model for one moment, coins averaged, at nearly the same money: the average positions show how near.\n");
     }
     for f in &c.skipped {
         let _ = writeln!(
@@ -500,7 +512,7 @@ pub fn overview(results: &Results) -> String {
                 .collect();
             let what = match gate.becomes {
                 Some(use_) => becomes(use_).to_owned(),
-                None => format!("It doesn't: {}", failed.join("; ")),
+                None => format!("Fails: {}", failed.join("; ")),
             };
             let measure = match q.measure {
                 Measure::Gain => "bp",

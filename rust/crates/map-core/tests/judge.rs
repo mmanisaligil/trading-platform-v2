@@ -205,6 +205,7 @@ fn gate_two() {
     let cost = |bp: f64| Cost {
         bp,
         source: "Made up".into(),
+        alone: Some(0.5),
     };
     let real = gate(&a, &q, true, None, Some(&cost(0.1)));
     assert_eq!((real.standing, real.becomes), (Standing::Real, Some(Use::OwnTrade)));
@@ -216,6 +217,11 @@ fn gate_two() {
         Some(Use::Input),
         "no cost known"
     );
+    for alone in [None, Some(0.3)] {
+        let cost = Cost { alone, ..cost(0.1) };
+        let better_than_equals_only = gate(&a, &q, true, None, Some(&cost));
+        assert_eq!(better_than_equals_only.becomes, Some(Use::Input));
+    }
     assert_eq!(gate(&a, &q, false, None, None).standing, Standing::NotReal);
     // The asked direction is a reason of its own.
     let learned = |direction| Compared {
@@ -280,6 +286,7 @@ fn what_the_second_model_asked_for() {
             fold: q.folds[0],
             learned: 1,
             scored: 1,
+            moments: 1,
             over_border: 0,
             plain: side(-1.0),
             with: side(-0.5),
@@ -289,6 +296,7 @@ fn what_the_second_model_asked_for() {
     let cost = Cost {
         bp: 0.01,
         source: "Made up".into(),
+        alone: None,
     };
     let found = gate(&a, &q, true, Some(&losing), Some(&cost));
     assert_eq!((found.standing, found.becomes), (Standing::Real, Some(Use::Input)));
@@ -305,7 +313,7 @@ fn the_other_checks_come_before_the_bar() {
         "the plain bar lets it through"
     );
     assert!(!clears(&family, 0.05)[26]);
-    // Promising ones are held against both kinds, real ones only against their own.
+    // Each list is held against its own kind only.
     let m = |rank| mark(rank, 3, 0.05);
     let mixed = [
         (m(1), Standing::Promising),
@@ -315,6 +323,12 @@ fn the_other_checks_come_before_the_bar() {
     assert_eq!(clears(&mixed, 0.05), [true, true, false]);
     let mixed = [
         (m(1), Standing::Real),
+        (m(2), Standing::Promising),
+        (m(3), Standing::Promising),
+    ];
+    assert_eq!(clears(&mixed, 0.05), [true, false, false]);
+    let mixed = [
+        (m(1), Standing::Promising),
         (m(2), Standing::Promising),
         (m(3), Standing::Promising),
     ];

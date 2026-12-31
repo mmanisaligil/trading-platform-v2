@@ -122,6 +122,7 @@ impl Study for Made {
         Some(Cost {
             bp: 12.0,
             source: "Made up".into(),
+            alone: None,
         })
     }
 
