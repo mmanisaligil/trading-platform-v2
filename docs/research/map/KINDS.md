@@ -10,7 +10,7 @@ Which facts of the [table](TABLE.md) say the same? Sorted by how they go togethe
 
 170 facts, 229080 rows of busy coins: every 7th hour of 2020 to 2023. **70 kinds,** 32 of them a single fact.
 
-Of 12792 pairs known in both halves of the years, 516 (4.0%) go together by more than 0.2 differently in 2022 and 2023 than in 2020 and 2021.
+Of 12792 pairs known in both halves of the years, 514 (4.0%) go together by more than 0.2 differently in 2022 and 2023 than in 2020 and 2021.
 
 | Kind | Its facts, the most typical first | Within | Nearest other kind |
 |---:|---|---:|---|
@@ -66,13 +66,13 @@ Of 12792 pairs known in both halves of the years, 516 (4.0%) go together by more
 | 50 | `premium-change-1d` | alone | 49 (0.42) |
 | 51 | `funding-change` | alone | 5 (0.28) |
 | 52 | `funding-age` | alone | 38 (0.09) |
-| 53 | `coinbase-gap` | alone | 44 (0.37) |
+| 53 | `coinbase-gap` | alone | 9 (0.31) |
 | 54 | `coinbase-gap-change-1h` | alone | 55 (0.43) |
 | 55 | `coinbase-gap-change-4h` | alone | 54 (0.43) |
-| 56 | `coinbase-gap-change-1d` | alone | 55 (0.41) |
-| 57 | `depth-below-change-1h` | alone | 6 (0.33) |
+| 56 | `coinbase-gap-change-1d` | alone | 55 (0.39) |
+| 57 | `depth-below-change-1h` | alone | 6 (0.36) |
 | 58 | `depth-above` | alone | 33 (0.50) |
-| 59 | `depth-above-change-1h` | alone | 6 (0.39) |
+| 59 | `depth-above-change-1h` | alone | 6 (0.41) |
 | 60 | `depth-back-10m` | alone | 57 (0.13) |
 | 61 | `forced-sales-1h` | alone | 6 (0.36) |
 | 62 | `ether-bitcoin-4h` | alone | 3 (0.35) |

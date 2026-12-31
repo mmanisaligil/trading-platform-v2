@@ -19,7 +19,6 @@ use store::{Data, map::MapTable};
 const ONE_KIND: f32 = 0.5;
 /// Every seventh hour goes through all hours of the day within a week.
 const STEP: usize = 7;
-const YEARS: [usize; 4] = [366, 365, 365, 365];
 
 fn main() -> Result<(), String> {
     let begun = Instant::now();
@@ -84,29 +83,34 @@ fn known(fact: &Fact) -> &'static str {
 
 fn columns(table: &Table, busy: &[(usize, usize)]) -> String {
     let mut text = String::from(
-        "| Column | Meaning | From | Known | 2020 | 2021 | 2022 | 2023 |\n|---|---|---|---|---:|---:|---:|---:|\n",
+        "| Column | Meaning | From | Known | 95% from | 2020 | 2021 | 2022 | 2023 |\n|---|---|---|---|---|---:|---:|---:|---:|\n",
     );
-    let year = |h: usize| {
-        let mut day = h / 24;
-        YEARS
-            .iter()
-            .position(|&n| {
-                day < n || {
-                    day -= n;
-                    false
-                }
-            })
-            .unwrap_or(3)
-    };
+    let months: Vec<usize> = (table.hours.iter())
+        .map(|&t| {
+            let (year, month, _) = Day::at(t).parts();
+            (year as usize - 2020) * 12 + month as usize - 1
+        })
+        .collect();
+    let leaders: Vec<bool> = table.coins.iter().map(|c| c == "BTCUSDT" || c == "ETHUSDT").collect();
     for fact in table.facts() {
         let values = table.compute(&fact.name).expect("its own fact");
-        let mut count = [[0_usize; 2]; 4];
-        for &(h, c) in busy {
-            let of = &mut count[year(h)];
-            of[0] += usize::from(!values[table.at(c, h)].is_nan());
+        let everyone = !fact.source.contains("coinbase");
+        let mut count = [[0_usize; 2]; 48]; // missing and all, by month
+        for &(h, c) in busy.iter().filter(|b| everyone || leaders[b.1]) {
+            let of = &mut count[months[h]];
+            of[0] += usize::from(values[table.at(c, h)].is_nan());
             of[1] += 1;
         }
-        let share = count.map(|[known, all]| format!("{:.0}%", 100.0 * known as f64 / all as f64));
+        let missing = |months: std::ops::Range<usize>| {
+            let sum = |k: usize| count[months.clone()].iter().map(|m| m[k]).sum::<usize>() as f64;
+            sum(0) / sum(1)
+        };
+        let first = (0..48).find(|&m| missing(m..48) <= 0.05);
+        let first = first.map_or_else(
+            || "never".to_owned(),
+            |m| format!("{}-{:02}", 2020 + m / 12, m % 12 + 1),
+        );
+        let share = [0, 12, 24, 36].map(|m| format!("{:.1}%", 100.0 * missing(m..m + 12)));
         let mut market = if fact.about() == About::Market { " Market." } else { "" }.to_owned();
         if !fact.full_years() {
             market += " Not full years.";
@@ -114,7 +118,7 @@ fn columns(table: &Table, busy: &[(usize, usize)]) -> String {
         let (name, meaning, source, known) = (&fact.name, &fact.meaning, fact.source, known(fact));
         writeln!(
             text,
-            "| `{name}` | {meaning}.{market} | {source} | {known} | {} |",
+            "| `{name}` | {meaning}.{market} | {source} | {known} | {first} | {} |",
             share.join(" | ")
         )
         .unwrap();
