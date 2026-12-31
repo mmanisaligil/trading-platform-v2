@@ -20,8 +20,10 @@ Archived logs:
 - **Four of the five audit branches are merged** there with `--no-ff` (HEAD `df0fc02`):
   toolchain, cleanup, records, tests. the frontend rework is merged into `feat/lab`
   (`80ebf06`, 2026-12-30), approved by the user after a look at it.
-- **The move to Rust and Tauri is approved** (2026-12-30). Plan and phase 0 are on `claude/rust-tauri-plan-d53c27`; phase 2, the lab,
-  is being built there. Phase 1, the desktop app, has its own branch, cut from phase 0 (`rust-phase0`, `fa2c470`).
+- **The move to Rust and Tauri is approved** (2026-12-30). Phase 1, the desktop app, and phase 2, the lab, are built and **merged
+  into `feat/lab`** on 2026-12-31 (`998aa2d`, `50c3cad`), approved by the user. `npm run app` builds the program, `rust/README.md` explains both parts.
+  New theories stay in the JavaScript lab until the user agrees to move. **After every new lock,** run `node rust/oracle/histories.mjs`: the marks depend on
+  the number of locks, and the Rust tests fail until the saved answers follow.
 - **Start with `docs/REBUILD-PLAN.md`**, approved 2026-12-29: a new core in `lab/` with separate stock and crypto engines.
   Its background is `docs/research/2026-12-29/MASTER-REPORT.md`, which found faults in the S1 and S9 backtests and in the
   stock account replay; none is fixed.
@@ -129,6 +131,11 @@ In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: f
 ---
 
 ## Log
+
+### 2026-12-31 (morning): the desktop app and the Rust lab merged
+- No conflicts. On the merged code: 431 JavaScript tests, 157 Rust tests (3 of them the app's own), both linters and golden clean; every saved answer matches Node; the app's own checks find no problem.
+- Two Rust tests failed at first, because T32 and T33 were locked after their expected answers were saved. Written again by JavaScript; only marks and p-values changed.
+- **Next:** phase 3 (new theories in Rust) or phase 4 (live data and stock maths) of `docs/RUST-TAURI-PLAN.md`. Both are the user's call. The user hasn't tried the app by hand yet.
 
 ### 2026-12-31 (night) — lab rounds 11 to 27: one rule passes, none is worth money now
 - **Locked:** T29 passed, T30 failed, T32 near miss, T33 failed. T28 and T31 were prepared and not locked. Details: `docs/LAB-FINDINGS.md`.

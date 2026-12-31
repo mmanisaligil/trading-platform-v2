@@ -202,3 +202,8 @@ Built on 2026-12-28 from the archived handoffs
 - Rounds 24 to 27 brought no rule worth a lock. US stocks that fall suddenly do come back (about 90 bp in ten minutes), but the spread takes too much. Two contracts on the same coin gave nothing after costs even when followed within a second. 25 more ideas
   of Codex, written down beforehand, failed on the training years, 13 of them held for 5 to 20 sessions.
 - The research session stood at a confirmation prompt for a recursive delete from about 04:00. The main session noticed at 05:45, because its watcher looked only for windows and the time. It finished rounds 26 and 27 itself.
+
+## 2026-12-31, morning: the desktop app and the Rust lab merged
+
+- The user approved both merges into `feat/lab`. There were no conflicts and the engine files are unchanged.
+- Two Rust tests failed at first: their saved answers came from a test list two locks shorter. After JavaScript wrote them again, everything passed.

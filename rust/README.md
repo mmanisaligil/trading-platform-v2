@@ -1,7 +1,7 @@
 # Trading Platform in Rust
 
 The plan, with what each part owns: [docs/RUST-TAURI-PLAN.md](../docs/RUST-TAURI-PLAN.md). Built so far: phase 0 (workspace, number
-library `jsnum`, checks) and phase 2 (the research lab). Every other part is an empty shell that already lists its libraries.
+library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)) and phase 2 (the research lab). Every other part is an empty shell that already lists its libraries.
 
 Run these from this folder:
 
@@ -42,7 +42,7 @@ cargo build -p app                  # the desktop window, from phase 1 on
 
 Node 22.14.0 is the reference. The scripts in `oracle/` save what the JavaScript answers in `crates/*/tests/*.json`, and the Rust tests
 compare with it. **Never edit a saved answer.** A test fails when the JavaScript behind one has changed: run its script again, then
-the Rust tests. The four theories of the first judge don't run under today's `lab/core`, so `then.mjs` gives them the one of `0b1165a` out of Git.
+the Rust tests. **After every new lock run `histories.mjs`,** because the marks depend on the number of locks. The four theories of the first judge don't run under today's `lab/core`, so `then.mjs` gives them the one of `0b1165a` out of Git.
 
 | Script | Saves |
 |---|---|

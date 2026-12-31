@@ -88,6 +88,8 @@ real and has been competed away. T7 and T15 agree on that from two sides.
 | T18b S&P 500 around the turn of the month | 1980–2015 | +36.6 bp a month | 10 | passed the first period (21.8 better than average days, p 0.02) |
 | T18b, second period | 2016–24 | +19.4 | 15 | **fail**: 0.3 bp better than average days |
 
+T18b has the same calendar fault as T27 (round 9): it counts its days back over the finished price history. It failed anyway, so nothing changes.
+
 ## Round 6: when a big hour leaves the 24-hour change
 
 Exchange screens rank coins by their change over 24 hours. When an hour with a huge rise is a day old, it drops out and the

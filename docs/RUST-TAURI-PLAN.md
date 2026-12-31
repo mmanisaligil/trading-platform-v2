@@ -1,6 +1,6 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
-**Status: approved by the user on 2026-12-30.** Phases 0 and 2 are built on this branch (`rust/README.md`), and phase 2 passed its gate
+**Status: approved by the user on 2026-12-30.** Phases 0, 1 and 2 are built and merged into `feat/lab` (2026-12-31, `rust/README.md`), and phase 2 passed its gate
 (section 5). **Rust now has the repaired judge of 30 December as well,** so new theories can move there when you say so (section 10).
 Written on commit `33d4635`, reviewed by Codex, and corrected.
 
