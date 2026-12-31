@@ -8,6 +8,7 @@
 mod crypto;
 mod figures;
 mod iex;
+mod stock_studies;
 mod stocks;
 
 use std::{
@@ -17,6 +18,7 @@ use std::{
 
 pub use crypto::Crypto;
 pub use figures::{Figure, Figures};
+pub use stock_studies::{Form, Morning};
 pub use stocks::{Bar, CalendarDay, Stocks};
 
 /// A folder with this file is a market data folder.

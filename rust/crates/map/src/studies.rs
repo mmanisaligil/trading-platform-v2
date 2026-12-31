@@ -4,9 +4,13 @@
 use map_core::{Description, Study};
 
 pub fn all() -> Vec<Box<dyn Study>> {
-    Vec::new()
+    let mut all = Vec::new();
+    all.extend(map_stocks::studies());
+    all
 }
 
 pub fn described() -> Vec<Box<dyn Description>> {
-    Vec::new()
+    let mut all = Vec::new();
+    all.extend(map_stocks::described());
+    all
 }
