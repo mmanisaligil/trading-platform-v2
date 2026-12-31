@@ -97,6 +97,8 @@ pub struct Question {
     pub least: usize,
     /// Fewest different days (UTC).
     pub least_days: usize,
+    /// Fewest different days (UTC) that a fold has to learn from. A fold with fewer is left out.
+    pub least_learned: usize,
     pub base: Vec<String>,
     pub new: Vec<String>,
 }
@@ -175,10 +177,17 @@ struct Written {
     least: usize,
     #[serde(default)]
     least_days: usize,
+    #[serde(default = "usual_days")]
+    least_learned: usize,
     #[serde(default)]
     base: Vec<String>,
     #[serde(default)]
     new: Vec<String>,
+}
+
+/// Less than this many days is only for data that exists on a few days a month, and has to be asked for in the register.
+fn usual_days() -> usize {
+    60
 }
 
 /// The parts that the hash covers.
@@ -495,6 +504,7 @@ fn question(
         folds,
         least: q.least,
         least_days: q.least_days,
+        least_learned: q.least_learned,
         base,
         new,
     })

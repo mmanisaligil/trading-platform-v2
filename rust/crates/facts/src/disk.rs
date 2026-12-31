@@ -115,15 +115,19 @@ pub fn deepen(series: &Series<Depth>) -> Vec<Deep> {
         let newest = series.newest(over(hour))?;
         let last = series.rows()[newest];
         let rows = &series.rows()[(newest + 1).checked_sub(in_an_hour)?..=newest];
-        let both: Vec<f32> = rows.iter().map(|r| r.dollars_below[0] + r.dollars_above[0]).collect();
+        // A level without any order is a hole of the source (docs/research/map/DATA.md), not an empty book.
+        let there = |x: f32| if x > 0.0 { x } else { f32::NAN };
+        let both: Vec<f32> = (rows.iter())
+            .map(|r| there(r.dollars_below[0]) + there(r.dollars_above[0]))
+            .collect();
         let losses = (1..in_an_hour - LATER).map(|k| (both[k - 1] - both[k], k));
         let largest = losses.filter(|l| l.0 > 0.0).max_by(|a, b| a.0.total_cmp(&b.0));
         let known = both.iter().filter(|x| !x.is_nan()).count();
         let back = largest.filter(|_| known * 10 >= in_an_hour * 9);
         Some(Deep {
             hour,
-            below: last.dollars_below[0],
-            above: last.dollars_above[0],
+            below: there(last.dollars_below[0]),
+            above: there(last.dollars_above[0]),
             back: back.map_or(f32::NAN, |(loss, k)| (both[k + LATER] - both[k]) / loss),
         })
     };

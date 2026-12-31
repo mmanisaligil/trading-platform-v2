@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::shelf;
+use common::models::shelf;
 use map_core::Description;
 use map_crypto::models::{
     ask::full_years,

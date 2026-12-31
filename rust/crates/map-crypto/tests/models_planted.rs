@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{found, not_found, shelf, told};
+use common::models::{found, not_found, shelf, told};
 use facts::inputs::{Inputs, RawCoin};
 use map_crypto::models::{
     made_up::{Plant, market, name},

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "C11 and C12, a part of map/register.json. Both are short: at most promising.",
+  "families": { "money": { "share": 0.05 }, "timing": { "share": 0.025 }, "risk": { "share": 0.025 } },
+  "folds": {
+    "crypto-2023": [
+      { "learn": ["2023-01-01", "2023-07-01"], "score": ["2023-07-01", "2024-01-01"] }
+    ]
+  },
+  "facts": {
+    "base-1h": ["move-1h", "move-1d", "move-7d", "volatility-1d", "bitcoin-move-1h", "ether-move-1h", "volume-1h", "hour-sine", "hour-cosine"]
+  },
+  "questions": [
+    {
+      "id": "C11", "study": "C", "family": "money",
+      "asks": "Depth within 1% on both sides, and its change over an hour: do they add to the base? 2023, learning January to June, scored July to December",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1h",
+      "who": "The 50 busy coins", "market": "crypto",
+      "moments": "Every full hour of 2023",
+      "outcome": "The coin's move over the next hour, entered at the first price after the decision",
+      "folds": "crypto-2023", "least": 150, "least_days": 150,
+      "base": ["@base-1h"], "new": ["depth-below", "depth-above", "depth-below-change-1h", "depth-above-change-1h"]
+    },
+    {
+      "id": "C12", "study": "C", "family": "money",
+      "asks": "How much of the depth lost in the minute of the hour with the largest loss was back 10 minutes later, both ended before the decision: does it add to the base? Same months and dates as C11",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1h",
+      "who": "The 50 busy coins", "market": "crypto",
+      "moments": "Every full hour of 2023",
+      "outcome": "The coin's move over the next hour, entered at the first price after the decision",
+      "folds": "crypto-2023", "least": 150, "least_days": 150,
+      "base": ["@base-1h"], "new": ["depth-back-10m"]
+    }
+  ],
+  "described": []
+}

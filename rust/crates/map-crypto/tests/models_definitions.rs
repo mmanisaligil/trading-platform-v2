@@ -4,7 +4,7 @@ mod common;
 
 use std::{collections::BTreeSet, fs, path::Path};
 
-use common::shelf;
+use common::models::shelf;
 use facts::{Table, columns, full_years::FULL_YEARS, inputs::Inputs};
 use lab_core::day::{DAY, HOUR};
 use map_core::{Study, Work};

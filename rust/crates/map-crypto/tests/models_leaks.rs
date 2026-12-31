@@ -4,7 +4,7 @@ mod common;
 
 use std::sync::{Arc, LazyLock};
 
-use common::shelf;
+use common::models::shelf;
 use facts::{
     coin::At,
     columns::{self, Fact},

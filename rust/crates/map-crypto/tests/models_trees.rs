@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{found, not_found, shelf, told};
+use common::models::{found, not_found, shelf, told};
 use map_core::Study;
 use map_crypto::models::{ask::ask, made_up::Plant, trades::Trades};
 
@@ -28,7 +28,7 @@ fn all_facts_find_nothing_where_nothing_is() {
 fn the_result_is_better_to_learn_than_the_direction() {
     let shelf = shelf(Plant::Skew, 1);
     let study = Trades::new(ask("I01"), shelf);
-    let (answer, _) = common::judged(&study, "I01");
+    let (answer, _) = common::models::judged(&study, "I01");
     // 70% of 100 bp and 30% of a loss that the stop cuts to one unit of about 340 bp, against 30% of 600 bp and 70% of -100.
     assert!((80.0..180.0).contains(&answer.mean), "{}", answer.mean);
     assert!(answer.p < 0.001);
