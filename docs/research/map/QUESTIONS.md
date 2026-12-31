@@ -80,7 +80,7 @@ Conditions, graded: distance of Bitcoin from its 20-day high, Bitcoin's volume, 
 | C12 | How much of the depth lost in the hour's largest minute was back 10 minutes later, both ended before the decision. Same months and dates as C11 | 1 h | + | M, **short** |
 | C13 | Order-flow imbalance from orders added, orders taken back and trades, each by itself. Free first days, learning on earlier years; at least 24 scored days | 1 min | + | T |
 | C14 | Plain imbalance of the best five prices, the same days | 1 min | + | T |
-| C15 | After a wave of forced sales (liquidations of an hour in the top 2% of the free days so far): does the price come back, compared with equal falls? At least 20 days | 1 h | + | M, **short** |
+| C15 | After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days | 1 h | + | M, **short** |
 | C16, C17 | All facts of study C with full years, trees: do they add to the base? | 4 h, 1 day | + | M |
 
 **Described, no bar:** candle A and candle B of the review rebuilt in full; how well forced sales can be estimated from open interest and one-sided trading on the free days. The estimate isn't used for any question.
