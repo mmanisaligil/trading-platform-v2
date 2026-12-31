@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 37 | 0 | 0 | 15 | 0.021% |
+| money | 52 | 38 | 0 | 0 | 14 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 17 | 0 | 1 | 1 | 0.037% |
 
@@ -94,6 +94,7 @@ Nothing.
 | [D16](D16.md) | Added to D13's facts: the probability of a break point, updated by Bayes' rule each day. Does it improve the forecast of tomorrow's volatility? | +0.00025 ± 0.00032 QLIKE | 22% | 7 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D17](D17.md) | D13's facts, tomorrow's volatility: do trees beat the line? | -0.0051 ± 0.021 QLIKE | 64% | 7 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [E01](E01.md) | After a rest of −2.5 units within a day: does the rest recover? | +4.34 ± 16.2 bp | 43% | 8 of 12 | -41% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 29.7 bp |
+| [E02](E02.md) | After a rest of −2.5 units within a day: does the rest recover? | -7.48 ± 44.1 bp | 59% | 8 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 29.8 bp |
 
 ## Without an answer
 
