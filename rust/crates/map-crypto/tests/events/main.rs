@@ -1,6 +1,8 @@
 //! The event studies on made-up markets whose truth is known. No market data is read here.
 
+mod described;
 mod made_up;
+mod register;
 
 use std::sync::Arc;
 

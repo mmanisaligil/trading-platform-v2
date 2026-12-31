@@ -6,7 +6,9 @@ use lab_core::day::DAY;
 
 use super::{
     Counts, Gain, LARGE, Large, When,
+    asked::Forced,
     market::{Eye, Raw, World},
+    waves,
 };
 use crate::equals::{Candidate, Kind};
 
@@ -32,7 +34,20 @@ pub fn rows(world: &World, large: &Large, gain: Gain, ahead: usize) -> Result<Ve
     if gain == Gain::Rest {
         columns.extend(SHARES);
     }
-    world.rows(&places, &columns, ahead)
+    let mut rows = world.rows(&places, &columns, ahead)?;
+    if let Some(forced) = large.forced {
+        let marks = waves::marks(world)?;
+        let k = large.columns().len() - 1;
+        for row in &mut rows {
+            row.facts[k].x = marks
+                .get(&(row.t, row.key))
+                .map_or(f32::NAN, |&(own, together)| match forced {
+                    Forced::Own => f32::from(u8::from(own)),
+                    Forced::Coins => together as f32,
+                });
+        }
+    }
+    Ok(rows)
 }
 
 /// The large moves that count, each with its row. After one, its coin is out until the span is over, whatever comes of the rest.

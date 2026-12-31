@@ -84,6 +84,7 @@ impl Truth {
                 }
                 Kind::Together if together[h] && (h + k).is_multiple_of(2) => {
                     s.own[h] = -large * OWN;
+                    s.forced[h] = 1e6 * (1.0 + rng.draw());
                     after(&mut s.own, h + 1, -1.0, true);
                 }
                 Kind::Together if rare < 0.01 && !together[h] => {
@@ -152,7 +153,11 @@ impl Truth {
         let first = (self.from.start() / HOUR) as i32;
         let bitcoin: Vec<f64> = (0..n).map(|_| LEADER * rng.normal()).collect();
         let ether: Vec<f64> = bitcoin.iter().map(|b| 0.9 * b + 0.8 * LEADER * rng.normal()).collect();
-        let together: Vec<bool> = (0..n).map(|_| rng.draw() < 0.008).collect();
+        // More often on the free days, so that a few of them are enough.
+        let first_day = |h: usize| Day::at(self.from.start() + h as i64 * HOUR).parts().2 == 1;
+        let together: Vec<bool> = (0..n)
+            .map(|h| rng.draw() < if first_day(h) { 0.08 } else { 0.008 })
+            .collect();
         let coin = |k: usize| {
             let mut story = self.story(k, &together);
             let funding = self.settlements(k, &mut story.own);

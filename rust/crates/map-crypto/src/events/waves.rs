@@ -7,6 +7,8 @@
 //! - **Two parts,** before and after 2021-04-27. Ranks and equal falls never cross the border.
 //! - **The last hour of a free day is left out.** It is decided on at midnight, when the day is over: one free day stays one day.
 
+use std::collections::{BTreeSet, HashMap};
+
 use lab_core::day::DAY;
 
 use super::{
@@ -37,6 +39,26 @@ pub fn rows(world: &World, ahead: usize) -> Result<Vec<Raw>, String> {
     }
     drop(forced);
     world.rows(&places, &COLUMNS, ahead)
+}
+
+/// By moment and coin: did it have a wave, and how many coins had one then?
+pub type Marks = HashMap<(i64, u32), (bool, usize)>;
+
+/// For the hours of the busy coins on free days.
+pub fn marks(world: &World) -> Result<Marks, String> {
+    let mut rows = rows(world, 0)?;
+    rows.sort_by_key(|r| (r.t, r.key));
+    let found = candidates(&rows, Eye(None), &mut Counts::default());
+    let waves: BTreeSet<(i64, u32)> = (found.iter())
+        .filter(|(c, _)| c.kind == Kind::Event)
+        .map(|(c, _)| (c.t, c.key))
+        .collect();
+    let one = |r: &Raw| {
+        let at = (r.t, r.key);
+        let together = waves.range((r.t, 0)..=(r.t, u32::MAX)).count();
+        (at, (waves.contains(&at), together))
+    };
+    Ok(rows.iter().map(one).collect())
 }
 
 /// The share of numbers below `x`, those equal to it counting half. `sorted` is in order.

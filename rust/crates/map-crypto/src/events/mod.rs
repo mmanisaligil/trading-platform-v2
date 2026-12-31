@@ -12,6 +12,7 @@
 //! How the words of the questions were read, and what the data can answer: docs/research/map/events-data.md.
 
 mod asked;
+mod described;
 mod early;
 mod large;
 pub mod market;
@@ -29,6 +30,7 @@ use map_core::{Cost, Description, Future, Point, Study, Work};
 
 use crate::equals::{Candidate, EQUALS, Kind, Limit, Tally, choose};
 pub use asked::{ASKED, Asked, CAPPED_FROM, Condition, Gain, LARGE, LIMIT, LIMIT_FREE_DAYS, Large, Plan, Rule, When};
+pub use described::{Sheet, Told, told};
 use market::{BITCOIN, Disk, ETHER, Eye, Raw, Seen, Source, World};
 
 /// Faults put in on purpose, for the tests.
@@ -324,5 +326,7 @@ pub fn studies() -> Vec<Box<dyn Study>> {
 }
 
 pub fn described() -> Vec<Box<dyn Description>> {
-    Vec::new()
+    let disk: Arc<dyn Source> = Arc::new(Disk::here());
+    let one = |t: Told| Box::new(t) as Box<dyn Description>;
+    told(&disk).into_iter().map(one).collect()
 }

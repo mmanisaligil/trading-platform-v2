@@ -9,11 +9,12 @@ use crate::equals::Limit;
 /// A rest of so many units is large.
 pub const LARGE: f64 = 2.5;
 
-/// How often one move may serve as a comparison. Fixed from made-up moves (`examples/shared_equals.rs`), before any count. Within 90
-/// days, the judge's longest blocks see that events share a comparison.
+/// How often one move may serve as a comparison. Fixed from made-up moves (`examples/shared_equals.rs`), before any count. Without a
+/// limit the judge's error is a third too small, because distant events share comparisons and his blocks of 90 days at most don't see it.
+/// The shorter the age, the worse the comparisons fit: half a year is where both are small.
 pub const LIMIT: Limit = Limit {
     moments: 20,
-    age: 90 * DAY,
+    age: 180 * DAY,
 };
 /// The free days lie a month apart, so an age would leave three of them.
 pub const LIMIT_FREE_DAYS: Limit = Limit {
@@ -42,6 +43,15 @@ pub enum When {
 /// Is it true? It gets the direction of the move and the facts of [`Large::facts`], all of them known.
 pub type Condition = fn(bool, &[f64]) -> bool;
 
+/// What the fact `forced-sales-1h` of a large move is turned into, for the descriptions. Known on the free days only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Forced {
+    /// 1 when the coin itself had a wave of forced sales as in C15, else 0.
+    Own,
+    /// How many busy coins had one in this hour.
+    Coins,
+}
+
 /// Events among the large moves of the busy coins.
 #[derive(Clone, Copy, Debug)]
 pub struct Large {
@@ -53,6 +63,8 @@ pub struct Large {
     pub facts: &'static [&'static str],
     /// None: every large move is an event, and there is nothing to compare it with.
     pub condition: Option<Condition>,
+    /// The last of the facts is forced sales, turned into this.
+    pub forced: Option<Forced>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -92,21 +104,22 @@ pub struct Asked {
     pub least_days: usize,
 }
 
-const TOP: f64 = 0.7;
+pub(super) const TOP: f64 = 0.7;
 
 /// The place of demand counted in the direction of the move.
-fn along(rising: bool, place: f64) -> f64 {
+pub(super) fn along(rising: bool, place: f64) -> f64 {
     if rising { place } else { 1.0 - place }
 }
 
-const HOURLY: Large = Large {
+pub(super) const HOURLY: Large = Large {
     over: "1h",
     rising: None,
     when: When::Hours,
     facts: &[],
     condition: None,
+    forced: None,
 };
-const HOURLY_FALL: Large = Large {
+pub(super) const HOURLY_FALL: Large = Large {
     rising: Some(false),
     ..HOURLY
 };
@@ -116,10 +129,11 @@ const DAILY_FALL: Large = Large {
     when: When::Midnights,
     facts: &[],
     condition: None,
+    forced: None,
 };
 const DEMANDS: &[&str] = &["spot-demand-1h-place", "futures-demand-1h-place"];
 
-const fn asked(id: &'static str, rule: Rule, span: i64, with: f64) -> Asked {
+pub(super) const fn asked(id: &'static str, rule: Rule, span: i64, with: f64) -> Asked {
     Asked {
         id,
         rule,
@@ -133,15 +147,15 @@ const fn asked(id: &'static str, rule: Rule, span: i64, with: f64) -> Asked {
     }
 }
 
-const fn of_the_rest(id: &'static str, rule: Rule, span: i64, with: f64) -> Asked {
+pub(super) const fn of_the_rest(id: &'static str, rule: Rule, span: i64, with: f64) -> Asked {
     Asked {
         gain: Gain::Rest,
         ..asked(id, rule, span, with)
     }
 }
 
-const BACK: f64 = -1.0;
-const ON: f64 = 1.0;
+pub(super) const BACK: f64 = -1.0;
+pub(super) const ON: f64 = 1.0;
 
 pub const ASKED: [Asked; 12] = [
     asked(

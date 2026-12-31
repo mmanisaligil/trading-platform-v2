@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "The part of the register for the event studies C01, C02, C15, E01 to E06, G01, G02 and G04, by itself a whole register so that it can be checked. Folds 'crypto' and 'crypto-late' are those of the format's example, 'crypto-2023-whole' and 'free-days' are new. How open words were read: docs/research/map/events-data.md.",
+  "families": {
+    "money": {
+      "share": 0.05
+    }
+  },
+  "folds": {
+    "crypto": [
+      {
+        "learn": ["2020-01-01", "2021-01-01"],
+        "score": ["2021-01-01", "2022-01-01"]
+      },
+      {
+        "learn": ["2020-01-01", "2022-01-01"],
+        "score": ["2022-01-01", "2023-01-01"]
+      },
+      {
+        "learn": ["2020-01-01", "2023-01-01"],
+        "score": ["2023-01-01", "2024-01-01"]
+      }
+    ],
+    "crypto-late": [
+      {
+        "learn": ["2021-12-01", "2022-07-01"],
+        "score": ["2022-07-01", "2023-01-01"]
+      },
+      {
+        "learn": ["2021-12-01", "2023-01-01"],
+        "score": ["2023-01-01", "2023-07-01"]
+      },
+      {
+        "learn": ["2021-12-01", "2023-07-01"],
+        "score": ["2023-07-01", "2024-01-01"]
+      }
+    ],
+    "crypto-2023-whole": [
+      {
+        "score": ["2023-01-01", "2024-01-01"]
+      }
+    ],
+    "free-days": [
+      {
+        "learn": ["2020-01-01", "2020-06-01"],
+        "score": ["2020-06-01", "2021-04-27"]
+      },
+      {
+        "learn": ["2021-04-27", "2021-09-01"],
+        "score": ["2021-09-01", "2024-01-01"]
+      }
+    ]
+  },
+  "facts": {},
+  "questions": [
+    {
+      "id": "C01",
+      "study": "C",
+      "family": "money",
+      "asks": "After a large move with spot **and** futures demand in its direction (each in its own top 30% of the 30 days before): does it go on, compared with equal moves?",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "4h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span, in the direction of the move; the event minus the average of its five",
+      "event": "A rest of at least 2.5 units within the hour, with spot demand and futures demand of that hour both in the top 30% of the 720 hours before, counted in the direction of the move",
+      "equals": "Five earlier large moves in the same direction without both demands of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "C02",
+      "study": "C",
+      "family": "money",
+      "asks": "After a large move with futures demand in its top 30% and spot demand in its lower half: does it come back, compared with equal moves?",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "4h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span, against the direction of the move; the event minus the average of its five",
+      "event": "A rest of at least 2.5 units within the hour, with futures demand of that hour in the top 30% and spot demand in the lower half of the 720 hours before, counted in the direction of the move",
+      "equals": "Five earlier large moves in the same direction without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "C15",
+      "study": "C",
+      "family": "money",
+      "asks": "After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC inside the free first days of the months, without midnight",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
+      "event": "An hour in which the coin fell, with forced sales above zero whose share of usual trading is in the top 5% of all hours of busy coins on the free days of the same part so far",
+      "equals": "Five earlier hours of the same part in which a busy coin fell without a wave and whose outcome was over before the decision: the nearest in size of the coin's move, volatility before it and Bitcoin's move, each in units (straight distance). Each serves at most 5 moments. Fewer than five: the event is left out",
+      "folds": "free-days",
+      "least": 20,
+      "least_days": 20
+    },
+    {
+      "id": "E01",
+      "study": "E",
+      "family": "money",
+      "asks": "After a rest of −2.5 units within a day: does the rest recover?",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "4h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off",
+      "event": "A rest of −2.5 units or less over the last 24 hours",
+      "equals": "Nothing: the event's own result counts",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "E02",
+      "study": "E",
+      "family": "money",
+      "asks": "After a rest of −2.5 units within a day: does the rest recover?",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1d",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Midnight UTC",
+      "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off",
+      "event": "A rest of −2.5 units or less over the last 24 hours",
+      "equals": "Nothing: the event's own result counts",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "E03",
+      "study": "E",
+      "family": "money",
+      "asks": "The same with spot demand in its lowest 30%: does it recover **less** than the others?",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1d",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Midnight UTC",
+      "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off, with its sign turned; the event minus the average of its five",
+      "event": "A rest of −2.5 units or less over the last 24 hours, with spot demand of those 24 hours in the lowest 30% of the 720 hours before",
+      "equals": "Five earlier falls of −2.5 units or less within 24 hours, seen at midnight, without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "E04",
+      "study": "E",
+      "family": "money",
+      "asks": "After a rest of +2.5 units within a day with rising open interest and spot demand in its top 30%: does it go on, compared with equal moves? From December 2021",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1d",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Midnight UTC",
+      "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off; the event minus the average of its five",
+      "event": "A rest of +2.5 units or more over the last 24 hours, with more open contracts than 24 hours before and spot demand of those 24 hours in the top 30% of the 720 hours before",
+      "equals": "Five earlier rises of +2.5 units or more within 24 hours, seen at midnight, without both of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto-late",
+      "least": 200
+    },
+    {
+      "id": "E05",
+      "study": "E",
+      "family": "money",
+      "asks": "Does the rest behave differently in hours in which at least five coins fall by 2.5 units together (their own moves, not their rests)?",
+      "measure": "gain",
+      "way": "events",
+      "side": 0,
+      "span": "4h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off; the event minus the average of its five",
+      "event": "A rest of −2.5 units or less within the hour, in an hour in which at least five of the 50 coins fell by 2.5 units or more",
+      "equals": "Five earlier falls of the rest of −2.5 units or less within an hour in which fewer than five coins fell so of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "E06",
+      "study": "E",
+      "family": "money",
+      "asks": "Ether after Bitcoin, Nasdaq and the dollar, regular US hours (QQQ and UUP by the minute, shares fixed at the decision): does the rest of an hour come back in the next?",
+      "measure": "gain",
+      "way": "own",
+      "side": 1,
+      "span": "1h",
+      "who": "Ether's contract against Bitcoin's contract, QQQ and UUP",
+      "market": "crypto",
+      "moments": "Every full hour UTC whose hour before lay inside the regular US session. The next one must too",
+      "outcome": "In bp, simple return of Ether's contract minus its shares of Bitcoin's, QQQ's and UUP's (least squares over such hours of the 60 days before, at least 200, fixed at the decision), from the first price after the decision to the next full hour, times the position. The position is the last hour's rest with its sign turned, in standard deviations of the rests of the 30 days before (at least 100), cut at 1. The intercept isn't taken off. A price of QQQ or UUP more than five minutes old leaves the hour out",
+      "folds": "crypto",
+      "least": 200
+    },
+    {
+      "id": "G01",
+      "study": "G",
+      "family": "money",
+      "asks": "After a large fall with a drop of open interest in its top 10%: does the price come back more than after equal falls without it? From December 2021",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "4h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
+      "event": "A rest of −2.5 units or less within the hour, with the change of open contracts in that hour in the lowest 10% of the 720 hours before",
+      "equals": "Five earlier falls of −2.5 units or less within the hour without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto-late",
+      "least": 200
+    },
+    {
+      "id": "G02",
+      "study": "G",
+      "family": "money",
+      "asks": "After a large fall into thin depth (lowest third before the fall): does it come back more than after equal falls into normal depth? Depth of the hour before the fall. 2023, at least 100 dates",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1h",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
+      "event": "A rest of −2.5 units or less within the hour, with the depth within 1% of the price in the hour before in the lowest third of the 720 hours before",
+      "equals": "Five earlier falls of −2.5 units or less within the hour into any other depth of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 180 days after it. Fewer than five: the event is left out",
+      "folds": "crypto-2023-whole",
+      "least": 100
+    },
+    {
+      "id": "G04",
+      "study": "G",
+      "family": "money",
+      "asks": "After a contract's first settlement that came sooner than its usual interval (that is when the change can be seen without the announcement): does the coin move against the side that now pays more often? All coins, at least 20 dates. Only 29 are known, so probably no answer",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "1d",
+      "who": "All coins",
+      "market": "crypto",
+      "moments": "The full hour UTC after the settlement",
+      "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span, against the side that paid at that settlement: a fall when longs paid",
+      "event": "A funding settlement fewer hours after the one before than the middle distance of the 30 days before, the one before not being so",
+      "equals": "Nothing: the event's own result counts",
+      "folds": "crypto",
+      "least": 20
+    }
+  ],
+  "described": [
+    {
+      "id": "C-candles",
+      "study": "C",
+      "asks": "Candle A and candle B of the review rebuilt in full",
+      "who": "The 50 busiest coins of the day",
+      "market": "crypto"
+    },
+    {
+      "id": "C-forced-sales",
+      "study": "C",
+      "asks": "How well forced sales can be estimated from open interest and one-sided trading on the free days. The estimate isn't used for any question",
+      "who": "The 50 busiest coins of the day, on the free first days of the months",
+      "market": "crypto"
+    },
+    {
+      "id": "E05-liquidations",
+      "study": "E",
+      "asks": "E05 on the free days with real liquidations instead of falls together",
+      "who": "The 50 busiest coins of the day, on the free first days of the months",
+      "market": "crypto"
+    },
+    {
+      "id": "E-hedged",
+      "study": "E",
+      "asks": "E01 to E05 with real hedges, their costs and what is left of the market in it",
+      "who": "The events of E01 to E05",
+      "market": "crypto"
+    },
+    {
+      "id": "G-waves",
+      "study": "G",
+      "asks": "T29's waves by quarter (number, fills, funding, rebound)",
+      "who": "The 50 busiest coins at least 30 days old with at least 20 million dollars a day",
+      "market": "crypto"
+    },
+    {
+      "id": "G-gaps",
+      "study": "G",
+      "asks": "T33's extreme gaps and the sum for two legs",
+      "who": "All coins with at least 10 million dollars a day",
+      "market": "crypto"
+    },
+    {
+      "id": "G-fading",
+      "study": "G",
+      "asks": "How T19 and T20 faded",
+      "who": "All coins with at least 240 (T19) or 24 (T20) million dollars a day",
+      "market": "crypto"
+    }
+  ]
+}
