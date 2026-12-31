@@ -12,9 +12,12 @@ Build it with `npm run app`, not with `cargo build` alone: the program carries t
 - **Starting it:** double-click `trading-platform.exe`, or make a shortcut to it. Leave the program inside the project folder: it looks upwards from
   its own file for the main checkout, and passes over worktrees, whose ledger is an old copy. `TRADING_PLATFORM_DIR` names another folder.
 - **What it reads:** `.env`, the `.env` of the folder above, and `paper/ledger.json`. It writes to none of them.
-- **What the page can ask for:** `calendar`, `snapshots`, `bars` and `paper_ledger` (`capabilities/main.json`). A new command has to be added there,
-  in `build.rs` and in `src/adapters/host.js`.
-- **Where the page can go:** nowhere. It may read Binance's two hosts until phase 4. They are named in the content policy (`tauri.conf.json`) and
+- **What the page can ask for:** the eleven commands in `capabilities/main.json`. A new one has to be added there, in `build.rs` and in
+  `src/adapters/host.js`.
+- **Who answers the stock hub:** Rust (`src/stocks.rs`). Started with `--stocks-in-javascript` (add it to the target of a shortcut), the window
+  uses the JavaScript answers of the browser version instead, and its title says so. That is the way back while `npm run trial` compares the
+  two for five US sessions. `calendar`, `snapshots` and `bars` are only for that. Close the program first: a second copy only brings the first to the front.
+- **Where the page can go:** nowhere. It may read Binance's two hosts, for the crypto screens. They are named in the content policy (`tauri.conf.json`) and
   in the web view's host list (`src/main.rs`). Both are needed: when the window refuses to leave, WebView2 has already sent one request.
   Neither covers WebRTC (calls between browsers), so a setting of its own beside the host list closes it, over UDP and TCP.
 - **Proxies** in the environment are ignored for Alpaca, as in the browser version.
@@ -25,6 +28,8 @@ Build it with `npm run app`, not with `cargo build` alone: the program carries t
 ```bash
 node rust/app/check/refuse.mjs           # everything it must refuse
 node rust/app/check/leak.mjs             # dummy keys: page, page memory, answers, console, output, browser files
+node rust/app/check/late.mjs             # the stock screens never show a late, old or foreign answer
+node rust/app/check/switch.mjs           # who is asked, in both positions of the switch (live data)
 node rust/app/check/fail.mjs files       # no keys, no ledger, a damaged ledger, no project folder
 node rust/app/check/fail.mjs network     # no network, and back
 node rust/app/check/fail.mjs ports       # a normal start opens no port

@@ -54,6 +54,10 @@ the Rust tests. **After every new lock run `histories.mjs`,** because the marks 
 | `lab.mjs T14 T18b T19 T27 T29` | Every bet and day of the five theories, and T29's fills. T14 takes a few minutes, the others 45 seconds together |
 | `futures.mjs` | Fingerprints of the two big price tables after the leak check has changed them |
 | `calendar.mjs` | The researchers' check of T27 with the corrected calendar |
+| `stocks.mjs` | What the three stock screens say to 281 made-up questions: missing, late and garbled answers, early closes, clock changes |
+
+`stocks-many.mjs 4000` asks both sides thousands more of these and saves nothing. `npm run trial` does the same with live data
+(`tools/stock-trial.js`). Run `stocks.mjs` again after changing one of the 13 JavaScript files it names.
 
 `--check` compares without saving. `--dump` (for `jsnum` and `lab`) writes the full lists to `oracle/out/`, outside git, where a failing
 test finds the first difference.
