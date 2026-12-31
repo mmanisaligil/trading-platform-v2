@@ -7,13 +7,17 @@
 //! | File | What |
 //! |---|---|
 //! | `liquidations-14.csv.gz` | Liquidations of all contracts, 14:00 to 15:00 |
-//! | `best-14.csv.gz` | Best bid and ask of the chosen contracts |
-//! | `depth-14.csv.gz` | The best 20 levels on both sides of the same contracts |
+//! | `best3-14.csv.gz` | Best bid and ask of the five contracts in group 3. There are seven groups |
+//! | `depth3-14.csv.gz` | The best 20 levels on both sides of the same contracts |
 //! | `iex-14.csv.gz` | IEX quotes and trades of the same stocks, if switched on |
 //! | `contracts.jsonl` | Which contracts were chosen, by which rule, with their trading volume |
 //! | `journal.jsonl` | Starts, stops, **every gap**, lost messages, quiet contracts, clock differences |
 //!
-//! A program that starts again, or a new list of contracts, begins a new file: `best-14-2.csv.gz`. No file is ever continued.
+//! A program that starts again, or a new list of contracts, begins a new file: `best3-14-2.csv.gz`. No file is ever continued.
+//!
+//! **Every group has a connection of its own, and gaps of its own** (`book3` in the journal). One connection for all contracts gets one share of a busy
+//! line, seven get seven: while other programs on this PC downloaded at full speed on 2026-12-31, one connection fell 10 s behind, seven
+//! didn't. A contract stays in its group while it is recorded. `contracts` in the first line of a file says which ones its marks speak for.
 //!
 //! # A file
 //!
@@ -71,25 +75,47 @@ pub const CONTRACTS: &str = "contracts.jsonl";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Feed {
     Liquidations,
-    Book,
+    /// A group of contracts, from 1 on.
+    Book(u8),
     Iex,
 }
 
 impl Feed {
-    pub const ALL: [Feed; 3] = [Feed::Liquidations, Feed::Book, Feed::Iex];
+    /// The name of a group has one digit.
+    pub const MOST_GROUPS: u8 = 9;
 
-    pub fn name(self) -> &'static str {
+    pub fn all() -> impl Iterator<Item = Feed> {
+        let books = (1..=Self::MOST_GROUPS).map(Feed::Book);
+        std::iter::once(Feed::Liquidations).chain(books).chain([Feed::Iex])
+    }
+
+    pub fn name(self) -> String {
         match self {
-            Feed::Liquidations => "liquidations",
-            Feed::Book => "book",
-            Feed::Iex => "iex",
+            Feed::Liquidations => "liquidations".to_owned(),
+            Feed::Book(group) => format!("book{group}"),
+            Feed::Iex => "iex".to_owned(),
         }
+    }
+
+    /// How the names of its files begin.
+    pub fn files(self, kind: Kind) -> String {
+        match self {
+            Feed::Book(group) => format!("{}{group}", kind.name()),
+            _ => kind.name().to_owned(),
+        }
+    }
+
+    /// `best3-14.csv.gz` and `best3-14-2.csv.gz` hold the best prices of group 3.
+    pub fn of_file(name: &str) -> Option<(Feed, Kind)> {
+        let begin = name.strip_suffix(".csv.gz")?.split('-').next()?;
+        let mut all = Feed::all().flat_map(|feed| feed.kinds().iter().map(move |&kind| (feed, kind)));
+        all.find(|(feed, kind)| feed.files(*kind) == begin)
     }
 
     pub fn kinds(self) -> &'static [Kind] {
         match self {
             Feed::Liquidations => &[Kind::Liquidations],
-            Feed::Book => &[Kind::Best, Kind::Depth],
+            Feed::Book(_) => &[Kind::Best, Kind::Depth],
             Feed::Iex => &[Kind::Iex],
         }
     }
@@ -138,15 +164,6 @@ impl Kind {
             }
             Kind::Iex => "asked every few seconds while IEX is open, a row only when a quote or trade is new",
         }
-    }
-
-    /// `best-14.csv.gz` and `best-14-2.csv.gz` are of kind `best`.
-    pub fn of_file(name: &str) -> Option<Kind> {
-        let stem = name.strip_suffix(".csv.gz")?;
-        let kind = stem.split('-').next()?;
-        [Kind::Liquidations, Kind::Best, Kind::Depth, Kind::Iex]
-            .into_iter()
-            .find(|k| k.name() == kind)
     }
 }
 
@@ -299,9 +316,19 @@ mod tests {
 
     #[test]
     fn a_file_name_says_its_kind() {
-        assert_eq!(Kind::of_file("best-14.csv.gz"), Some(Kind::Best));
-        assert_eq!(Kind::of_file("liquidations-00-12.csv.gz"), Some(Kind::Liquidations));
-        assert_eq!(Kind::of_file("journal.jsonl"), None);
-        assert_eq!(Kind::of_file("other-14.csv.gz"), None);
+        for (name, expected) in [
+            ("best3-14.csv.gz", Some((Feed::Book(3), Kind::Best))),
+            ("depth7-00-12.csv.gz", Some((Feed::Book(7), Kind::Depth))),
+            (
+                "liquidations-00-12.csv.gz",
+                Some((Feed::Liquidations, Kind::Liquidations)),
+            ),
+            ("iex-14.csv.gz", Some((Feed::Iex, Kind::Iex))),
+            ("best-14.csv.gz", None),
+            ("journal.jsonl", None),
+            ("other-14.csv.gz", None),
+        ] {
+            assert_eq!(Feed::of_file(name), expected, "{name}");
+        }
     }
 }

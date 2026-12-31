@@ -13,7 +13,7 @@ use flate2::{Compression, write::GzEncoder};
 use serde_json::{Value, json};
 
 use crate::{
-    format::{Damage, JOURNAL, Kind, Line, VERSION, read},
+    format::{Damage, Feed, JOURNAL, Kind, Line, VERSION, read},
     time::{DAY, day, day_start, hour},
 };
 
@@ -23,6 +23,7 @@ const SYNC_EVERY: Duration = Duration::from_secs(60);
 /// The open file of one kind, and the block that is still in memory.
 pub struct Shelf {
     root: PathBuf,
+    feed: Feed,
     kind: Kind,
     contracts: Vec<String>,
     /// Decides the name of the next file.
@@ -35,9 +36,10 @@ pub struct Shelf {
 }
 
 impl Shelf {
-    pub fn new(root: &Path, kind: Kind, at: i64) -> Shelf {
+    pub fn new(root: &Path, feed: Feed, kind: Kind, at: i64) -> Shelf {
         Shelf {
             root: root.to_owned(),
+            feed,
             kind,
             contracts: Vec::new(),
             hour_of: at,
@@ -133,7 +135,7 @@ impl Shelf {
     fn create(&self) -> io::Result<File> {
         let folder = self.root.join(day(self.hour_of));
         fs::create_dir_all(&folder)?;
-        let name = format!("{}-{:02}", self.kind.name(), hour(self.hour_of));
+        let name = format!("{}-{:02}", self.feed.files(self.kind), hour(self.hour_of));
         for part in 1..10_000 {
             let name = match part {
                 1 => format!("{name}.csv.gz"),
@@ -211,14 +213,15 @@ pub fn days(root: &Path) -> Vec<String> {
 }
 
 /// The files of a day with their kinds, in the order of their names.
-pub fn files(folder: &Path) -> Vec<(Kind, PathBuf)> {
+pub fn files(folder: &Path) -> Vec<(Feed, Kind, PathBuf)> {
     let Ok(entries) = fs::read_dir(folder) else {
         return Vec::new();
     };
     let mut files = entries
         .filter_map(|e| {
             let name = e.ok()?.file_name().into_string().ok()?;
-            Some((Kind::of_file(&name)?, folder.join(name)))
+            let (feed, kind) = Feed::of_file(&name)?;
+            Some((feed, kind, folder.join(name)))
         })
         .collect::<Vec<_>>();
     files.sort();
@@ -230,12 +233,13 @@ pub fn read_file(path: &Path, each: &mut dyn FnMut(Line)) -> io::Result<Vec<Dama
 }
 
 /// How far the files of this kind go: the end of their last mark. Only the newest hour that has one is read.
-pub fn last_mark(root: &Path, kind: Kind) -> Option<i64> {
+pub fn last_mark(root: &Path, feed: Feed, kind: Kind) -> Option<i64> {
     for day in days(root).iter().rev() {
         let mut hours: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
-        for (_, path) in files(&root.join(day)).into_iter().filter(|(k, _)| *k == kind) {
+        let mine = files(&root.join(day));
+        for (.., path) in mine.into_iter().filter(|(f, k, _)| (*f, *k) == (feed, kind)) {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            let hour = name.chars().skip(kind.name().len() + 1).take(2).collect();
+            let hour = name.chars().skip(feed.files(kind).len() + 1).take(2).collect();
             hours.entry(hour).or_default().push(path);
         }
         for paths in hours.values().rev() {
@@ -305,7 +309,7 @@ mod tests {
         let root = folder("files");
         let at = parse_day("2026-12-31").unwrap() + 23 * HOUR;
         for _ in 0..2 {
-            let mut shelf = Shelf::new(&root, Kind::Best, at);
+            let mut shelf = Shelf::new(&root, Feed::Book(2), Kind::Best, at);
             shelf.row("B", "2,b");
             shelf.row("A", "3,a");
             shelf.row("B", "4,b");
@@ -319,13 +323,13 @@ mod tests {
         let names = |day: &str| {
             files(&root.join(day))
                 .iter()
-                .map(|(_, path)| path.file_name().unwrap().to_str().unwrap().to_owned())
+                .map(|(.., path)| path.file_name().unwrap().to_str().unwrap().to_owned())
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names("2026-12-31"), ["best-23-2.csv.gz", "best-23.csv.gz"]);
-        assert_eq!(names("2027-01-01"), ["best-00-2.csv.gz", "best-00.csv.gz"]);
+        assert_eq!(names("2026-12-31"), ["best2-23-2.csv.gz", "best2-23.csv.gz"]);
+        assert_eq!(names("2027-01-01"), ["best2-00-2.csv.gz", "best2-00.csv.gz"]);
         let mut seen = Vec::new();
-        let path = root.join("2026-12-31").join("best-23.csv.gz");
+        let path = root.join("2026-12-31").join("best2-23.csv.gz");
         read_file(&path, &mut |line| match line {
             Line::Row(row) => seen.push(row.to_owned()),
             Line::Watched(from, to) => seen.push(format!("{from}-{to}")),
@@ -333,11 +337,12 @@ mod tests {
         })
         .unwrap();
         assert_eq!(seen, ["3,a", "2,b", "4,b", "1-5"]);
-        assert_eq!(last_mark(&root, Kind::Best), Some(6));
+        assert_eq!(last_mark(&root, Feed::Book(2), Kind::Best), Some(6));
         // A last hour in which nothing could be read is passed over, whatever its files are called.
-        fs::write(root.join("2027-01-01").join("best-01.csv.gz"), "nothing").unwrap();
-        assert_eq!(last_mark(&root, Kind::Best), Some(6));
-        assert_eq!(last_mark(&root, Kind::Depth), None);
+        fs::write(root.join("2027-01-01").join("best2-01.csv.gz"), "nothing").unwrap();
+        assert_eq!(last_mark(&root, Feed::Book(2), Kind::Best), Some(6));
+        assert_eq!(last_mark(&root, Feed::Book(2), Kind::Depth), None);
+        assert_eq!(last_mark(&root, Feed::Book(1), Kind::Best), None);
         fs::remove_dir_all(root).unwrap();
     }
 

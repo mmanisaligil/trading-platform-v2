@@ -5,6 +5,8 @@
 //! recorded the day before keeps its place while it is among the busiest 40 coins (30 stocks). Otherwise one lively day would tear
 //! holes into the others. Only names of plain letters and digits count.
 //!
+//! They are spread over groups, each with a connection of its own ([`crate::format`]). A contract keeps its group.
+//!
 //! No price is looked at.
 
 use std::{
@@ -43,6 +45,8 @@ pub struct Chosen {
     pub ticker: Option<String>,
     /// USDT over 24 hours.
     pub volume: f64,
+    /// From 1 on.
+    pub group: u8,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -57,6 +61,33 @@ impl Choice {
         all.map(|c| c.contract.clone()).collect()
     }
 
+    pub fn group(&self, group: u8) -> Vec<String> {
+        let all = self.coins.iter().chain(&self.stocks);
+        all.filter(|c| c.group == group).map(|c| c.contract.clone()).collect()
+    }
+
+    /// Who had a group keeps it. The others go where the fewest are, the busiest first.
+    fn spread(&mut self, before: &Choice, groups: u8) {
+        let had = before.coins.iter().chain(&before.stocks);
+        let had: HashMap<&str, u8> = had.map(|c| (c.contract.as_str(), c.group)).collect();
+        let mut sizes = vec![0; usize::from(groups)];
+        let mut all: Vec<&mut Chosen> = self.coins.iter_mut().chain(&mut self.stocks).collect();
+        for chosen in &mut all {
+            let group = had.get(chosen.contract.as_str()).copied().unwrap_or(0);
+            if (1..=groups).contains(&group) {
+                chosen.group = group;
+                sizes[usize::from(group) - 1] += 1;
+            }
+        }
+        for chosen in all.into_iter().filter(|c| c.group == 0) {
+            let group = (1..=groups)
+                .min_by_key(|&g| sizes[usize::from(g) - 1])
+                .expect("a group");
+            chosen.group = group;
+            sizes[usize::from(group) - 1] += 1;
+        }
+    }
+
     /// Contract and ticker of the stocks.
     pub fn tickers(&self) -> Vec<(String, String)> {
         let pair = |c: &Chosen| Some((c.contract.clone(), c.ticker.clone()?));
@@ -68,8 +99,10 @@ impl Choice {
             chosen
                 .iter()
                 .map(|c| match &c.ticker {
-                    Some(ticker) => json!({"contract": c.contract, "ticker": ticker, "volume": c.volume}),
-                    None => json!({"contract": c.contract, "volume": c.volume}),
+                    Some(ticker) => {
+                        json!({"contract": c.contract, "ticker": ticker, "volume": c.volume, "group": c.group})
+                    }
+                    None => json!({"contract": c.contract, "volume": c.volume, "group": c.group}),
                 })
                 .collect::<Vec<_>>()
         };
@@ -87,6 +120,7 @@ impl Choice {
                     contract: c["contract"].as_str()?.to_owned(),
                     ticker: c["ticker"].as_str().map(str::to_owned),
                     volume: c["volume"].as_f64()?,
+                    group: u8::try_from(c["group"].as_u64()?).ok()?,
                 })
             };
             line[name].as_array()?.iter().map(read).collect::<Option<Vec<_>>>()
@@ -138,7 +172,7 @@ struct Day {
 }
 
 /// Binance's list of contracts and its 24-hour figures, as it wrote them.
-pub fn choose(info: &str, tickers: &str, before: &Choice) -> Result<Choice, String> {
+pub fn choose(info: &str, tickers: &str, before: &Choice, groups: u8) -> Result<Choice, String> {
     let info: Info = serde_json::from_str(info).map_err(|_| "Binance's list of contracts can't be read")?;
     let days: Vec<Day> = serde_json::from_str(tickers).map_err(|_| "Binance's trading volumes can't be read")?;
     let volumes: HashMap<&str, f64> = days
@@ -164,6 +198,7 @@ pub fn choose(info: &str, tickers: &str, before: &Choice) -> Result<Choice, Stri
                     contract: c.symbol.clone(),
                     ticker: (kind == STOCK).then(|| ticker_of(&c.base_asset)),
                     volume: *volumes.get(c.symbol.as_str())?,
+                    group: 0,
                 })
             })
             .collect();
@@ -180,13 +215,14 @@ pub fn choose(info: &str, tickers: &str, before: &Choice) -> Result<Choice, Stri
         kept.into_iter().map(|(_, c)| c).collect::<Vec<_>>()
     };
     const STOCK: &str = "TRADIFI_PERPETUAL";
-    let choice = Choice {
+    let mut choice = Choice {
         coins: pick(COINS, &before.coins, "PERPETUAL", "COIN"),
         stocks: pick(STOCKS, &before.stocks, STOCK, "EQUITY"),
     };
     if choice.coins.is_empty() {
         return Err("Binance's list has no coin that trades".to_owned());
     }
+    choice.spread(before, groups);
     Ok(choice)
 }
 
@@ -226,12 +262,12 @@ mod tests {
             ("BRKBUSDT", "TRADIFI_PERPETUAL", "EQUITY", "TRADING", 5.0),
             ("XAUUSDT", "TRADIFI_PERPETUAL", "COMMODITY", "TRADING", 99.0),
         ]);
-        let choice = choose(&info, &days, &Choice::default()).unwrap();
+        let choice = choose(&info, &days, &Choice::default(), 7).unwrap();
         assert_eq!(choice.names(), ["TOPUSDT", "LOWUSDT", "BRKBUSDT"]);
         assert_eq!(choice.tickers(), [("BRKBUSDT".to_owned(), "BRK.B".to_owned())]);
         assert_eq!(Choice::of_line(&choice.line(5)), Some(choice));
         for (info, days) in [("", "[]"), ("{}", "[]"), (&info, "{}"), (&info, "[]")] {
-            assert!(choose(info, days, &Choice::default()).is_err());
+            assert!(choose(info, days, &Choice::default(), 7).is_err());
         }
     }
 
@@ -244,7 +280,7 @@ mod tests {
             market(&rows.collect::<Vec<_>>())
         };
         let (info, days) = list(&|n| 100.0 - n as f64);
-        let first = choose(&info, &days, &Choice::default()).unwrap();
+        let first = choose(&info, &days, &Choice::default(), 7).unwrap();
         assert_eq!(first.names(), names[..20]);
         // Number 0 falls to rank 39 and stays, number 1 to rank 41 and goes. The best newcomer takes the place.
         let (info, days) = list(&|n| match n {
@@ -252,9 +288,20 @@ mod tests {
             1 => 58.5,
             _ => 100.0 - n as f64,
         });
-        let second = choose(&info, &days, &first).unwrap();
+        let second = choose(&info, &days, &first, 7).unwrap();
         assert_eq!(second.coins.len(), 20);
         assert!(second.names().contains(&names[0]) && !second.names().contains(&names[1]));
         assert!(second.names().contains(&names[20]));
+        // The groups are of equal size, and only the newcomer got a new one: the free place.
+        let sizes = (1..=7).map(|g| second.group(g).len()).collect::<Vec<_>>();
+        assert_eq!(
+            (sizes.iter().sum::<usize>(), sizes.iter().max(), sizes.iter().min()),
+            (20, Some(&3), Some(&2))
+        );
+        let group = |choice: &Choice, name: &String| choice.coins.iter().find(|c| c.contract == *name).unwrap().group;
+        for name in second.names().iter().filter(|name| **name != names[20]) {
+            assert_eq!(group(&first, name), group(&second, name));
+        }
+        assert_eq!(group(&second, &names[20]), group(&first, &names[1]));
     }
 }

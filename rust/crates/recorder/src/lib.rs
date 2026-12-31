@@ -25,6 +25,7 @@ use std::{
     time::Duration,
 };
 
+use futures_util::future::select_all;
 use net::{Route, Streams};
 use tokio::sync::{mpsc, oneshot, watch};
 
@@ -109,14 +110,15 @@ pub async fn run(setup: Setup) -> Result<String, String> {
     }
     let _ = fs::remove_file(into.join(STOP)); // left over from the last run
 
-    let mut feeds = vec![Feed::Liquidations, Feed::Book];
+    let mut feeds = vec![Feed::Liquidations];
+    feeds.extend((1..=pace.groups).map(Feed::Book));
     if ask_quotes.is_some() {
         feeds.push(Feed::Iex);
     }
     let last = contracts::last_choice(&into);
     let mut keeper = Keeper::new(&into, &feeds, pace, clock.now(), Some(space))?;
-    let anew = |feed| keeper.anew(feed);
-    let (anew_liquidations, anew_book) = (anew(Feed::Liquidations), anew(Feed::Book));
+    let anew_liquidations = keeper.anew(Feed::Liquidations);
+    let anew_books: Vec<_> = (1..=pace.groups).map(|g| keeper.anew(Feed::Book(g))).collect();
 
     let (to, mut events) = mpsc::channel(QUEUE);
     let (done, end) = oneshot::channel();
@@ -141,32 +143,25 @@ pub async fn run(setup: Setup) -> Result<String, String> {
 
     let out = Out { to, clock };
     let streams = Arc::new(streams);
-    let (names, contracts) = watch::channel(Vec::new());
     let (stocks, tickers) = watch::channel(Vec::new());
     // Beside the liquidations a price that comes every second. It tells a quiet market from a dead stream.
     let (_fixed, liquidations) = watch::channel(vec!["!forceOrder@arr".to_owned(), "btcusdt@markPrice@1s".to_owned()]);
-    let book = async {
-        let (depth, wanted) = watch::channel(Vec::new());
-        let mut contracts = contracts;
-        let translate = async {
-            while contracts.changed().await.is_ok() {
-                let of = |c: &String| format!("{}@depth20@100ms", c.to_lowercase());
-                let names = contracts.borrow_and_update().iter().map(of).collect();
-                let _ = depth.send(names);
-            }
-            std::future::pending::<()>().await;
-        };
-        let open = keep_open(
-            Feed::Book,
+    let mut groups = Vec::new();
+    let mut books = Vec::new();
+    for (group, anew) in (1..=pace.groups).zip(anew_books) {
+        let (names, wanted) = watch::channel(Vec::new());
+        groups.push(names);
+        let (feed, streams, out) = (Feed::Book(group), streams.clone(), out.clone());
+        books.push(Box::pin(keep_open(
+            feed,
             Route::Public,
-            streams.clone(),
+            streams,
             wanted,
-            anew_book,
+            anew,
             pace,
-            out.clone(),
-        );
-        tokio::join!(translate, open);
-    };
+            out,
+        )));
+    }
     let iex = async {
         match ask_quotes {
             Some(ask) => poll_iex(ask, tickers, pace, out.clone()).await,
@@ -206,8 +201,8 @@ pub async fn run(setup: Setup) -> Result<String, String> {
     let result = tokio::select! {
         end = end => end.unwrap_or_else(|_| Err("the keeper broke down".to_owned())),
         () = keep_open(Feed::Liquidations, Route::Market, streams.clone(), liquidations, anew_liquidations, pace, out.clone()) => broken("liquidations"),
-        () = book => broken("the book"),
-        () = keep_list(last, ask_list, names, stocks, pace, out.clone()) => broken("the list"),
+        _ = select_all(books) => broken("the book"),
+        () = keep_list(last, ask_list, groups, stocks, pace, out.clone()) => broken("the list"),
         () = iex => broken("IEX"),
         () = ticks => broken("the clock"),
         () = space => broken("the disk"),

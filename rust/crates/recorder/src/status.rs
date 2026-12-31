@@ -11,6 +11,12 @@ use crate::{
     time::{SECOND, span, stamp},
 };
 
+/// The process that wrote the status last.
+pub fn process(root: &Path) -> Option<u64> {
+    let status: Value = serde_json::from_slice(&fs::read(root.join(STATUS)).ok()?).ok()?;
+    status["process"].as_u64()
+}
+
 /// The text, and whether everything is as it should be.
 pub fn status(root: &Path, now: i64) -> (String, bool) {
     let running = is_running(root);
@@ -53,7 +59,10 @@ pub fn status(root: &Path, now: i64) -> (String, bool) {
     for feed in status["feeds"].as_array().into_iter().flatten() {
         let name = feed["feed"].as_str().unwrap_or("?");
         let state = match &feed["state"] {
-            Value::String(state) => state.clone(),
+            Value::String(state) => match feed["delay"].as_i64().unwrap_or(0) {
+                late if late > 5 * SECOND => format!("{state}, BUT {} LATE (is the line full?)", span(late)),
+                _ => state.clone(),
+            },
             gap => {
                 good = false;
                 let trouble = gap["last_trouble"]

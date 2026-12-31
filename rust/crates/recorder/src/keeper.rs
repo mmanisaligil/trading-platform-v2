@@ -35,6 +35,7 @@ pub enum Event {
         feed: Feed,
         conn: u64,
         at: i64,
+        names: Vec<String>,
     },
     Text {
         feed: Feed,
@@ -118,11 +119,19 @@ struct Gap {
     tries: u32,
 }
 
+struct Conn {
+    /// Something readable came from it.
+    heard: bool,
+    contracts: Vec<String>,
+}
+
 /// One feed.
 struct Watch {
     feed: Feed,
-    /// The connections, and whether anything readable came from them.
-    conns: BTreeMap<u64, bool>,
+    /// The connections, the oldest first.
+    conns: BTreeMap<u64, Conn>,
+    /// What the first line of the open files says: the contracts of the oldest connection.
+    listed: Vec<String>,
     /// Watched from and to, as far as it isn't written yet.
     watched: Option<(i64, i64)>,
     last_event: i64,
@@ -137,6 +146,8 @@ struct Watch {
     garbled: u32,
     garbled_at: i64,
     sample: String,
+    /// How long the last message was on its way, and the shortest way since the last note.
+    delay: i64,
     least_delay: Option<i64>,
     ping: Option<f64>,
     asked_anew: i64,
@@ -145,6 +156,7 @@ struct Watch {
 /// One contract of the book.
 #[derive(Default)]
 struct Seen {
+    group: u8,
     update: Option<u64>,
     best: String,
     best_slot: i64,
@@ -202,7 +214,7 @@ impl Keeper {
         let goodbye = goodbye(root);
         let mut watches = Vec::new();
         for &feed in feeds {
-            let ends = feed.kinds().iter().map(|&kind| disk::last_mark(root, kind));
+            let ends = feed.kinds().iter().map(|&kind| disk::last_mark(root, feed, kind));
             // The kinds of a feed are written one after the other. A kill in between leaves one behind.
             let from = ends.min().flatten().filter(|&end| end <= at);
             let (from, why) = match (from, &goodbye) {
@@ -216,6 +228,7 @@ impl Keeper {
             watches.push(Watch {
                 feed,
                 conns: BTreeMap::new(),
+                listed: Vec::new(),
                 watched: None,
                 last_event: 0,
                 gap: Some(Gap {
@@ -225,13 +238,18 @@ impl Keeper {
                     tries: 0,
                 }),
                 hour: at.div_euclid(HOUR),
-                shelves: feed.kinds().iter().map(|&kind| Shelf::new(root, kind, at)).collect(),
+                shelves: feed
+                    .kinds()
+                    .iter()
+                    .map(|&kind| Shelf::new(root, feed, kind, at))
+                    .collect(),
                 trouble: None,
                 last_gap: None,
                 messages: 0,
                 garbled: 0,
                 garbled_at: 0,
                 sample: String::new(),
+                delay: 0,
                 least_delay: None,
                 ping: None,
                 asked_anew: at,
@@ -285,8 +303,14 @@ impl Keeper {
         let at = event.at();
         self.pulse(at)?;
         match event {
-            Event::Open { feed, conn, at } => {
-                self.watch(feed).conns.insert(conn, false);
+            Event::Open { feed, conn, at, names } => {
+                let contracts = match feed {
+                    Feed::Book(_) => names.iter().map(|n| contract_of(n)).collect(),
+                    _ => Vec::new(), // the liquidations of all of them
+                };
+                let heard = false;
+                self.watch(feed).conns.insert(conn, Conn { heard, contracts });
+                self.relist(feed, at)?;
                 self.journal(
                     at,
                     json!({"what": "connected", "feed": feed.name(), "connection": conn}),
@@ -307,12 +331,13 @@ impl Keeper {
                 let watch = self.watch(feed);
                 watch.conns.remove(&conn);
                 watch.trouble = Some((at, why.clone()));
-                let others = watch.conns.values().any(|&heard| heard);
+                let others = watch.conns.values().any(|c| c.heard);
                 let line = json!({"what": "disconnected", "feed": feed.name(), "connection": conn, "why": why, "planned": planned});
                 self.journal(at, line)?;
                 if !others {
                     self.interrupt(feed, at, &why, false)?;
                 }
+                self.relist(feed, at)?;
             }
             Event::Failed { feed, at, why } => {
                 let watch = self.watch(feed);
@@ -394,10 +419,13 @@ impl Keeper {
             };
             self.interrupt(feed, at, &why, false)?;
         }
+        let delay = at - event;
         let watch = self.watch(feed);
         watch.last_event = event;
-        watch.conns.insert(conn, true);
-        let delay = at - event;
+        if let Some(conn) = watch.conns.get_mut(&conn) {
+            conn.heard = true;
+        }
+        watch.delay = delay;
         watch.least_delay = Some(watch.least_delay.map_or(delay, |d| d.min(delay)));
         self.next_hour(feed, at)?;
         self.resume(feed, at)?;
@@ -440,8 +468,8 @@ impl Keeper {
             rest,
             tries: 0,
         });
-        if feed == Feed::Book {
-            for seen in self.contracts.values_mut() {
+        if let Feed::Book(group) = feed {
+            for seen in self.contracts.values_mut().filter(|s| s.group == group) {
                 seen.update = None;
             }
         }
@@ -467,8 +495,8 @@ impl Keeper {
         if !gap.rest {
             watch.last_gap = Some(line.clone());
         }
-        if feed == Feed::Book {
-            for seen in self.contracts.values_mut() {
+        if let Feed::Book(group) = feed {
+            for seen in self.contracts.values_mut().filter(|s| s.group == group) {
                 seen.last = at; // nobody was quiet while nothing was heard
             }
         }
@@ -567,9 +595,9 @@ impl Keeper {
                     );
                 }
             }
-            (Feed::Book, Some(Message::Depth(d))) if self.contracts.contains_key(&d.contract) => {
+            (Feed::Book(_), Some(Message::Depth(d))) if self.contracts.contains_key(&d.contract) => {
                 let at = self.heard(feed, conn, at, d.event)?;
-                self.depth(at, &d);
+                self.depth(feed, at, &d);
             }
             _ => {
                 let watch = self.watch(feed);
@@ -583,7 +611,7 @@ impl Keeper {
         Ok(())
     }
 
-    fn depth(&mut self, at: i64, d: &messages::Depth) {
+    fn depth(&mut self, feed: Feed, at: i64, d: &messages::Depth) {
         let (best_every, depth_every) = if self.thin {
             (1000, 2000)
         } else {
@@ -619,10 +647,10 @@ impl Keeper {
         let new_depth = slot != seen.depth_slot;
         seen.depth_slot = slot;
         if new_best {
-            self.row(Feed::Book, Kind::Best, &d.contract, &format!("{start},{best}"));
+            self.row(feed, Kind::Best, &d.contract, &format!("{start},{best}"));
         }
         if new_depth {
-            self.row(Feed::Book, Kind::Depth, &d.contract, &format!("{start},{}", d.levels()));
+            self.row(feed, Kind::Depth, &d.contract, &format!("{start},{}", d.levels()));
         }
     }
 
@@ -656,9 +684,9 @@ impl Keeper {
     fn list(&mut self, at: i64, choice: Choice, new: bool) -> Result<(), String> {
         let names = choice.names();
         self.contracts.retain(|_, seen| !std::mem::replace(&mut seen.old, true));
-        for name in &names {
-            let seen = self.contracts.entry(name.clone()).or_default();
-            seen.old = false;
+        for chosen in choice.coins.iter().chain(&choice.stocks) {
+            let seen = self.contracts.entry(chosen.contract.clone()).or_default();
+            (seen.old, seen.group) = (false, chosen.group);
             if seen.last == 0 {
                 seen.last = at;
             }
@@ -667,16 +695,39 @@ impl Keeper {
             disk::add_line(&self.root.join(day(at)).join(CONTRACTS), &choice.line(at)).map_err(failed)?;
         }
         self.quotes.retain(|contract, _| names.contains(contract));
-        let mut written = 0;
-        for watch in &mut self.watches {
-            if watch.feed != Feed::Liquidations {
-                for shelf in &mut watch.shelves {
-                    // Still the hour of the last message, whose mark may be waiting. The next message moves on.
-                    written += shelf.contracts(names.clone(), watch.hour * HOUR).map_err(failed)?;
-                }
-            }
-        }
+        let stocks = choice.stocks.iter().map(|c| c.contract.clone()).collect();
         self.choice = choice;
+        if self.watches.iter().any(|w| w.feed == Feed::Iex) {
+            self.head(Feed::Iex, at, stocks)?;
+        }
+        Ok(())
+    }
+
+    /// The files of a book speak for the contracts of its oldest connection. While a new one takes over, both run, so
+    /// that a contract is only listed when it has really been watched.
+    fn relist(&mut self, feed: Feed, at: i64) -> Result<(), String> {
+        let oldest = self.watch(feed).conns.values().next().map(|c| c.contracts.clone());
+        oldest.map_or(Ok(()), |contracts| self.head(feed, at, contracts))
+    }
+
+    /// Ends the files if the next ones have to speak for other contracts.
+    fn head(&mut self, feed: Feed, at: i64, contracts: Vec<String>) -> Result<(), String> {
+        let watch = self.watch(feed);
+        if watch.listed == contracts {
+            return Ok(());
+        }
+        if let Some((from, to)) = watch.watched {
+            for shelf in &mut watch.shelves {
+                shelf.mark(from, to);
+            }
+            watch.watched = Some((to, to));
+        }
+        let mut written = 0;
+        for shelf in &mut watch.shelves {
+            // Still the hour of the last message. The next message moves on.
+            written += shelf.contracts(contracts.clone(), watch.hour * HOUR).map_err(failed)?;
+        }
+        watch.listed = contracts;
         self.count(at, written)
     }
 
@@ -742,7 +793,8 @@ impl Keeper {
                 watch.sample.clear();
             }
         }
-        let book_lives = self.watches.iter().any(|w| w.feed == Feed::Book && w.watched.is_some());
+        let lives = self.watches.iter().filter(|w| w.watched.is_some());
+        let lives: Vec<Feed> = lives.map(|w| w.feed).collect();
         for (contract, seen) in &mut self.contracts {
             if seen.lost > 0 {
                 lines.push(
@@ -752,7 +804,7 @@ impl Keeper {
                 seen.lost = 0;
             }
             let silent = at - seen.last > self.pace.quiet;
-            if silent && !seen.quiet && !seen.old && book_lives {
+            if silent && !seen.quiet && !seen.old && lives.contains(&Feed::Book(seen.group)) {
                 lines.push(json!({"what": "quiet", "contract": contract, "since": seen.last}));
                 seen.quiet = true;
             } else if seen.quiet && !silent {
@@ -805,7 +857,7 @@ impl Keeper {
                     json!({"gap_since": gap.from, "why": gap.why, "last_trouble": w.trouble.as_ref().map(|(_, why)| why)})
                 }
             };
-            json!({"feed": w.feed.name(), "state": state, "messages": w.messages, "last_message": w.watched.map(|(_, to)| to),
+            json!({"feed": w.feed.name(), "state": state, "messages": w.messages, "last_message": w.watched.map(|(_, to)| to), "delay": w.delay,
                 "connections": w.conns.len(), "last_gap": w.last_gap})
         });
         let status = json!({
@@ -818,6 +870,11 @@ impl Keeper {
             let _ = fs::rename(&part, self.root.join(STATUS));
         }
     }
+}
+
+/// `btcusdt@depth20@100ms` is about `BTCUSDT`.
+fn contract_of(stream: &str) -> String {
+    stream.split('@').next().unwrap_or_default().to_uppercase()
 }
 
 /// Why the last run stopped, if it could say so.

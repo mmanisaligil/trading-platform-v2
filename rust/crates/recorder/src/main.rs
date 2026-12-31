@@ -12,7 +12,7 @@ use recorder::{
     check::check,
     command::{options, record},
     is_running,
-    status::status,
+    status::{process, status},
     time::Clock,
 };
 
@@ -72,8 +72,9 @@ fn start(into: &Path, words: &[&str]) -> Result<(String, bool), String> {
         if let Ok(Some(_)) = child.try_wait() {
             return Err("it stopped at once. `recorder run` with the same words shows why".to_owned());
         }
-        let (text, _) = status(into, Clock::default().now());
-        if is_running(into) && text.starts_with("Running") {
+        // Not the status that the last run left behind.
+        if is_running(into) && process(into) == Some(u64::from(child.id())) {
+            let (text, _) = status(into, Clock::default().now());
             return Ok((text, true));
         }
     }

@@ -8,6 +8,8 @@ const GB: u64 = 1_000_000_000;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Pace {
+    /// How many connections share the contracts of the book.
+    pub groups: u8,
     // Milliseconds.
     /// A block is written at least this often. A kill loses at most this much.
     pub flush: i64,
@@ -52,6 +54,7 @@ pub struct Pace {
 impl Default for Pace {
     fn default() -> Pace {
         Pace {
+            groups: 7,
             flush: 10 * SECOND,
             show: 5 * SECOND,
             clocks: 600 * SECOND,

@@ -25,7 +25,7 @@ recorder stop   --into <data>/recorded
 - **It stops by itself** when less than 50 GB are free, or when the disk refuses a write. `status` says why.
 - **`--iex`** asks Alpaca's snapshots with one request every ten seconds while IEX is open, 6 of the 200 a minute that all programs with these keys share. It opens no
   stream, because a free account has only one. After a refusal it waits five minutes.
-- **Traffic:** about 25 GB a day come in, 1 GB a day is kept.
+- **Traffic:** about 25 GB a day come in on eight connections, 1 GB a day is kept. While something else fills the line, prices arrive late or connections break. `status` says so, and both are in the files.
 
 ## Tests
 

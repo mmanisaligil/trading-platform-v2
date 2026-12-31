@@ -37,8 +37,8 @@ pub struct Report {
     pub faults: usize,
     pub rows: BTreeMap<&'static str, u64>,
     /// Unwatched and explained: from, to, why. For each feed.
-    pub gaps: Vec<(&'static str, i64, i64, String)>,
-    pub unexplained: Vec<(&'static str, i64, i64)>,
+    pub gaps: Vec<(String, i64, i64, String)>,
+    pub unexplained: Vec<(String, i64, i64)>,
 }
 
 /// `now` is our time, so that a day that isn't over is judged up to now.
@@ -59,15 +59,19 @@ pub fn check(root: &Path, day: &str, now: i64) -> Result<Report, String> {
     say(format!("{day} in {}", root.display()));
 
     // Everything in the files.
-    let mut kinds: BTreeMap<Kind, Found> = BTreeMap::new();
+    let mut parts: BTreeMap<(Feed, Kind), Found> = BTreeMap::new();
     let mut damaged = Vec::new();
-    for (kind, path) in files(&folder) {
-        let found = kinds.entry(kind).or_default();
+    for (feed, kind, path) in files(&folder) {
+        let found = parts.entry((feed, kind)).or_default();
         found.files += 1;
         found.bytes += fs::metadata(&path).map_err(why)?.len();
         let damage = read_file(&path, &mut |line| found.add(kind, &line)).map_err(why)?;
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         damaged.extend(damage.into_iter().map(|d| (name.clone(), d)));
+    }
+    let mut kinds: BTreeMap<Kind, Found> = BTreeMap::new();
+    for ((_, kind), part) in &parts {
+        kinds.entry(*kind).or_default().add_up(part);
     }
     say(format!(
         "{:<14}{:>7}{:>10}{:>12}{:>11}  {:<21}",
@@ -101,23 +105,41 @@ pub fn check(root: &Path, day: &str, now: i64) -> Result<Report, String> {
     let running = is_running(root);
     let end = (start + DAY).min(now);
     let (mut gaps, mut unexplained) = (Vec::new(), Vec::new());
-    let mut wanted: Vec<Feed> = Feed::ALL.into_iter().filter(|f| *f != Feed::Iex).collect();
-    if journal.iter().any(|l| l["feed"] == "iex") || kinds.contains_key(&Kind::Iex) {
-        wanted.push(Feed::Iex);
+    let known = |feed: &Feed| {
+        let kind = feed.kinds()[0];
+        journal.iter().any(|l| l["feed"] == feed.name()) || parts.contains_key(&(*feed, kind))
+    };
+    let wanted: Vec<Feed> = Feed::all().filter(known).collect();
+    if wanted.is_empty() {
+        faults += 1;
+        say("NEITHER FILES NOR A JOURNAL".to_owned());
     }
     for feed in wanted {
+        let mut shown = None;
         let told = told(&journal, feed, end);
         for &kind in feed.kinds() {
-            let marks = kinds.get(&kind).map(|f| merged(f.marks.clone())).unwrap_or_default();
+            let marks = parts
+                .get(&(feed, kind))
+                .map(|f| merged(f.marks.clone()))
+                .unwrap_or_default();
             // A gap can lie inside of a mark, when there was a doubt.
             let real: Vec<Span> = told.iter().filter(|t| t.sure).map(|t| (t.from, t.to)).collect();
             let doubted = merged(real);
             let watched: Vec<Span> = marks.iter().flat_map(|&mark| without(mark, &doubted)).collect();
             let dark = without((start, end), &merged(watched.clone()));
+            if shown.as_ref() == Some(&dark) {
+                continue; // the same as for the kind before
+            }
+            shown = Some(dark.clone());
             let explained = merged(told.iter().map(|t| (t.from, t.to)).collect());
             say(String::new());
             let share = 100.0 * (1.0 - length(&dark) as f64 / (end - start).max(1) as f64);
-            say(format!("{}: watched {share:.2}% of {}", kind.name(), span(end - start)));
+            say(format!(
+                "{} ({}): watched {share:.2}% of {}",
+                feed.name(),
+                kind.name(),
+                span(end - start)
+            ));
             for reason in &told {
                 let inside: Vec<Span> = dark
                     .iter()
@@ -150,11 +172,11 @@ pub fn check(root: &Path, day: &str, now: i64) -> Result<Report, String> {
                             stamp(to),
                             span(to - from)
                         ));
-                        unexplained.push((kind.name(), from, to));
+                        unexplained.push((feed.name(), from, to));
                     }
                 }
             }
-            if let Some(found) = kinds.get(&kind) {
+            if let Some(found) = parts.get(&(feed, kind)) {
                 let (longest, from) = found.longest_silence(&watched);
                 if longest > 0 {
                     say(format!(
@@ -348,6 +370,20 @@ fn told(journal: &[Value], feed: Feed, end: i64) -> Vec<Told> {
 }
 
 impl Found {
+    /// Adds the numbers of another part, for the table. Marks and times stay with their part.
+    fn add_up(&mut self, part: &Found) {
+        self.files += part.files;
+        self.bytes += part.bytes;
+        self.rows += part.rows;
+        self.unreadable += part.unreadable;
+        for (contract, rows) in &part.by_contract {
+            *self.by_contract.entry(contract.clone()).or_default() += rows;
+        }
+        for (delay, rows) in &part.delays {
+            *self.delays.entry(*delay).or_default() += rows;
+        }
+    }
+
     fn add(&mut self, kind: Kind, line: &Line) {
         let row = match line {
             Line::Watched(from, to) => return self.marks.push((*from, *to)),

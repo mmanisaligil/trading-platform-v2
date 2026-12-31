@@ -104,7 +104,8 @@ async fn read(
             return out.send(Event::Failed { feed, at, why }).await;
         }
     };
-    out.send(Event::Open { feed, conn, at: now() }).await?;
+    let at = now();
+    out.send(Event::Open { feed, conn, at, names }).await?;
     let mut until = Instant::now() + dead;
     let (why, planned) = loop {
         tokio::select! {
@@ -256,11 +257,11 @@ pub fn ask_binance() -> AskList {
     })
 }
 
-/// Chooses the contracts once a day. Until the first list is there, the book can't be recorded.
+/// Chooses the contracts once a day and tells each group its streams. Until the first list is there, the book can't be recorded.
 pub async fn keep_list(
     last: Option<(i64, Choice)>,
     ask: AskList,
-    names: watch::Sender<Vec<String>>,
+    groups: Vec<watch::Sender<Vec<String>>>,
     tickers: watch::Sender<Vec<String>>,
     pace: Pace,
     out: Out,
@@ -268,15 +269,20 @@ pub async fn keep_list(
     let (mut chosen, mut choice) = last.unwrap_or((0, Choice::default()));
     let tell = async |choice: &Choice, new: bool| {
         let (at, choice) = (out.clock.now(), choice.clone());
-        let (contracts, stocks) = (choice.names(), choice.tickers().into_iter().map(|(_, t)| t).collect());
+        let stocks = choice.tickers().into_iter().map(|(_, ticker)| ticker).collect();
+        let stream = |contract: String| format!("{}@depth20@100ms", contract.to_lowercase());
+        let streams: Vec<Vec<String>> = (1..=pace.groups)
+            .map(|group| choice.group(group).into_iter().map(stream).collect())
+            .collect();
         // The keeper has to know the contracts before their first message.
         if out.send(Event::List { at, choice, new }).await.is_ok() {
-            names.send_if_modified(|n| {
-                *n != contracts && {
-                    *n = contracts;
-                    true
-                }
-            });
+            for (group, streams) in groups.iter().zip(streams) {
+                group.send_if_modified(|had| {
+                    let new = *had != streams;
+                    *had = streams;
+                    new
+                });
+            }
             let _ = tickers.send(stocks);
         }
     };
@@ -295,7 +301,7 @@ pub async fn keep_list(
             continue;
         }
         let (why, wait) = match ask().await {
-            Ok((info, days)) => match choose(&info, &days, &choice) {
+            Ok((info, days)) => match choose(&info, &days, &choice, pace.groups) {
                 Ok(new) => {
                     (chosen, choice) = (out.clock.now(), new);
                     tell(&choice, true).await;

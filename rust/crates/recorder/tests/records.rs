@@ -20,7 +20,7 @@ use recorder::{
     Setup, ask_to_stop,
     check::{Report, check},
     feed::{AskList, AskQuotes},
-    format::{JOURNAL, Kind, Line, read},
+    format::{Feed, JOURNAL, Kind, Line, read},
     is_running,
     pace::Pace,
     run,
@@ -49,6 +49,7 @@ impl Drop for Folder {
 
 fn pace() -> Pace {
     Pace {
+        groups: 2,
         flush: 200,
         show: 100,
         clocks: 1000,
@@ -128,24 +129,30 @@ async fn until_watching(folder: &Folder, clock: Clock) {
     panic!("not watching: {}", status(&folder.0, clock.now()).0);
 }
 
-/// What the files of a day hold: rows and marks.
+/// What the files of a day hold: all rows, and the marks that speak for one contract.
 struct Kept {
     rows: Vec<Vec<String>>,
     marks: Vec<(i64, i64)>,
 }
 
-fn kept(root: &Path, day: &str, kind: Kind) -> Kept {
+fn kept(root: &Path, day: &str, kind: Kind, contract: &str) -> Kept {
     let mut kept = Kept {
         rows: Vec::new(),
         marks: Vec::new(),
     };
     for entry in fs::read_dir(root.join(day)).unwrap() {
         let path = entry.unwrap().path();
-        if Kind::of_file(path.file_name().unwrap().to_str().unwrap()) == Some(kind) {
+        if Feed::of_file(path.file_name().unwrap().to_str().unwrap()).is_some_and(|(_, k)| k == kind) {
+            let mut speaks = false;
             read(&fs::read(path).unwrap(), &mut |line| match line {
                 Line::Row(row) => kept.rows.push(row.split(',').map(str::to_owned).collect()),
-                Line::Watched(from, to) => kept.marks.push((from, to)),
-                Line::Head(head) => assert_eq!(head["kind"], kind.name()),
+                Line::Watched(from, to) if speaks => kept.marks.push((from, to)),
+                Line::Watched(..) => {}
+                Line::Head(head) => {
+                    assert_eq!(head["kind"], kind.name());
+                    let contracts = head["contracts"].as_array().unwrap();
+                    speaks = contracts.is_empty() || contracts.iter().any(|c| c == contract);
+                }
             });
         }
     }
@@ -249,7 +256,7 @@ async fn cuts_silence_and_garbage_are_gaps_and_nothing_else_is_lost() {
     let day = today(clock);
     let report = check(&folder.0, &day, clock.now()).unwrap();
     assert_eq!(report.faults, 0, "{}", report.text);
-    for feed in ["book", "liquidations"] {
+    for feed in ["book1", "book2", "liquidations"] {
         let gaps = later_gaps(&report, feed);
         let gaps: Vec<&str> = gaps.into_iter().filter(|why| !why.contains("stopped")).collect();
         assert_eq!(gaps.len(), 4, "{}", report.text);
@@ -267,15 +274,15 @@ async fn cuts_silence_and_garbage_are_gaps_and_nothing_else_is_lost() {
         assert!(gaps[2].contains("unreadable"), "{gaps:?}");
         assert!(gaps[3].contains("broke off"), "{gaps:?}");
     }
-    let best = kept(&folder.0, &day, Kind::Best);
     for contract in ["AAAUSDT", "BBBUSDT"] {
+        let best = kept(&folder.0, &day, Kind::Best, contract);
         assert!(complete(&best, 4, contract, 1, &[]) > 2500);
     }
-    let depth = kept(&folder.0, &day, Kind::Depth);
+    let depth = kept(&folder.0, &day, Kind::Depth, "AAAUSDT");
     assert!(complete(&depth, 4, "AAAUSDT", 100 / MOMENT, &[]) > 2500);
     let row = &depth.rows[0];
     assert_eq!((row[5].as_str(), row.len()), ("2", 6 + 2 * 3));
-    let liquidations = kept(&folder.0, &day, Kind::Liquidations);
+    let liquidations = kept(&folder.0, &day, Kind::Liquidations, "AAAUSDT");
     assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 2500);
     let journal = journal(&folder.0, &day);
     assert!(
@@ -306,7 +313,7 @@ async fn a_planned_new_connection_leaves_no_gap_and_nothing_twice() {
     let report = check(&folder.0, &day, clock.now()).unwrap();
     assert_eq!(report.faults, 0, "{}", report.text);
     assert!(
-        later_gaps(&report, "book").iter().all(|w| w.contains("stopped")),
+        later_gaps(&report, "book1").iter().all(|w| w.contains("stopped")),
         "{}",
         report.text
     );
@@ -320,8 +327,8 @@ async fn a_planned_new_connection_leaves_no_gap_and_nothing_twice() {
     let journal = journal(&folder.0, &day);
     assert!(journal.iter().filter(|l| l["planned"] == true).count() >= 6);
     assert!(!journal.iter().any(|l| l["what"] == "lost"), "an overlap isn't a loss");
-    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "BBBUSDT", 1, &[]) > 2500);
-    let liquidations = kept(&folder.0, &day, Kind::Liquidations);
+    assert!(complete(&kept(&folder.0, &day, Kind::Best, "BBBUSDT"), 4, "BBBUSDT", 1, &[]) > 2500);
+    let liquidations = kept(&folder.0, &day, Kind::Liquidations, "AAAUSDT");
     assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 2500);
 }
 
@@ -365,13 +372,13 @@ async fn midnight_begins_a_new_day_and_then_a_new_list_without_a_gap() {
         let report = check(&folder.0, day, clock.now()).unwrap();
         assert_eq!(report.faults, 0, "{}", report.text);
         assert!(
-            later_gaps(&report, "book").iter().all(|w| w.contains("stopped")),
+            later_gaps(&report, "book1").iter().all(|w| w.contains("stopped")),
             "{}",
             report.text
         );
         let edge = parse_day(day).unwrap();
         for kind in [Kind::Best, Kind::Depth, Kind::Liquidations] {
-            let kept = kept(&folder.0, day, kind);
+            let kept = kept(&folder.0, day, kind, "AAAUSDT");
             let ours = |row: &Vec<String>| row[0].parse::<i64>().unwrap();
             assert!(
                 kept.rows.iter().all(|r| (edge..edge + DAY).contains(&ours(r))),
@@ -382,10 +389,10 @@ async fn midnight_begins_a_new_day_and_then_a_new_list_without_a_gap() {
         }
     }
     // The second day is watched from its first millisecond on, up to its last message.
-    let marks = kept(&folder.0, &second, Kind::Best).marks;
+    let marks = kept(&folder.0, &second, Kind::Best, "AAAUSDT").marks;
     assert_eq!(marks.iter().map(|m| m.0).min(), parse_day(&second));
-    let mut best = kept(&folder.0, &first, Kind::Best);
-    let next = kept(&folder.0, &second, Kind::Best);
+    let mut best = kept(&folder.0, &first, Kind::Best, "AAAUSDT");
+    let next = kept(&folder.0, &second, Kind::Best, "AAAUSDT");
     best.rows.extend(next.rows);
     best.marks.extend(next.marks);
     assert!(
@@ -467,7 +474,7 @@ async fn after_a_kill_the_next_start_writes_the_gap() {
     pause(1000).await;
     let report = check(&folder.0, &day, clock.now()).unwrap();
     assert_eq!(report.faults, 0, "{}", report.text);
-    let gaps = later_gaps(&report, "book");
+    let gaps = later_gaps(&report, "book1");
     assert!(
         gaps.len() == 1 && gaps[0].contains("without a goodbye"),
         "{}",
@@ -485,7 +492,7 @@ async fn after_a_kill_the_next_start_writes_the_gap() {
         length as u64,
         "an old file is never touched"
     );
-    let best = kept(&folder.0, &day, Kind::Best);
+    let best = kept(&folder.0, &day, Kind::Best, "AAAUSDT");
     assert!(complete(&best, 4, "AAAUSDT", 1, &[]) > 1000);
     stop(&folder, running).await;
 
@@ -509,7 +516,9 @@ async fn after_a_kill_the_next_start_writes_the_gap() {
 async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
     let (folder, clock) = (Folder::new("lost"), noon());
     let server = Server::start(clock);
-    let running = start(setup(&folder, &server, pace(), clock));
+    // Both in one group: alone in its group, a silent contract would be a dead connection.
+    let together = Pace { groups: 1, ..pace() };
+    let running = start(setup(&folder, &server, together, clock));
     until_watching(&folder, clock).await;
     let skipped: Vec<i64> = (0..4).map(|n| server.moment() + 20 + n).collect();
     server.world.lock().unwrap().skipped = skipped.clone();
@@ -523,7 +532,7 @@ async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
     let report = check(&folder.0, &day, clock.now()).unwrap();
     assert_eq!(report.faults, 0, "{}", report.text);
     assert!(
-        later_gaps(&report, "book").iter().all(|w| w.contains("stopped")),
+        later_gaps(&report, "book1").iter().all(|w| w.contains("stopped")),
         "{}",
         report.text
     );
@@ -539,7 +548,7 @@ async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
     }
     assert!(lines("quiet").iter().all(|l| l["contract"] == "BBBUSDT") && lines("quiet").len() == 1);
     assert_eq!(lines("quiet-over").len(), 1);
-    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "AAAUSDT", 1, &skipped) > 2500);
+    assert!(complete(&kept(&folder.0, &day, Kind::Best, "AAAUSDT"), 4, "AAAUSDT", 1, &skipped) > 2500);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -564,7 +573,7 @@ async fn a_market_without_any_liquidation_is_a_doubt() {
         report.text
     );
     assert!(
-        later_gaps(&report, "book").iter().all(|w| w.contains("stopped")),
+        later_gaps(&report, "book1").iter().all(|w| w.contains("stopped")),
         "{}",
         report.text
     );
@@ -624,7 +633,7 @@ async fn a_large_day_is_thinned_out() {
     assert_eq!(thinner.len(), 1);
     let from = thinner[0]["at"].as_i64().unwrap() + 100;
     let after = |kind| {
-        let rows = kept(&folder.0, &day, kind).rows;
+        let rows = kept(&folder.0, &day, kind, "AAAUSDT").rows;
         let late = rows
             .iter()
             .filter(|r| r[3] == "AAAUSDT" && r[0].parse::<i64>().unwrap() > from);
@@ -678,7 +687,7 @@ async fn iex_is_asked_while_it_is_open_and_left_alone_when_it_refuses() {
         pause(20).await;
     }
     stop(&folder, running).await;
-    let rows = kept(&folder.0, "2027-01-06", Kind::Iex).rows;
+    let rows = kept(&folder.0, "2027-01-06", Kind::Iex, "AAAUSDT").rows;
     let shown: Vec<String> = rows.iter().map(|r| r[1..].join(",")).collect();
     assert_eq!(
         shown,
@@ -742,7 +751,7 @@ async fn real_binance_through_changes_of_connection() {
     let journal = journal(&folder.0, &today(clock));
     assert!(journal.iter().filter(|l| l["planned"] == true).count() >= 4);
     assert!(!journal.iter().any(|l| l["what"] == "lost"), "{journal:?}");
-    for feed in ["book", "liquidations"] {
+    for feed in ["book1", "book4", "book7", "liquidations"] {
         assert!(
             later_gaps(&report, feed).iter().all(|w| w.contains("stopped")),
             "{}",
