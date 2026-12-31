@@ -90,13 +90,8 @@ impl Binance {
             BinancePath::BookTicker => "/fapi/v1/ticker/bookTicker",
             BinancePath::LastPrice => "/fapi/v1/ticker/price",
         };
-        let answer = self
-            .client
-            .get(format!("{}{path}", self.futures))
-            .query(query)
-            .send()
-            .await
-            .map_err(|e| failure(&e))?;
+        let request = self.client.get(format!("{}{path}", self.futures)).query(query);
+        let answer = web::send(request).await.map_err(|e| failure(&e))?;
         let status = answer.status().as_u16();
         if status != 200 {
             return Err(BinanceFailure::Status {

@@ -86,15 +86,13 @@ impl Alpaca {
             AlpacaPath::Bars => format!("{}/v2/stocks/bars", self.data),
         };
         let keys = Keys::read(&self.project, self.environment).ok_or(Failure::NoKeys)?;
-        let answer = self
+        let request = self
             .client
             .get(address)
             .query(query)
             .header("APCA-API-KEY-ID", secret(&keys.id)?)
-            .header("APCA-API-SECRET-KEY", secret(&keys.secret)?)
-            .send()
-            .await
-            .map_err(|e| failure(&e))?;
+            .header("APCA-API-SECRET-KEY", secret(&keys.secret)?);
+        let answer = web::send(request).await.map_err(|e| failure(&e))?;
         if answer.status().as_u16() != 200 {
             return Err(Failure::Status(answer.status().as_u16()));
         }
