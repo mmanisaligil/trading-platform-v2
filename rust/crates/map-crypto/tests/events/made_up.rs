@@ -53,6 +53,17 @@ struct Story {
 }
 
 impl Truth {
+    /// How likely the falls of an hour are, together or forced. More often on the free days, so that a few of them are enough.
+    fn chance(&self, h: usize) -> f64 {
+        let first_day = Day::at(self.from.start() + h as i64 * HOUR).parts().2 == 1;
+        match self.kind {
+            Kind::Forced if first_day => 0.12,
+            Kind::Forced => 0.0,
+            _ if first_day => 0.08,
+            _ => 0.008,
+        }
+    }
+
     fn story(&self, k: usize, together: &[bool]) -> Story {
         let n = (self.days * 24) as usize;
         let rng = &mut Rng::new(self.seed * 1000 + k as u64);
@@ -64,6 +75,15 @@ impl Truth {
             thin: vec![false; n],
             forced: (0..n).map(|_| 1e3 * rng.draw()).collect(),
         };
+        // Nobody can earn anything by waiting for falls that only go one way: the other hours make up for them.
+        let falls = |h: usize| match self.kind {
+            Kind::Forced => true,
+            Kind::Together => (h + k).is_multiple_of(2),
+            _ => false,
+        };
+        (0..n)
+            .filter(|&h| falls(h))
+            .for_each(|h| s.own[h] += self.chance(h) * 5.5 * OWN);
         let after = |own: &mut [f64], from: usize, way: f64, marked: bool| {
             let bp = way * if marked { self.marked } else { self.others } / self.span as f64;
             own.iter_mut().skip(from).take(self.span).for_each(|x| *x += bp);
@@ -109,7 +129,7 @@ impl Truth {
                     s.own[h] = 30.0 * way * OWN;
                     after(&mut s.own, h + 1, way, half);
                 }
-                Kind::Forced if rare < 0.12 && Day::at(self.from.start() + h as i64 * HOUR).parts().2 == 1 => {
+                Kind::Forced if rare < self.chance(h) => {
                     s.own[h] = -large * OWN;
                     if half {
                         s.forced[h] = 1e6 * (1.0 + rng.draw());
@@ -153,11 +173,7 @@ impl Truth {
         let first = (self.from.start() / HOUR) as i32;
         let bitcoin: Vec<f64> = (0..n).map(|_| LEADER * rng.normal()).collect();
         let ether: Vec<f64> = bitcoin.iter().map(|b| 0.9 * b + 0.8 * LEADER * rng.normal()).collect();
-        // More often on the free days, so that a few of them are enough.
-        let first_day = |h: usize| Day::at(self.from.start() + h as i64 * HOUR).parts().2 == 1;
-        let together: Vec<bool> = (0..n)
-            .map(|h| rng.draw() < if first_day(h) { 0.08 } else { 0.008 })
-            .collect();
+        let together: Vec<bool> = (0..n).map(|h| rng.draw() < self.chance(h)).collect();
         let coin = |k: usize| {
             let mut story = self.story(k, &together);
             let funding = self.settlements(k, &mut story.own);

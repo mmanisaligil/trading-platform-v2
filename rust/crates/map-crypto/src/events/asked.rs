@@ -9,12 +9,12 @@ use crate::equals::Limit;
 /// A rest of so many units is large.
 pub const LARGE: f64 = 2.5;
 
-/// How often one move may serve as a comparison. Fixed from made-up moves (`examples/shared_equals.rs`), before any count. Without a
-/// limit the judge's error is a third too small, because distant events share comparisons and his blocks of 90 days at most don't see it.
-/// The shorter the age, the worse the comparisons fit: half a year is where both are small.
+/// How often one move may serve as a comparison. Fixed from made-up markets (docs/research/map/events-data.md), never from a result.
+/// Distant events that share comparisons err together, and the judge only sees that within his longest blocks, 90 days. A longer age
+/// makes the comparisons fit better, but the true error stays the same while the judge's gets too small.
 pub const LIMIT: Limit = Limit {
     moments: 20,
-    age: 180 * DAY,
+    age: 90 * DAY,
 };
 /// The free days lie a month apart, so an age would leave three of them.
 pub const LIMIT_FREE_DAYS: Limit = Limit {

@@ -39,6 +39,15 @@ fn main() {
             of(2023)
         );
     }
+    // One date: a moment that comes after the span of the date before it.
+    let positions = study.positions(None).expect("the data is there");
+    let (mut dates, mut free) = (0, i64::MIN);
+    for (t, ..) in &positions {
+        if *t >= free {
+            (dates, free) = (dates + 1, t + asked.span);
+        }
+    }
+    println!("{dates} dates that don't overlap");
     if asked.compares() {
         println!("{:#?}", counts.tally);
     }

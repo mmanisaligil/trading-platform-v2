@@ -125,7 +125,7 @@ fn a_planted_effect_is_found_with_its_size() {
 #[test]
 fn nothing_is_found_where_nothing_was_planted() {
     for (id, ..) in PLANTED {
-        let look = look(id, 10..16);
+        let look = look(10..16, |seed| study(id, given(id, 0.0, seed), Trick::default()));
         println!("{id}: {:.1} ± {:.1} on average", look.mean, look.error / 6_f64.sqrt());
         assert!(
             look.mean.abs() < 3.5 * look.error / 6_f64.sqrt(),
@@ -142,8 +142,8 @@ struct Look {
     low: usize,
 }
 
-fn look(id: &str, seeds: std::ops::Range<u64>) -> Look {
-    let all: Vec<Answer> = (seeds.map(|seed| judged(&study(id, given(id, 0.0, seed), Trick::default())))).collect();
+fn look(seeds: std::ops::Range<u64>, study: impl Fn(u64) -> Events) -> Look {
+    let all: Vec<Answer> = seeds.map(|seed| judged(&study(seed))).collect();
     let n = all.len() as f64;
     let mean = all.iter().map(|a| a.mean).sum::<f64>() / n;
     Look {
@@ -155,12 +155,30 @@ fn look(id: &str, seeds: std::ops::Range<u64>) -> Look {
 }
 
 /// Not a check but a look: is anything handed out where nothing was planted, and is the judge's error the true one? Its table is in
-/// docs/research/map/events-data.md.
+/// docs/research/map/events-data.md. These markets last until the end of 2023, as the real one does. `ASK=C01,E03` asks only these, and
+/// `AGE=90` lets a comparison serve for so many days.
 #[test]
 #[ignore = "takes minutes"]
 fn many_markets_without_an_effect() {
+    let word = |name: &str| std::env::var(name).unwrap_or_default();
+    let (only, age) = (word("ASK"), word("AGE").parse::<i64>().map(|days| days * DAY));
     for (id, ..) in PLANTED {
-        let l = look(id, 100..220);
+        if !only.is_empty() && !only.contains(id) {
+            continue;
+        }
+        let asked = Asked::of(id);
+        let mut limit = asked.limit();
+        limit.age = age.clone().unwrap_or(limit.age);
+        let l = look(300..420, |seed| {
+            let given = if id == "E06" {
+                given(id, 0.0, seed)
+            } else {
+                let mut market = market(id, 0.0, seed);
+                market.days = (Day::of(2024, 1, 1).start() - market.from.start()) / DAY;
+                Given::new(market.inputs())
+            };
+            Events::with(asked, Arc::new(given), limit, Trick::default())
+        });
         println!(
             "| {id} | {:.1} ± {:.1} | {:.1} | {:.1} | {} of 120 |",
             l.mean,
