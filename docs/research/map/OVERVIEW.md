@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 19 | 0 | 0 | 33 | 0.021% |
+| money | 52 | 20 | 0 | 0 | 32 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -57,6 +57,7 @@ Nothing.
 | [B02](B02.md) | Do the five conditions improve the line's forecast of Ether? | -0.067 ± 1.16 bp | 53% | 5 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 | [B03](B03.md) | Do trees with the same facts beat the line? (The five conditions, for Ether) | -2.80 ± 1.30 bp | 99% | 3 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 | [B04](B04.md) | Do trees with the same facts beat the line? (The five conditions, for Ether) | -2.50 ± 13.7 bp | 60% | 8 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
+| [B05](B05.md) | The same on the 50 coins, with each coin's own conditions and trading liquidity: do trees beat the line? | +2.80 ± 1.70 bp | 7.3% | 8 of 12 | -11% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.4 bp |
 
 ## Without an answer
 
