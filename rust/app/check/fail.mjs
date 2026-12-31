@@ -34,6 +34,12 @@ const PARTS = {
     ]) { fs.writeFileSync(path.join(project, 'paper/ledger.json'), data); await page.press('reload'); await sleep(600); expect(name, await page.text(), ...parts); }
     fs.writeFileSync(path.join(project, 'paper/ledger.json'), good); await page.press('reload'); await sleep(600);
     expect('and whole again', (await page.text()).includes('Last reload failed') ? 'still failing' : 'recovered', 'recovered');
+    // paper-v1 has ended (src/paper/book-end.js): no screen may show it as running.
+    for (const [hash, says] of [['#/', 'ENDED 2026-12-31'], ['#/crypto', 'ENDED 2026-12-31 · NO VERDICT'], ['#/paper', 'ENDED 2026-12-31 · NO VERDICT']]) {
+      await page.open(hash, 800);
+      const text = await page.text(), old = /COLLECTING|BEHIND|npm run|PAPER SIGNAL|PAPER TEST|LIVE · READ-ONLY LEDGER/.exec(text);
+      expect(`the book has ended, ${hash}`, old ? `still says ${old[0]}` : text, says);
+    }
     await app.stop();
     const alone = path.join(above, 'alone.exe');
     fs.copyFileSync(EXE, alone);
