@@ -224,4 +224,4 @@ Built on 2026-12-28 from the archived handoffs
 
 - The last download the questions needed (order book depth, 167 contracts) ended at 23:18. All but G03 were counted, without a look into the future; F02 and G04 have too few dates.
 - G02 had been allowed comparisons twice as far away, because four coins gave only 47 dates. With all coins the usual distance gives 550, so the exception was taken back before the freeze, from counts alone.
-- Frozen at 23:35, with no result seen until then.
+- Frozen at 23:32, with no result seen until then.
