@@ -187,7 +187,7 @@ Built on 2026-12-28 from the archived handoffs
 - Phase 0 took 19 minutes against an estimate of 20 to 30. Its table of awkward values caught `Math.exp(1)`, which two million random values had missed.
 - The user looked at the reworked frontend and approved it. Merged into `feat/lab`, 389 tests pass with none skipped, and lint is clean.
 
-## 2026-12-30 to 31, night: rounds 11 to 23 of the lab, the first rule that passes, and no method
+## 2026-12-30 to 31, night: rounds 11 to 27 of the lab, the first rule that passes, and no method
 
 - The user asked for research, tests and feedback in a loop until about 07:00, with Codex and Grok, unattended. Four rules were locked; details in [LAB-FINDINGS](LAB-FINDINGS.md).
 - T29 (resting buy orders 10% below busy coins) passed every mark, the first rule to do so. Since 2025 it earned 2.6 ± 2.8 bp a day, most of it funding, and stood 52% down for some minutes on 10 October 2025.
@@ -199,3 +199,6 @@ Built on 2026-12-28 from the archived handoffs
 - Lighter, the cheapest venue found, had added Turkey to its barred countries two weeks earlier. On coins that have just moved, a venue without fees was about three times as dear as Binance for small coins and about equal for the busiest.
 - Auction prices as traded had been mixed with split-adjusted five-minute bars. A gain of 6.8 bp in five minutes was really 1.9. Entered in the bug ledger.
 - Grok reached its weekly limit during round 23.
+- Rounds 24 to 27 brought no rule worth a lock. US stocks that fall suddenly do come back (about 90 bp in ten minutes), but the spread takes too much. Two contracts on the same coin gave nothing after costs even when followed within a second. 25 more ideas
+  of Codex, written down beforehand, failed on the training years, 13 of them held for 5 to 20 sessions.
+- The research session stood at a confirmation prompt for a recursive delete from about 04:00. The main session noticed at 05:45, because its watcher looked only for windows and the time. It finished rounds 26 and 27 itself.

@@ -29,7 +29,7 @@ Archived logs:
   Results: `docs/LAB-FINDINGS.md`. Rules that bite: don't edit `lab/core`, `lab/macro`, `tools/lib/significance.js` or a
   theory's own files between its lock and its confirm; run stock and crypto panels with `--max-old-space-size=5000`, two at
   most; loaders stop at the sealed dates, never work around that.
-  - **State 2026-12-31: 35 locks, 23 rounds. T29 passed every mark and has earned next to nothing since 2025; there is no method for real money.** Failed that night: T30, T32 (near miss), T33.
+  - **State 2026-12-31: 35 locks, 27 rounds. T29 passed every mark and has earned next to nothing since 2025; there is no method for real money.** Failed that night: T30, T32 (near miss), T33.
     No variant of T29, T32 or T33 may be tested on the same years. What new data could decide: `docs/research/2026-12-31-lab/FORWARD.md`; what was written before each lock: `LOCKS.md` beside it.
   - **State 2026-12-30: 31 locks. T27 (`lab/stocks/bonds.js`) passed both periods as locked,** the first to do so. Attacks on it:
     `docs/research/2026-12-30-lab/attack-T27-*.md`. They found that `bonds.js` takes its calendar from the finished yields and so
@@ -130,9 +130,9 @@ In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: f
 
 ## Log
 
-### 2026-12-31 (night) — lab rounds 11 to 23: one rule passes, none is worth money now
+### 2026-12-31 (night) — lab rounds 11 to 27: one rule passes, none is worth money now
 - **Locked:** T29 passed, T30 failed, T32 near miss, T33 failed. T28 and T31 were prepared and not locked. Details: `docs/LAB-FINDINGS.md`.
-- **Searched and dropped:** options, closed-end funds, shell companies, closing auctions, night against day returns, foreign month-end bonds, slow trend and carry, twelve ideas from the crypto archive, venues without fees.
+- **Searched and dropped:** options, closed-end funds, shell companies, closing auctions, night against day returns, foreign month-end bonds, slow trend and carry, 37 ideas of Codex from our own archive, venues without fees, sudden falls in US stocks, twin contracts on one coin.
 - **New data** (git-ignored): `data/equity/auction/`, `data/vision/1m/` for the payment rule, `data/yields/`, `data/venues/`. Fetchers are in `lab/stocks/` and `lab/crypto/`.
 - **Lint** now treats `docs/research/**/*.mjs` as Node scripts and allows leftover names there, because they are kept as they were run.
 - **Next:** the user's decisions in `docs/ROADMAP.md` (follow the three rules on new data or not; sealed months). Grok is out of its weekly limit until about 5 January.

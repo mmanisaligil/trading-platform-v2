@@ -460,3 +460,28 @@ usual price came about a hundred times in eight years, bunched in a few crises, 
 
 Also weighed and not measured: coins bought and their dated futures sold until delivery. That gain is locked in at the purchase, but it has been roughly one point a year over Treasury bills lately, with four deliveries a year. It can't be tested here and isn't
 what we are looking for.
+
+## Round 25: a second search through our own archive, stocks, funds and currencies (nothing locked)
+
+Codex wrote down twelve ideas and then measured each once, on 2016 to 2018 (currencies on 2003 to 2014), all closed the same day: shares after results when companies may buy back again, late results, donated shares, new large shareholders,
+expiring lockups, dividends, borrowing limits on cheap stocks, late openings, day traders reducing at 15:45, bond funds and gold at their price hours, yen at the Tokyo morning. **None came near the 40% limit.**
+The nearest, selling the small-company fund IWM from 15:45 to 15:58, earned 1.31 ± 0.57 bp a day before 2 bp of cost; it would have to keep 309% of its gain.
+Report: `docs/research/2026-12-31-lab/round25-codex.md`.
+
+## Round 26: two contracts on the same coin (measured on 2021 and 2022, nothing locked)
+
+**Idea.** Binance had perpetuals on the same coin against USDT and, much thinner, against BUSD (since 2024 against USDC). They must be worth the same. An order resting a little away from the busy contract's price is filled when someone pushes the thin one off.
+
+- **An order moved once a minute loses.** 0.5, 0.8 and 1.2% away, sold a minute later: −13.3 ± 0.2, −10.1 ± 0.6 and −5.5 ± 1.4 bp a day after 12 bp of cost. Nine fills in ten came because the busy contract had moved as well. Where it had not, a fill earned
+  27 to 72 bp a day, but that is only known afterwards.
+- **An order that follows within seconds earns nothing either.** Single trades of 600 contract-days drawn at random (seed 1), 27 versions: 1, 3 or 10 seconds behind the busy contract, 0.5 to 1.2% away, closed after 10, 60 or 300 seconds at real prices, 7 bp of fees.
+  Averages a day run from −15.7 to +29.2 bp, none more than 1.6 standard errors above zero, and only one of the 27 stays above zero without its ten best days (+0.3 bp). The quicker the order follows, the fewer the fills (550 at 1 second and 0.8%, 1,505 at 10).
+- **Not tested:** faster than one second. That is a contest between machines beside the exchange, not for us.
+- No return from 2023 on was looked at. Scripts: `lab/crypto/fetch-twins.js`, `lab/crypto/fetch-twin-ticks.js`, `docs/research/2026-12-31-lab/twins-training.mjs`, `twins-days.mjs`, `twins-ticks.mjs`. The research session wrote the rule before any number; the main session ran the tick
+  test, because the research session was held at a confirmation prompt from about 04:00. An early file, `data/vision/twin-ticks/GMTBUSD/2022-06-13.json`, was written before a fault in the reader was mended; it was not used and must be fetched again.
+
+## Round 27: US stocks held for 5 to 20 sessions, overnight included (nothing locked)
+
+Codex wrote down thirteen ideas and measured each once on 2016 to 2018, against forty stocks of about the same trading: tax sales when shares vest, insiders' monthly sales plans, expiring options, secondary offerings, conversions, option grants, reverse and forward splits,
+index buying, shares paid in takeovers, restructurings, new debt, leveraged funds. **None came near the 40% limit.** Buying after managers receive options earned 39.7 ± 17.6 bp a trade before 20 bp of cost, but would have to keep 241% of it, and most came from
+biotechnology. Locked tests with holding times of 5 to 60 sessions (T14, T16, T25, T26) had failed before. Report: `docs/research/2026-12-31-lab/round27-codex.md`.
