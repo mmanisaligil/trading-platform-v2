@@ -2,6 +2,8 @@
 
 pub mod books;
 pub mod depth;
+pub mod equals;
+pub mod events;
 pub mod leads;
 pub mod macro_surprises;
 pub mod near;
