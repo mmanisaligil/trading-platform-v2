@@ -1,0 +1,16 @@
+[package]
+name = "net"
+description = "Every request to the internet: GET only, to a fixed list of hosts. The only part that reads keys."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+futures-util.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true

@@ -1,0 +1,27 @@
+[package]
+name = "app"
+description = "The desktop window and its short list of commands."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "trading-platform"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+feeds.workspace = true
+stocks-live.workspace = true
+paper.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# custom-protocol: the page comes from inside the program. Without it Tauri builds for a dev server.
+tauri = { workspace = true, features = ["custom-protocol"] }
+tauri-plugin-single-instance.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true

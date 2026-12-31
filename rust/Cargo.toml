@@ -1,0 +1,67 @@
+# Trading Platform in Rust. The plan is docs/RUST-TAURI-PLAN.md.
+# Which part may use which is checked by checks/tests/separation.rs.
+
+[workspace]
+resolver = "3"
+members = ["crates/*", "app", "checks"]
+# The window takes minutes to compile, so a plain `cargo test` leaves it out. Build it with `-p app`.
+default-members = ["crates/*", "checks"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+
+# The compiler every comparison was made with (checks/tests/separation.rs).
+[workspace.metadata]
+rustc = "1.101.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+# The libraries for later phases are already listed, so that phases 1 and 2 needn't change Cargo.lock.
+# Remove this in phase 7.
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[workspace.dependencies]
+jsnum = { path = "crates/jsnum" }
+us-session = { path = "crates/us-session" }
+lab-core = { path = "crates/lab-core" }
+store = { path = "crates/store" }
+macro-data = { path = "crates/macro-data" }
+lab-stocks = { path = "crates/lab-stocks" }
+lab-crypto = { path = "crates/lab-crypto" }
+net = { path = "crates/net" }
+feeds = { path = "crates/feeds" }
+fetch = { path = "crates/fetch" }
+stocks-live = { path = "crates/stocks-live" }
+paper = { path = "crates/paper" }
+
+# Cargo.lock fixes the exact versions. Change them in one session at a time, and never while a Rust test is locked.
+flate2 = "1.2"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+jiff = "1.1"
+libm = "0.2.16"
+rayon = "1.12"
+# TLS comes from Windows itself (native-tls), so no C library has to be compiled.
+reqwest = { version = "0.13.6", default-features = false, features = ["native-tls", "charset", "gzip", "http2", "query"] }
+ryu-js = "1.0.4"
+serde = { version = "1.0", features = ["derive"] }
+# float_roundtrip: without it, numbers are read with best effort only.
+serde_json = { version = "1.0", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.11"
+# Version 3 is still an alpha.
+tauri = "2.13"
+tauri-build = "2"
+tauri-plugin-single-instance = "2.5"
+tokio = { version = "1.55", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
+
+# The number tests compare tens of millions of values.
+[profile.dev.package]
+jsnum = { opt-level = 3 }
+libm = { opt-level = 3 }
+ryu-js = { opt-level = 3 }
+sha2 = { opt-level = 3 }

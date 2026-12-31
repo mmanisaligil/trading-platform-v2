@@ -7,7 +7,7 @@ import globals from 'globals';
 
 export default defineConfig([
   // .claude/worktrees holds whole copies of this repo.
-  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/']),
+  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/', 'rust/target/']),
 
   js.configs.recommended,
   {
@@ -22,7 +22,7 @@ export default defineConfig([
   // src/core, src/scenarios and src/config get no environment on purpose: the
   // engine is pure compute, so a browser or Node global there is a finding.
   { files: ['src/ui/**', 'src/adapters/**', 'src/live/**'], languageOptions: { globals: globals.browser } },
-  { files: ['tools/**', 'test/**', 'lab/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['tools/**', 'test/**', 'lab/**', 'rust/app/check/**', '*.config.js'], languageOptions: { globals: globals.node } },
 
   // Research scripts are records, kept as they were run: Node programs in which a leftover name is no fault.
   { files: ['docs/research/**/*.mjs'], languageOptions: { globals: globals.node }, rules: { 'no-unused-vars': 'off' } },

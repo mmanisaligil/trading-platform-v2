@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "app": "vite build && cd rust && cargo build --release --locked -p app",
     "test": "node --test \"test/*.test.js\"",
     "lint": "eslint .",
     "golden:capture": "node tools/golden-capture.js",
