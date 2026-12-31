@@ -87,7 +87,7 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
 - **The recorder runs** since 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`. It ends with a reboot or when the app is quit. See it with
   `data/recorder-program/recorder.exe status --into data/recorded`; start it again with the words at the top of `rust/crates/recorder/src/lib.rs`. No Windows task is installed (needs the user's yes).
 - **Stage 2:** every study is built and merged. All 88 questions are in `docs/research/map/QUESTIONS.md` and `map/register.json` (joined from `docs/research/map/register/`), **NOT frozen. Nobody looks at a result on real data before that.**
-  Waiting for downloads: A01 to A18 (seconds), C11 and C12 (depth), G02 (counted again with all depth). G03, F02 and G04 can't be answered and stay in the count.
+  A01 to A18 are counted too: enough dates, no leaks. Waiting for downloads: C11 and C12 (depth), G02 (counted again with all depth). G03, F02 and G04 can't be answered and stay in the count.
 - **Then:** the table of usable days into `DATA.md`, `cargo run --locked -p facts --example table` (commit TABLE.md, KINDS.md and full_years.rs together), `map count` for the waiting questions, `map freeze`, commit; ask one question at a time in the main checkout, commit after each.
 
 ### Location (moved 2026-12-28)

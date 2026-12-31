@@ -195,7 +195,7 @@ Against [QUESTIONS](QUESTIONS.md) as of commit d917bcc of 2026-12-31. "Loading" 
 
 | Questions | Data | Covered? |
 |---|---|---|
-| A01 to A18 | Seconds of Bitcoin and Ether, spot and futures, 2020 to 2023 | **Loading.** All 48 months are in the archive; entry 1, 5 and 30 seconds later is possible |
+| A01 to A18 | Seconds of Bitcoin and Ether, spot and futures, 2020 to 2023 | **Complete** (2026-12-31), 48 months each, no day missing; entry 1, 5 and 30 seconds later is possible |
 | A19 to A24 | Minutes of the 20 busiest coins without Bitcoin and Ether | Yes, dead ones included |
 | A25 to A27 | QQQ by the minute, regular hours | Yes, every trading day. The price is that of the last trade in the minute |
 | A28 to A30, C10 | Coinbase by the minute, from 2021 | Yes. Before 2021 nothing was fetched, so the first year only serves for learning |

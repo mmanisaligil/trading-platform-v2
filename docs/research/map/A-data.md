@@ -2,27 +2,17 @@
 
 Counts from real data for A01 to A30 of [QUESTIONS](QUESTIONS.md), taken on 2026-12-31. How a fact goes together with what came after it was not looked at. The code is `rust/crates/map-crypto/src/leads`, the register's part [register/A.json](register/A.json).
 
-## What is missing now
+## State of the data
 
-| Data | There | Needed | Questions |
-|---|---|---|---|
-| Futures by the second, Bitcoin and Ether | 2020-01 to 2021-06, 18 of 48 months each | 2020 to 2023 | A01 to A18 |
-| Spot by the second, Bitcoin | 2020-01 and 2020-02 | 2020 to 2023 | A15 to A18 |
-| Spot by the second, Ether | 2020-01 | 2020 to 2023 | A15 to A18 |
-| Futures by the minute, 163 contracts | complete | | A19 to A30 |
-| QQQ by the minute | complete | | A25 to A27 |
-| Coinbase by the minute, Bitcoin and Ether | complete, 36 months each | 2021 to 2023 | A28 to A30 |
+Complete since 2026-12-31, 21:51: futures and spot by the second for Bitcoin and Ether, 2020-01 to 2023-12, 48 months each and no day missing. Futures by the minute, QQQ and Coinbase were complete before. **All of A01 to A30 can be asked as soon as the register is frozen.**
 
-The seconds were still being downloaded. **A study refuses to answer or count while a file is missing.** Only `MAP_PARTIAL=1` lets it count what is there; never ask a question with it.
-
-- **Can be asked as soon as the register is frozen:** A19 to A30.
-- **Can't be asked yet:** A01 to A18.
+A study refuses to answer or count while a file is missing. Only `MAP_PARTIAL=1` lets it count what is there; never ask a question with it.
 
 ## Counts
 
 "Dates" don't overlap. "Effect" is the smallest one that `map count` says it can see, as a share of the scatter of one date, if all dates were independent. It comes from one sample of made-up noise, and its error rests on 8 to 12 blocks of 90 days, so it is itself uncertain by about a fifth. Marks as if studies A, B and C had 52, 17 and 19 questions about money, timing and risk.
 
-### Complete
+### By the minute
 
 | Question | Span | Moments scored, by year | Dates | Least | Effect | Time | Memory |
 |---|---|---|---|---|---|---|---|
@@ -41,31 +31,37 @@ The seconds were still being downloaded. **A study refuses to answer or count wh
 
 Years are 2021, 2022 and 2023. A19 to A27 learn from 2020 on, A28 to A30 from 2021 on. A25 to A27 have 753 days. For the 20 coins a moment holds up to 20 rows: 2,374,045 for A19, about 500,000 for A21 to A24. All blocks of 14, 30 and 90 days are filled. **A24 reaches its least number, but can only see an effect of two thirds of a week's scatter.** The leak check found nothing in A19 to A30.
 
-### Seconds, on 18 of 48 months
+### By the second
 
-Scored so far: January to June 2021. The last column is what the calendar gives with every file, if as few moments are lost as in A19 to A24.
+| Question | Span | Moments scored, by year | Dates | Least | Effect | Time |
+|---|---|---|---|---|---|---|
+| A01 | 10 s | 434,240 / 415,831 / 377,528 | 1,227,599 | reached | 0.006 | 50 s |
+| A02 | 1 min | 525,485 / 525,520 / 525,578 | 788,293 | reached | 0.008 | 25 s |
+| A03 | 15 min | 35,030 / 35,031 / 35,037 | 52,550 | reached | 0.033 | 12 s |
+| A04 | 1 h | 8,758 / 8,758 / 8,759 | 13,138 | reached | 0.061 | 11 s |
+| A05 | 4 h | 8,758 / 8,758 / 8,756 | 5,255 | reached | 0.077 | 13 s |
+| A06 | 1 day | 8,758 / 8,758 / 8,736 | 1,051 | reached | 0.175 | 11 s |
+| A07 | 1 week | 8,758 / 8,758 / 8,592 | 155 | reached (100) | 0.659 | 11 s |
+| A08 | 10 s | 434,240 / 415,831 / 377,530 | 1,227,601 | reached | 0.006 | 29 s |
+| A09 | 1 min | 525,485 / 525,521 / 525,578 | 788,293 | reached | 0.008 | 34 s |
+| A10 | 15 min | 35,030 / 35,031 / 35,037 | 52,550 | reached | 0.033 | 23 s |
+| A11 | 1 h | 8,758 / 8,758 / 8,759 | 13,138 | reached | 0.061 | 21 s |
+| A12 | 4 h | 8,758 / 8,758 / 8,756 | 5,255 | reached | 0.077 | 28 s |
+| A13 | 1 day | 8,758 / 8,758 / 8,736 | 1,051 | reached | 0.175 | 20 s |
+| A14 | 1 week | 8,758 / 8,758 / 8,592 | 155 | reached (100) | 0.659 | 23 s |
+| A15 | 10 s | 446,326 / 436,270 / 408,215 | 1,290,811 | reached | 0.006 | 87 s |
+| A16 | 1 min | 524,081 / 525,528 / 525,372 | 787,495 | reached | 0.008 | 61 s |
+| A17 | 15 min | 34,928 / 35,033 / 35,022 | 52,497 | reached | 0.033 | 44 s |
+| A18 | 1 h | 8,661 / 8,758 / 8,754 | 13,090 | reached | 0.061 | 38 s |
 
-| Question | Span | Moments now | Dates now | Can be answered now | Dates with all files, about |
-|---|---|---|---|---|---|
-| A01, A08 | 10 s | 213,633 | 213,633 | | 1,350,000 |
-| A02, A09 | 1 min | 260,524 | 130,263 | | 788,000 |
-| A03, A10 | 15 min | 17,365 | 8,684 | | 52,500 |
-| A04, A11 | 1 h | 4,341 | 2,171 | | 13,100 |
-| A05, A12 | 4 h | 4,338 | 868 | | 5,250 |
-| A06, A13 | 1 day | 4,318 | 173 | no, 200 needed | 1,050 |
-| A07, A14 | 1 week | 4,174 | 25 | no, 100 needed | 155 |
-| A15 to A18 | 10 s to 1 h | 0 | 0 | no, no spot file of a scored year | as A01 to A04 |
-
-Even where the number is reached now, six months are too short for blocks of 90 days, so nothing could be called real. The leak check reports "nothing at all changes" for cuts after the last file, as it must; it found no other leak. A05 to A07 and A12 to A14 begin every hour, so their dates are far fewer than their moments.
-
-Time now: 18 s and 1.4 GB for A01, 26 s and 2.8 GB for A15, 4 to 24 s for the others. With all months A15 and A16 read about four times as much and should take 60 to 90 seconds. That is an estimate, not a measurement.
+All on 1,088 to 1,095 days. The blocks of 30 and 90 days are all filled; of 78 blocks of 14 days one is too thin in A01 and A08. The leak check found nothing. **A07 and A14 can only see an effect of two thirds of a week's scatter,** as A24. A05 to A07 and A12 to A14 begin every hour, so their dates are far fewer than their moments. The times were taken while the depth was being downloaded.
 
 ## What is missing inside the files
 
 - **The first 27 days** (2020, for A28 to A30 2021) have no units, because these need nine tenths of 30 days. All of this is in learning years. In A25 to A27 it is 6.7% of 2020, in A28 to A30 7.4% of 2021.
 - **The 20 coins in 2020:** their own move is unknown in 14.5% to 15.7% of the rows, 22.4% for a week. There were fewer than 20 busy coins early in the year, 6,754 coin days instead of 7,320, and most were new.
 - **The 20 coins later:** unknown in 1% to 2.6% in 2021, 1.7% to 3.5% in 2022 and 3.7% to 7.3% in 2023. The most is always for a week. New coins and minutes without a trade.
-- **Ten seconds:** a move needs a trade in the last second at both ends. In 2020 Bitcoin's is unknown in 37% of the moments and Ether's in 57%. The answer to A01, A08 and A15 is therefore about busy moments.
+- **Ten seconds:** a move needs a trade in the last second at both ends. In 2020, which is only learned from, Bitcoin's is unknown in 37% of the moments and Ether's in 57%; in 2021 to 2023 in 1% to 5% and 3% to 13%. In A15 the contract's lead over the spot market is unknown in 58% of 2020 and in 7%, 17% and 29% of the scored years. The answer to A01, A08 and A15 is therefore about busy moments.
 - **No outcome:** at most 0.14% in A19 to A30, but 1.4% of 2020 in A19, where no trade came within a minute.
 
 143 coins were among the 20 at some time. Of their days, 19.7% had at least $100 million of trading in 2020, 96.7% in 2021 and all in 2022 and 2023. So the lower cost for busy coins, 16 basis points, fits the scored years.
