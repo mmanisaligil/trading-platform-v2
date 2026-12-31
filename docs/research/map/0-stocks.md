@@ -1,7 +1,7 @@
 # Study 0, stocks: E1, E2 and E3 without costs
 
 2026-12-31. Rules, years and trades are those of the registered test ([STOCKS-P2-SPEC](../../STOCKS-P2-SPEC.md), 2016-01-04 to 2024-12-31), which all three failed. This page changes no verdict and no rule.
-The tables come from `cargo run -r -p map-stocks -- 0` (in `rust/`), the words are written by hand. Codex attacked the first version, and what held up is corrected here.
+The tables come from `cargo run -r -p map-stocks -- 0` (in `rust/`), the words are written by hand. Codex [attacked the first version](0-stocks-codex.md), and what held up is corrected here.
 
 ## Answer
 

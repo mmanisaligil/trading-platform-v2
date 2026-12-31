@@ -583,9 +583,11 @@ fn numbers(tickers: &[Ticker], page: &mut Page) {
         .max_by(|a, b| middle(a).total_cmp(&middle(b)))
         .expect("tickers");
     page.text(&format!(
-        "Both sides are on the same scale: the middle difference of the previous close is at most {:.1} bp ({}).",
+        "The middle difference of the previous close is at most {:.1} bp for any ticker ({}). It is more than 5% on {} ticker days, so \
+         both sides count splits alike.",
         middle(worst),
-        worst.name
+        worst.name,
+        tickers.iter().flat_map(|t| &t.numbers.before).filter(|x| x.abs() > 500.0).count()
     ));
 }
 
