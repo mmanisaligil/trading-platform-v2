@@ -1,7 +1,6 @@
-// The US session as the stock hub displays it (pure). Computed from the
-// Alpaca calendar every tick: state, what the next boundary is, and how far.
-
-import { sessionAt } from '../../markets/us-session.js';
+// The US session as the stock hub displays it (pure): state, what the next
+// boundary is, and how far. The phases come with the calendar (./answers.js,
+// tradingDays), so every tick only looks one up and subtracts.
 
 export const SESSION_TEXT = {
   RTH: 'MARKET OPEN', PRE: 'PRE-MARKET', POST: 'AFTER-HOURS', CLOSED: 'MARKET CLOSED',
@@ -22,16 +21,19 @@ export function longCountdown(ms) {
   return d ? `${d}d ${hms}` : hms;
 }
 
+/** The phase a moment falls in, or null without a calendar. */
+export const phaseAt = (phases, now) => phases?.findLast(p => p.from === null || p.from <= now) ?? null;
+
 /**
  * sessionView(market, now) → { ready, state, text, cls, boundary: 'CLOSE'|'OPEN', inMs, earlyClose, error }
  * `market` is appState.market. During RTH the boundary is the close (intraday
  * positions must be flat by then); otherwise it is the next open.
  */
 export function sessionView(market, now = Date.now()) {
-  if (!market?.days?.length) {
+  if (!market?.phases?.length) {
     return { ready: false, state: null, text: market?.status === 'error' ? 'CALENDAR UNAVAILABLE' : 'LOADING CALENDAR', cls: market?.status === 'error' ? 'dot-red' : 'dot-yellow', error: market?.error ?? null };
   }
-  const s = sessionAt(now, market.days);
+  const s = phaseAt(market.phases, now);
   const toClose = s.state === 'RTH';
   const target = toClose ? s.nextClose : s.nextOpen;
   return {

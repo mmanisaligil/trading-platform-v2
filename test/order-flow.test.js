@@ -13,7 +13,8 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { planSize, roundTo, ticket, ACCOUNT } from '../src/stocks/sizing.js';
-import { levelsFromR, fundingExposure, ticketText, mountOrderTicket } from '../src/ui/screens/order-ticket.js';
+import { ticketText, mountOrderTicket } from '../src/ui/screens/order-ticket.js';
+import { levelsFromR, fundingExposure } from '../src/ui/stocks/in-js.js';
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 const NVDA = { symbol: 'NVDAUSDT', stepSize: 0.01, tickSize: 0.01, minNotional: 5, maintPct: 0.025 };

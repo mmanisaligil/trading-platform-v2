@@ -18,13 +18,11 @@ import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
 import { ago } from '../lib/format.js';
 import { appState } from '../app-state.js';
-import { fetchEquityPerps } from '../../adapters/binance.js';
-import { fetchSnapshots } from '../../adapters/alpaca.js';
-import { UNIVERSE, UNIVERSE_ID, UNIVERSE_FROZEN } from '../../stocks/universe.js';
-import { planSize, ACCOUNT } from '../../stocks/sizing.js';
+import { UNIVERSE_ID, UNIVERSE_FROZEN } from '../../stocks/universe.js';
+import { ACCOUNT } from '../../stocks/sizing.js';
+import { stockRecon } from '../stocks/answers.js';
 import { sessionView, tickCounts } from '../stocks/session-view.js';
 import { sessionAnswer } from '../stocks/session-answer.js';
-import { sessionAt } from '../../markets/us-session.js';
 
 const store = createPrefs('ss.stockrecon.prefs.v1');
 const WIDE_BP = 25, SPREAD_BP = 10;
@@ -37,45 +35,11 @@ const fixed = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { mi
 const qty = (v) => (Number.isFinite(v) ? (Number.isInteger(+(v * 100).toFixed(6)) ? v.toFixed(2) : String(v)) : '—');
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? 'dim' : v > 0 ? 'pos' : 'neg');
 
-/**
- * The close a move is measured from: while today's session is running (RTH or
- * after-hours) that is the previous session's close; otherwise — overnight,
- * weekends, pre-market — the most recent COMPLETED session's close. Using the
- * snapshot's prevDailyBar blindly measures a Sunday against Thursday.
- */
-export function referenceClose(snap, session) {
-  if (!snap) return null;
-  const todayRunning = session?.day && (session.state === 'RTH' || session.state === 'POST')
-    && snap.dayAt != null && snap.dayAt >= session.day.preOpen - 12 * 3_600_000;
-  return todayRunning ? snap.prevClose : (snap.dayClose ?? snap.prevClose);
-}
-
-/** One row's derived numbers (pure, exported for tests). */
-export function reconRow(u, perp, snap, session = null) {
-  const price = perp?.price ?? null;
-  const ref = referenceClose(snap, session);
-  const mid = perp?.bid && perp?.ask ? (perp.bid + perp.ask) / 2 : null;
-  const size = price ? planSize({ price, stepSize: perp.stepSize, minNotional: perp.minNotional }) : null;
-  return {
-    ...u,
-    price,
-    refClose: ref,
-    dayPct: price && ref ? (price / ref - 1) * 100 : null,
-    stockLast: snap?.last ?? null,
-    stockAt: snap?.lastAt ?? null,
-    basisBp: price && snap?.last ? (price / snap.last - 1) * 1e4 : null,
-    spreadBp: mid ? (perp.ask - perp.bid) / mid * 1e4 : null,
-    funding: perp?.funding ?? null,
-    quoteVol: perp?.quoteVol ?? null,
-    size,
-  };
-}
-
 export function mountStockRecon(root, { go }) {
   const prefs = store.load();
   const st = { filter: FILTERS[prefs.filter] ? prefs.filter : 'all', search: '', sortCol: 'rank', sortDir: 1, auto: prefs.auto !== false };
   const persist = () => store.save({ filter: st.filter, auto: st.auto });
-  let rows = [], perpsAt = null, tape = new Map(), tapeAt = null, busy = false, err = { perp: null, tape: null };
+  let rows = [], perpsAt = null, tape = null, tapeAt = null, busy = false, err = { perp: null, tape: null };
 
   root.className = 'screen';
   render(root, html`
@@ -206,17 +170,15 @@ export function mountStockRecon(root, { go }) {
   async function refresh() {
     if (busy) return;
     busy = true; paintChrome();
-    const [perps, snaps] = await Promise.allSettled([fetchEquityPerps(), fetchSnapshots(UNIVERSE.map(u => u.ticker))]);
+    // The tape goes back with the question: when Alpaca can't be read, the rows keep the last one.
+    const answer = await stockRecon({ days: appState.get().market.days, tape })
+      .catch(e => ({ rows: null, tape, perpsError: e.message, tapeError: e.message }));
     if (closed) return;
-    err.perp = perps.status === 'rejected' ? perps.reason.message : null;
-    err.tape = snaps.status === 'rejected' ? snaps.reason.message : null;
-    if (snaps.status === 'fulfilled') { tape = snaps.value; tapeAt = Date.now(); }
-    if (perps.status === 'fulfilled') {
-      const m = appState.get().market;
-      const session = m.days ? sessionAt(Date.now(), m.days) : null;
-      rows = UNIVERSE.map((u, i) => reconRow({ ...u, rank: i + 1 }, perps.value.get(u.perp), tape.get(u.ticker), session));
-      perpsAt = Date.now();
-    }
+    err.perp = answer.perpsError;
+    err.tape = answer.tapeError;
+    tape = answer.tape;
+    if (!err.tape) tapeAt = answer.at;
+    if (answer.rows) { rows = answer.rows; perpsAt = answer.at; }
     busy = false;
     paintChrome(); paintTable();
   }

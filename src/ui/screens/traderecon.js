@@ -20,16 +20,18 @@ import { getUniverse } from '../universe.js';
 import { CancelledError } from '../../adapters/queue.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { scanQueue, scanner as sharedScanner } from '../scan-service.js';
-import { PIP, PIP_GLYPH, STATUS_TEXT, pipTitle } from '../recon/pips.js';
+import { PIP, PIP_GLYPH, STATUS_TEXT, isRefused, isSetup, pipTitle } from '../recon/pips.js';
 import { roomText } from '../recon/min-risk.js';
 import { scanResult } from '../recon/result.js';
-import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
+import { SCENARIOS } from '../../scenarios/registry.js';
+import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 
 const TFS = ['15m', '1h', '4h', '1d'];
-const BOOK_TF = '4h';
+const BOOK_TF = BOOK.tf, BOOK_TF_TITLE = BOOK_RUNS ? 'The paper book’s timeframe' : 'The timeframe paper-v1 was tested on, until it ended';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
-const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME', all: 'ALL USDT-M' };
-const FILTERS = { all: 'ALL ROWS', signal: 'PAPER SIGNAL', S2: 'S2 ELIGIBLE', S1: 'S1 ELIGIBLE', eligible: 'ANY ELIGIBLE', vetoed: 'VETOED ONLY', unscanned: 'NOT SCANNED' };
+const SCOPES = { book: BOOK_RUNS ? 'BOOK · 9 MAJORS' : '9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME', all: 'ALL USDT-M' };
+const SETUP = BOOK_RUNS ? 'PAPER SIGNAL' : 'S1 / S2 SETUP';
+const FILTERS = { all: 'ALL ROWS', signal: SETUP, S2: 'S2 ELIGIBLE', S1: 'S1 ELIGIBLE', eligible: 'ANY ELIGIBLE', vetoed: 'VETOED ONLY', unscanned: 'NOT SCANNED' };
 const BATCH = 25;
 const COLS = 10 + SCENARIOS.length;
 const NOT_TAKEN = ['SKIPPED', 'EXPIRED'];   // ledger statuses that never became a position
@@ -78,7 +80,7 @@ export function mountTradeRecon(root) {
         <input class="search-box" data-search aria-label="Search pair" placeholder="Search pair…" spellcheck="false" autocomplete="off"/>
       </div>
       <div class="tf-selector" role="group" aria-label="Timeframe"><span class="tf-label">TF</span>
-        ${TFS.map(tf => html`<button class="tf-btn" data-tf="${tf}" title="${tf === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${tf.toUpperCase()}</button>`)}
+        ${TFS.map(tf => html`<button class="tf-btn" data-tf="${tf}" title="${tf === BOOK_TF ? BOOK_TF_TITLE : 'Untested: no forward evidence on this timeframe'}">${tf.toUpperCase()}</button>`)}
       </div>
       <div class="toolbar-group">
         <button class="btn-primary recon-scan" data-act="scan"></button>
@@ -122,7 +124,6 @@ export function mountTradeRecon(root) {
   const hasPip = (rec, pred) => !!rec && rec.pips.some(pred);
   const failureOf = (sym) => failures.get(`${sym}|${st.tf}`) ?? null;
   const barText = () => utc(lastClosedOpen(st.tf)).slice(5);
-  const isPaperRefusal = (p) => p.pip === PIP.LOWRISK && p.status === STATUS.PAPER;
 
   function scopeRows() {
     if (st.scope === 'book') { const b = bookSet(); return universe.filter(u => b.has(u.symbol)); }
@@ -144,7 +145,7 @@ export function mountTradeRecon(root) {
         const rec = recOf(u.symbol);
         if (f === 'unscanned') return !fresh(u.symbol);
         if (!rec) return false;
-        if (f === 'signal') return hasPip(rec, p => p.pip === PIP.SIGNAL);
+        if (f === 'signal') return hasPip(rec, isSetup);
         if (f === 'eligible') return hasPip(rec, p => p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH || p.pip === PIP.LOWRISK);
         if (f === 'vetoed') return hasPip(rec, p => p.pip === PIP.VETOED);
         return hasPip(rec, p => p.code === f && (p.pip === PIP.SIGNAL || p.pip === PIP.RESEARCH || p.pip === PIP.SUBR || p.pip === PIP.LOWRISK));
@@ -152,7 +153,7 @@ export function mountTradeRecon(root) {
     }
     const key = {
       rank: u => u.rank, symbol: u => u.symbol, price: u => u.price, chg: u => u.chgPct, vol: u => u.quoteVol, funding: u => u.funding ?? -Infinity,
-      signal: u => { const r = recOf(u.symbol); return r ? r.pips.reduce((n, p) => n + (p.pip === PIP.SIGNAL ? 100 : isPaperRefusal(p) ? 10 : p.pip === PIP.RESEARCH ? 1 : 0), 0) : -1; },
+      signal: u => { const r = recOf(u.symbol); return r ? r.pips.reduce((n, p) => n + (isSetup(p) ? 100 : isRefused(p) ? 10 : p.pip === PIP.RESEARCH ? 1 : 0), 0) : -1; },
       bar: u => recOf(u.symbol)?.scannedAt ?? 0,
     }[st.sortCol] ?? (u => u.rank);
     return [...rows].sort((a, b) => {
@@ -206,7 +207,7 @@ export function mountTradeRecon(root) {
     });
     // A signal the ledger already settled says so here: SKIPPED means the sleeve held that pair.
     const status = (s) => s.kind === 'signal' ? loggedStatus(s.code, s.symbol, recOf(s.symbol)?.barOpen) : null;
-    const word = (s) => ({ refused: 'refused', outside: 'outside the book', untested: 'untested' })[s.kind] ?? status(s)?.toLowerCase();
+    const word = (s) => ({ refused: BOOK_RUNS ? 'refused' : 'below minimum risk', outside: 'outside the book', untested: 'untested', research: 'research only' })[s.kind] ?? status(s)?.toLowerCase();
     const setups = res.setups.slice(0, 6);
     setAnswer(root, { kind: res.kind, head: res.head, body: html`
       ${setups.map(s => html`<button class="answer-setup is-${NOT_TAKEN.includes(status(s)) ? 'settled' : s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word(s) && html` · ${word(s)}`}</button>`)}
@@ -236,14 +237,14 @@ export function mountTradeRecon(root) {
       return html`<th class="sortable ${extra}" aria-sort="${!on ? 'none' : st.sortDir === -1 ? 'descending' : 'ascending'}"><button class="th-sort" data-sort="${col}" data-k="sort:${col}">${label}<span class="tri">${on ? (st.sortDir === -1 ? '↓' : '↑') : ''}</span></button></th>`;
     };
     repaint($('[data-head]'), html`${[
-      th('rank', '#', 'num'), th('symbol', 'PAIR', 'pair-th'), th('signal', 'PAPER SIGNAL'),
+      th('rank', '#', 'num'), th('symbol', 'PAIR', 'pair-th'), th('signal', SETUP),
       SCENARIOS.map(e => html`<th class="pip-th st-${e.status}" title="${e.code} · ${STATUS_TEXT[e.status]} · ${e.note}">${e.code}</th>`),
       html`<th>REGIME</th>`, th('bar', 'BAR'),
       th('price', 'PRICE', 'num'), th('chg', '24H', 'num'), th('vol', 'VOLUME', 'num'), th('funding', 'FUNDING', 'num'), html`<th><span class="sr-only">Actions</span></th>`,
     ]}`);
     const lg = (pip, text, st = '') => html`<span class="lg"><span class="pip pip-${pip} ${st}">${PIP_GLYPH[pip]}</span>${text}</span>`;
     repaint($('[data-legend]'), html`${[
-      lg('signal', 'paper signal'), lg('lowrisk', 'below minimum risk'), lg('subr', 'below reward floor'),
+      BOOK_RUNS && lg('signal', 'paper signal'), lg('lowrisk', 'below minimum risk'), lg('subr', 'below reward floor'),
       lg('research', 'eligible, research only', 'st-parked'), lg('vetoed', 'vetoed'), lg('nodir', 'no direction'), lg('na', 'not on this timeframe'),
     ]}`);
   }
@@ -254,8 +255,8 @@ export function mountTradeRecon(root) {
 
   function signalCell(u, rec) {
     if (!rec) return html`<span class="dim">not scanned</span>`;
-    // A paper setup below the minimum risk is named here, never as a signal.
-    const sigs = rec.pips.filter(p => p.pip === PIP.SIGNAL || isPaperRefusal(p));
+    // A setup below the minimum risk is named here, never as a signal.
+    const sigs = rec.pips.filter(p => isSetup(p) || isRefused(p));
     if (!sigs.length) return html`<span class="dim">none</span>`;
     const inBook = bookSet().has(u.symbol);
     return sigs.map(p => {
@@ -265,9 +266,10 @@ export function mountTradeRecon(root) {
       // No reward figure here: a tiny risk is what makes it look enormous.
       if (p.pip === PIP.LOWRISK) return html`<span class="sig-chip">${dir} <span class="tag tag-warn" title="${p.summary}">⊘ BELOW MIN RISK · ${roomText(p.minRisk.roomAtr)} ATR</span>${logged}</span>`;
       let tag;
-      if (st.tf !== BOOK_TF) tag = html`<span class="tag tag-warn" title="Only 4h is on the paper book">UNTESTED TF</span>`;
+      if (st.tf !== BOOK_TF) tag = html`<span class="tag tag-warn" title="Only ${BOOK_TF} ${BOOK_RUNS ? 'is' : 'was ever'} on the paper book">UNTESTED TF</span>`;
+      else if (!BOOK_RUNS) tag = html`<span class="tag" title="No paper book is running">RESEARCH ONLY</span>`;
       else if (!inBook) tag = html`<span class="tag tag-warn" title="The paper book trades the nine majors only">OUTSIDE BOOK</span>`;
-      else tag = logged || html`<span class="tag" title="Not in the ledger yet — run npm run paper after the bar closes">NOT YET LOGGED</span>`;
+      else tag = logged || html`<span class="tag" title="Not in the ledger yet">NOT YET LOGGED</span>`;
       return html`<span class="sig-chip">${dir} ${p.geo.tp2R.toFixed(1)}R ${tag}</span>`;
     });
   }
@@ -288,7 +290,7 @@ export function mountTradeRecon(root) {
       ? rec.pips.map(p => html`<td class="pip-td"><span class="pip pip-${p.pip} st-${p.status} ${isFresh ? '' : 'old'}" title="${pipTitle(p)}">${PIP_GLYPH[p.pip]}</span></td>`)
       : SCENARIOS.map(() => html`<td class="pip-td"><span class="pip pip-none"></span></td>`);
     // In the book scope every row is on the book, so the tag would say nothing.
-    const tag = st.scope !== 'book' && bookSymbols.has(u.symbol) && html`<span class="tag tag-book" title="On the paper book">BOOK</span>`;
+    const tag = BOOK_RUNS && st.scope !== 'book' && bookSymbols.has(u.symbol) && html`<span class="tag tag-book" title="On the paper book">BOOK</span>`;
     const row = html`
       <tr data-sym="${u.symbol}" class="${open ? 'open' : ''}">
         <td class="num dim">${u.rank}</td>
@@ -428,7 +430,7 @@ export function mountTradeRecon(root) {
           if (s === 'live' && warnedWs) { warnedWs = false; log('Price stream live', 'log-ok'); }
         },
       });
-      if (first && st.scope === 'book') scanList(scopeRows().map(u => u.symbol), 'Book scan');
+      if (first && st.scope === 'book') scanList(scopeRows().map(u => u.symbol), BOOK_RUNS ? 'Book scan' : 'Majors scan');
     } catch (e) {
       // A reload that fails leaves the pairs and pips that are already here.
       if (e.message !== loadError) log(`Universe load failed: ${e.message}${universe.length ? ' — keeping the list already loaded' : ''}`, 'log-err');
@@ -479,8 +481,8 @@ export function mountTradeRecon(root) {
     }));
     if (token !== runToken) return;
     st.run = null;
-    const sig = symbols.filter(s => hasPip(scanner.get(s, tf), p => p.pip === PIP.SIGNAL));
-    log(`${label} done — ${n.fetched} analysed · ${n.cached} from cache${n.failed ? ` · ${n.failed} failed` : ''} · paper signals: ${sig.length ? sig.join(', ') : 'none'}`, sig.length ? 'log-ok' : 'log-info');
+    const sig = symbols.filter(s => hasPip(scanner.get(s, tf), isSetup));
+    log(`${label} done — ${n.fetched} analysed · ${n.cached} from cache${n.failed ? ` · ${n.failed} failed` : ''} · ${BOOK_RUNS ? 'paper signals' : 'S1 / S2 setups'}: ${sig.length ? sig.join(', ') : 'none'}`, sig.length ? 'log-ok' : 'log-info');
     renderSoon();
   }
 

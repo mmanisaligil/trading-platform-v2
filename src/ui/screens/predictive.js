@@ -24,11 +24,12 @@ import { lastClosedOpen } from '../recon/scanner.js';
 import { watchResult } from '../recon/result.js';
 import { PIP_GLYPH, pipTitle } from '../recon/pips.js';
 import { createFlowBook } from '../predictive/orderflow.js';
+import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 
 const TFS = ['15m', '1h', '4h'];                  // S2's declared timeframes
-const BOOK_TF = '4h';
+const BOOK_TF = BOOK.tf, BOOK_TF_TITLE = BOOK_RUNS ? 'The paper book’s timeframe' : 'The timeframe paper-v1 was tested on, until it ended';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
-const SCOPES = { book: 'BOOK · 9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME' };
+const SCOPES = { book: BOOK_RUNS ? 'BOOK · 9 MAJORS' : '9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME' };
 const SHOW = { watch: 'COMPRESSED + RELEASED', all: 'ALL SCANNED' };
 const store = createPrefs('ss.predictive.prefs.v1');
 const SQUEEZE_CAP = 50;                           // detectBBKCSqueeze stops counting at 50 bars
@@ -83,7 +84,7 @@ export function mountPredictive(root, { params = [] }) {
         <select class="filter-sel" data-show aria-label="Rows to show">${Object.entries(SHOW).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
       </div>
       <div class="tf-selector" role="group" aria-label="Timeframe"><span class="tf-label">TF</span>
-        ${TFS.map(t => html`<button class="tf-btn" data-tf="${t}" title="${t === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
+        ${TFS.map(t => html`<button class="tf-btn" data-tf="${t}" title="${t === BOOK_TF ? BOOK_TF_TITLE : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
       </div>
       <div class="toolbar-group">
         <button class="btn-primary recon-scan" data-act="scan"></button>
@@ -100,7 +101,7 @@ export function mountPredictive(root, { params = [] }) {
         <table class="data-table recon-table pe-table">
           <thead><tr>
             <th class="pair-th">PAIR</th><th>STATE</th><th class="num">SQUEEZE</th><th>LEAN</th><th class="num">RANGE DEPTH</th>
-            <th class="num">TO EDGES</th><th class="num">VOL NOW</th><th class="pip-th st-paper" title="S2 on this bar">S2</th><th>BAR</th>
+            <th class="num">TO EDGES</th><th class="num">VOL NOW</th><th class="pip-th ${BOOK_RUNS ? 'st-paper' : ''}" title="S2 on this bar">S2</th><th>BAR</th>
           </tr></thead>
           <tbody data-body></tbody>
         </table>
@@ -200,7 +201,7 @@ export function mountPredictive(root, { params = [] }) {
       const isFresh = scanner.isFresh(rec);
       return html`
         <tr data-sym="${u.symbol}" class="${st.selected === u.symbol ? 'open' : ''} ${c.state === 'none' ? 'pe-dim' : ''}">
-          <td class="cell-symbol"><button class="row-toggle" data-pick="${u.symbol}" data-k="row:${u.symbol}" aria-pressed="${st.selected === u.symbol}" title="Show ${u.symbol} beside the table">${u.symbol}</button>${st.scope !== 'book' && b.has(u.symbol) && html`<span class="tag tag-book">BOOK</span>`}</td>
+          <td class="cell-symbol"><button class="row-toggle" data-pick="${u.symbol}" data-k="row:${u.symbol}" aria-pressed="${st.selected === u.symbol}" title="Show ${u.symbol} beside the table">${u.symbol}</button>${BOOK_RUNS && st.scope !== 'book' && b.has(u.symbol) && html`<span class="tag tag-book">BOOK</span>`}</td>
           <td><span class="pe-state pe-${c.state}">${c.state === 'compressed' ? 'COMPRESSED' : c.state === 'released' ? 'RELEASED' : '—'}</span></td>
           <td class="num">${c.state === 'compressed' ? html`<span class="pe-meter" title="${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''} bars in squeeze"><span style="width:${Math.min(100, (c.bars / SQUEEZE_CAP) * 100).toFixed(0)}%"></span></span> ${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''}` : '—'}</td>
           <td class="${lcls}" title="Squeeze momentum — a lean, not a direction">${arrow} ${lword}</td>
@@ -259,7 +260,7 @@ export function mountPredictive(root, { params = [] }) {
         <div class="pe-need ${c.depthOk ? 'ok' : 'bad'}"><span>${c.depthOk ? '✓' : '✕'}</span>V4 range depth ${atrTxt(c.heightAtr)} · needs ≥ ${c.minDepthAtr} ATR (as of this bar)</div>
         <div class="pe-need"><span>·</span>V2 the release bar’s volume must be ≥ ${c.volNeeded}× average · this bar ${Number.isFinite(c.volRatio) ? c.volRatio.toFixed(2) : '—'}×</div>
         <div class="pe-need"><span>·</span>V3 the release close must stay within ${c.maxBeyondAtr} ATR past the edge (zones below)</div>
-        <div class="pe-need"><span>·</span>Minimum risk: a release close less than ${c.minBeyondAtr.toFixed(2)} ATR past the edge leaves under ${c.minRiskAtr.toFixed(2)} ATR to the stop, and the paper book refuses a fill that close</div>
+        <div class="pe-need"><span>·</span>Minimum risk: a release close less than ${c.minBeyondAtr.toFixed(2)} ATR past the edge leaves under ${c.minRiskAtr.toFixed(2)} ATR to the stop, and the simulator refuses a fill that close</div>
       </div>
       ${ladder.length ? html`<div class="wd-price-ladder">${rows.map(r => r === null
         ? html`<div class="wdl-item wdl-current"><span class="wdl-label">${live != null ? 'LIVE' : 'CLOSE'}</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">${live != null ? 'last trade' : 'evaluated close'}</span></div>`
@@ -428,7 +429,7 @@ export function mountPredictive(root, { params = [] }) {
       loadError = null;
       log(`Universe: ${universe.length} trading perpetuals`);
       if (st.selected) select(st.selected);
-      scanList(scopeRows().map(x => x.symbol).filter(s => !fresh(s)), st.scope === 'book' ? 'Book scan' : 'Scope scan')
+      scanList(scopeRows().map(x => x.symbol).filter(s => !fresh(s)), st.scope === 'book' ? (BOOK_RUNS ? 'Book scan' : 'Majors scan') : 'Scope scan')
         .then(() => { if (!closed && !scopeRows().some(x => !fresh(x.symbol))) log('Scope is fresh for this bar (shared cache with TradeRecon)'); });
     } catch (e) {
       if (e.message !== loadError) log(`Universe load failed: ${e.message}`, 'log-err');

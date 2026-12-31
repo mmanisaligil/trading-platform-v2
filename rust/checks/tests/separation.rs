@@ -52,6 +52,25 @@ fn a_forbidden_dependency_is_noticed() {
             &["store may not use paper", "lab-stocks can reach paper"],
         ),
         (
+            "stocks-live",
+            "[target.'cfg(windows)'.dependencies]\nlab-crypto.workspace = true",
+            &[
+                "stocks-live may not use lab-crypto",
+                "stocks-live can reach lab-crypto",
+                "stocks-live can reach lab-core",
+            ],
+        ),
+        (
+            "us-session",
+            "[build-dependencies]\nlab-stocks.workspace = true",
+            &["us-session may not use lab-stocks", "stocks-live can reach lab-stocks"],
+        ),
+        (
+            "jsnum",
+            "[build-dependencies]\nnet.workspace = true",
+            &["jsnum may not use net", "stocks-live can reach net"],
+        ),
+        (
             "lab-core",
             "tokio = { git = \"https://example.com/tokio\" }",
             &["lab-core takes tokio from somewhere other than crates.io"],

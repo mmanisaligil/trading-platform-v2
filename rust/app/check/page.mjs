@@ -76,11 +76,11 @@ export async function ready(page) {
   throw new Error('the panel did not load');
 }
 
-/** The program with a fresh browser folder, so that nothing carries over between checks. */
-export async function start({ port, env = {}, args = '', exe = EXE, seconds, offlineWhile }) {
+/** The program with a fresh browser folder, so that nothing carries over between checks. `flags` are its own options, `args` the browser's. */
+export async function start({ port, env = {}, flags = [], args = '', exe = EXE, seconds, offlineWhile }) {
   const data = temp('webview'), desktop = `tp-check-${process.pid}-${port}`;
   if (await fetch(`http://127.0.0.1:${port}/json`).then(() => true, () => false)) throw new Error(`port ${port} already belongs to another program`);
-  const program = hidden([exe], { desktop, seconds, offlineWhile, env: {
+  const program = hidden([exe, ...flags], { desktop, seconds, offlineWhile, env: {
     WEBVIEW2_USER_DATA_FOLDER: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${args}`, ...env,
   } });
   const stop = async (keep = false) => { page?.close(); program.child.kill(); await program.ended; await sleep(500); if (!keep) remove(data); if (program.out().includes('STOPPED')) throw new Error(program.out()); };

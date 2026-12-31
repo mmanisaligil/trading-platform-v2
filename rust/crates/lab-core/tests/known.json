@@ -3,7 +3,8 @@
  "sources": {
   "lab/core/account.js": "82adc88215bb7d65",
   "lab/proof.js": "dd2bded49e5223ce",
-  "tools/harness/simulator.js": "005583ce8ddc816d"
+  "src/config/costs.js": "f18681cd414df3e6",
+  "tools/harness/simulator.js": "64e63c013950772a"
  },
  "last": 1788479999999,
  "stocks": {

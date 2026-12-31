@@ -7,9 +7,12 @@ use std::{
     time::Duration,
 };
 
-use reqwest::{Client, header::HeaderValue, redirect::Policy};
+use reqwest::{Client, header::HeaderValue};
 
-use crate::keys::{self, Keys};
+use crate::{
+    keys::{self, Keys},
+    web,
+};
 
 const DATA: &str = "https://data.alpaca.markets";
 const TRADING: &str = "https://paper-api.alpaca.markets";
@@ -66,15 +69,8 @@ impl Alpaca {
     }
 
     fn at(project: &Path, environment: keys::Environment, data: &str, trading: &str, https_only: bool) -> Alpaca {
-        let client = Client::builder()
-            .https_only(https_only)
-            .redirect(Policy::none())
-            .no_proxy() // a key goes straight to Alpaca, whatever the environment says
-            .timeout(TIMEOUT)
-            .build()
-            .expect("Windows provides encryption");
         Alpaca {
-            client,
+            client: web::client(https_only, TIMEOUT),
             environment,
             project: project.to_owned(),
             data: data.to_owned(),
@@ -90,15 +86,13 @@ impl Alpaca {
             AlpacaPath::Bars => format!("{}/v2/stocks/bars", self.data),
         };
         let keys = Keys::read(&self.project, self.environment).ok_or(Failure::NoKeys)?;
-        let answer = self
+        let request = self
             .client
             .get(address)
             .query(query)
             .header("APCA-API-KEY-ID", secret(&keys.id)?)
-            .header("APCA-API-SECRET-KEY", secret(&keys.secret)?)
-            .send()
-            .await
-            .map_err(|e| failure(&e))?;
+            .header("APCA-API-SECRET-KEY", secret(&keys.secret)?);
+        let answer = web::send(request).await.map_err(|e| failure(&e))?;
         if answer.status().as_u16() != 200 {
             return Err(Failure::Status(answer.status().as_u16()));
         }
@@ -112,27 +106,20 @@ fn secret(key: &str) -> Result<HeaderValue, Failure> {
     Ok(value)
 }
 
-/// Keeps only the kind of the error. reqwest's own text contains the address.
 fn failure(error: &reqwest::Error) -> Failure {
-    if error.is_timeout() {
-        Failure::TimedOut
-    } else if error.is_connect() {
-        Failure::NoConnection
-    } else {
-        Failure::Interrupted
+    match web::broken(error) {
+        web::Broken::TimedOut => Failure::TimedOut,
+        web::Broken::NoConnection => Failure::NoConnection,
+        web::Broken::Interrupted => Failure::Interrupted,
     }
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::{
-        fs,
-        io::{Read, Write},
-        net::TcpListener,
-        thread::{self, JoinHandle},
-    };
+    use std::fs;
 
     use super::*;
+    use crate::web::tests::{closed, reply, server};
 
     const ID: &str = "dummy-id-1f6c";
     const SECRET: &str = "dummy-secret-90ab";
@@ -148,31 +135,6 @@ pub(crate) mod tests {
     /// Never looks at the real environment: these tests talk to a plain server on this PC.
     fn local(project: &Path, address: &str, https_only: bool) -> Alpaca {
         Alpaca::at(project, |_| None, address, address, https_only)
-    }
-
-    /// Answers one request with `answer` and returns what was asked.
-    fn server(answer: String) -> (String, JoinHandle<String>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = format!("http://{}", listener.local_addr().unwrap());
-        let asked = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
-            let mut part = [0; 4096];
-            while !request.windows(4).any(|w| w == b"\r\n\r\n") {
-                let n = stream.read(&mut part).unwrap();
-                request.extend_from_slice(&part[..n]);
-            }
-            stream.write_all(answer.as_bytes()).unwrap();
-            String::from_utf8(request).unwrap()
-        });
-        (address, asked)
-    }
-
-    fn reply(status: &str, headers: &str, body: &str) -> String {
-        format!(
-            "HTTP/1.1 {status}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n{body}",
-            body.len()
-        )
     }
 
     fn with_keys(name: &str) -> PathBuf {
@@ -228,10 +190,7 @@ pub(crate) mod tests {
     #[tokio::test]
     async fn no_failure_shows_a_key_or_an_address() {
         let project = with_keys("quiet");
-        let closed = {
-            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-            format!("http://{}", listener.local_addr().unwrap())
-        };
+        let closed = closed();
         let ask = async |address: &str, https_only| {
             local(&project, address, https_only)
                 .get(AlpacaPath::Snapshots, &[("symbols", "NVDA")])

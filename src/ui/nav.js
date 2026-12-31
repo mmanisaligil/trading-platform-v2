@@ -4,10 +4,13 @@ import { HUBS, modulesOf } from './modules.js';
 import { appState } from './app-state.js';
 import { intervalMs } from '../config/intervals.js';
 import { sessionView, longCountdown } from './stocks/session-view.js';
+import { BOOK_RUNS } from '../paper/book-end.js';
 
 const FOUR_H = intervalMs('4h');
 const PILL = {
-  crypto: ['paper', 'PAPER · NO LIVE ORDERS', 'Simulated fills only. The panel has no order path.'],
+  crypto: BOOK_RUNS
+    ? ['paper', 'PAPER · NO LIVE ORDERS', 'Simulated fills only. The panel has no order path.']
+    : ['paper', 'RESEARCH · NO ORDER PATH', 'No paper book is running. The panel has no order path.'],
   stocks: ['paper', 'MANUAL ENTRY · NO ORDER PATH', 'The panel plans orders; you place them on Binance yourself.'],
 };
 
@@ -58,7 +61,7 @@ export function mountNav(el, { go }) {
         ? html`<span class="status-dot ${sv.cls}"></span> <b>${sv.text}</b>${sv.earlyClose ? ' · EARLY CLOSE' : ''} · ${sv.boundary} <span class="next-close">${longCountdown(sv.inMs)}</span>`
         : html`<span class="status-dot ${sv.cls}"></span> ${sv.text}`);
     } else {
-      // The paper book runs on the 4h grid — the next close is when `npm run paper` has news.
+      // The scenarios are read on closed 4h bars: the next close is when a scan has news.
       render(clockEl, html`<b>${utcClock()}</b> UTC · 4H CLOSE <span class="next-close">${countdown(msToNextClose(FOUR_H))}</span>`);
     }
   };

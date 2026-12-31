@@ -1,9 +1,9 @@
 // ══════════════════════════════════════════════════════════════════
-// RECON · MINIMUM RISK — would the paper book refuse this setup?  (pure)
+// RECON · MINIMUM RISK — would the simulator refuse this setup?  (pure)
 //
 // The simulator refuses a fill that leaves less than COST_DEFAULTS.minRiskAtr
 // between the entry and the stop (tools/harness/simulator.js, 'risk-below-
-// floor'), so the paper book never holds such a trade. The panel has to say so,
+// floor'), so no backtest and no paper book holds such a trade. The panel has to say so,
 // or a setup with an absurd reward (tiny risk, 75R "to target") reads as the
 // best signal on the screen.
 //
@@ -14,11 +14,11 @@
 //           entry, the signal bar's close, so it can only speak of planned risk.
 // ══════════════════════════════════════════════════════════════════
 
-import { COST_DEFAULTS } from '../../../tools/harness/simulator.js';
+import { COST_DEFAULTS } from '../../config/costs.js';
 
 export const MIN_RISK_ATR = COST_DEFAULTS.minRiskAtr;
 
-// The book's limit sleeves. book.js can't be imported here (it reads files);
+// The limit sleeves of paper-v1. book.js can't be imported here (it reads files);
 // test/min-risk.test.js pins this list to PAPER_BOOK.
 const LIMIT_ENTRY = new Set(['S1']);
 export const entryModeOf = (code) => (LIMIT_ENTRY.has(code) ? 'limit' : 'market');

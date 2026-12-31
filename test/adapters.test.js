@@ -315,7 +315,7 @@ test('exchange link: online with round-trip and clock skew, offline with the rea
 
 test('ledger: an error before the first load, ready after it, stale (with the data kept) when a refresh fails', async () => {
   const ledger = () => S.appState.get().ledger;
-  for (const [res, why] of [[reply({}, { status: 404 }), /npm run paper/], [reply({}, { status: 500 }), /500/], [reply({ trades: [] }), /npm run paper/], [reply('<html>'), /JSON/]]) {
+  for (const [res, why] of [[reply({}, { status: 404 }), /missing/], [reply({}, { status: 500 }), /500/], [reply({ trades: [] }), /not a paper ledger/], [reply('<html>'), /JSON/]]) {
     respond = () => res;
     await S.refreshLedger();
     assert.deepEqual([ledger().status, ledger().data], ['error', null]);

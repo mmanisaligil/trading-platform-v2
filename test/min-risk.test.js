@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { minRiskCheck, minRiskText, entryModeOf, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
 import { classifyPip, pipTitle, PIP, PIP_GLYPH } from '../src/ui/recon/pips.js';
 import { scanResult, watchResult } from '../src/ui/recon/result.js';
-import { buildBoard, focusOf, verdictOf, paperReasons } from '../src/ui/watchdog/board.js';
+import { buildBoard, focusOf, verdictOf, noSetupReasons } from '../src/ui/watchdog/board.js';
 import { compressionView } from '../src/ui/predictive/compression.js';
 import { simulateTrade, COST_DEFAULTS } from '../tools/harness/simulator.js';
 import { SL_BUFFER_ATR } from '../src/scenarios/s2-geometry.js';
@@ -105,12 +105,12 @@ test('watchdog: the verdict names the refusal, and the levels follow the same sc
   const entry = (e, label) => ({ ...e, scenario: { label, vetoes: [] } });
   const entries = [entry(S6, 'Break & Retest'), entry(S2, 'Compression Breakout')];
   const board = buildBoard([eligible(geoAt({ room: 1 })), eligible(geoAt({ room: 0.1, dir: 'SHORT' }))], entries);
-  const v = verdictOf(board, { tf: '4h', inBook: true });
+  const v = verdictOf(board, { tf: '4h', inBook: true, bookRuns: true });
   assert.equal(v.kind, 'lowrisk');
   assert.match(v.headline, /BELOW THE MINIMUM RISK · S2 SHORT/);
   assert.deepEqual(v.signals, []);
   assert.equal(focusOf(board).code, 'S2');
-  assert.match(paperReasons(board)[0], /planned risk 0\.10 ATR/);
+  assert.match(noSetupReasons(board)[0], /planned risk 0\.10 ATR/);
 });
 
 test('predictive: the nearest release close that leaves the minimum risk comes from both constants', () => {
@@ -122,7 +122,7 @@ test('predictive: the nearest release close that leaves the minimum risk comes f
 // ── TradeRecon's answer line (src/ui/recon/result.js) ─────────────
 const setup = (code, pip, status = 'paper') => ({ code, pip, status, dir: 'LONG' });
 const answer = (pairs, over = {}) => scanResult({
-  loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bar: '12-28 12:00',
+  loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bookRuns: true, bar: '12-28 12:00',
   recOf: (s) => pairs[s]?.pips ? pairs[s] : null, isFresh: (r) => !r.old,
   inBook: (s) => !s.startsWith('X'), failedOf: (s) => pairs[s]?.failed ?? null, ...over,
 });
@@ -162,7 +162,7 @@ test('answer: "no paper signal" is claimed outright only when every pair was rea
 test('answer: a squeeze is counted on this bar only, and is never a signal', () => {
   const rec = (state, old = false) => ({ pips: [], old, compression: { state } });
   const watch = (pairs, over = {}) => watchResult({
-    loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bar: '12-28 12:00',
+    loaded: true, symbols: Object.keys(pairs), tf: '4h', bookTf: '4h', bookRuns: true, bar: '12-28 12:00',
     recOf: (s) => pairs[s], isFresh: (r) => !r.old, failedOf: () => null, ...over,
   });
   const r = watch({ A: rec('compressed'), B: rec('released'), C: rec('none'), D: rec('compressed', true) });

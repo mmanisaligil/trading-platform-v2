@@ -22,7 +22,7 @@ for (const hash of ['#/', '#/stocks', '#/stockrecon', '#/stockwatch/NVDA', '#/ti
   await page.open(hash, 2000);
   look(`page ${hash}`, await page.run('document.documentElement.outerHTML'));
 }
-for (const [name, args] of [['calendar', { start: '2026-12-01', end: '2026-12-30' }], ['snapshots', { symbols: ['NVDA'] }], ['bars', { symbols: ['SPY'], start: '2026-12-29T14:30:00.000Z', end: '2026-12-29T15:00:00.000Z', pageToken: null }], ['paper_ledger'], ['read_keys']]) {
+for (const [name, args] of [['calendar', { start: '2026-12-01', end: '2026-12-30' }], ['snapshots', { symbols: ['NVDA'] }], ['bars', { symbols: ['SPY'], start: '2026-12-29T14:30:00.000Z', end: '2026-12-29T15:00:00.000Z', pageToken: null }], ['trading_days', { start: '2026-12-01', end: '2026-12-30' }], ['stock_recon', { days: null, tape: null }], ['stock_watch', { ticker: 'NVDA' }], ['ticket_contract', { symbol: 'NVDAUSDT' }], ['last_price', { symbol: 'NVDAUSDT' }], ['paper_ledger'], ['read_keys']]) {
   const said = await page.ask(name, args);
   look(`answer ${name}`, said);
   if (said.includes('HTTP 401')) refused++;                       // Alpaca did get the dummy keys
@@ -49,4 +49,4 @@ await sleep(300);
 remove(app.data);
 console.log(`searched ${page.events.length} events, ${answers} answers, ${(memory.join('').length / 1e6).toFixed(1)} MB of page memory, ${files} files. Control found in memory: ${inMemory}, in files: ${inFiles}. Alpaca refused the dummy keys ${refused} times.`);
 console.log(found.size ? `LEAK: ${[...found].join(', ')}` : 'the dummy keys appear nowhere');
-process.exit(found.size || !inMemory || !inFiles || refused !== 3 ? 1 : 0);
+process.exit(found.size || !inMemory || !inFiles || refused !== 6 ? 1 : 0);

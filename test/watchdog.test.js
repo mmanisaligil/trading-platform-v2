@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBoard, focusOf, verdictOf, paperReasons, STAGE } from '../src/ui/watchdog/board.js';
+import { buildBoard, focusOf, verdictOf, noSetupReasons, STAGE } from '../src/ui/watchdog/board.js';
 import { INELIGIBLE } from '../src/scenarios/contract.js';
 
 const vetoes = [{ id: 'V1', label: 'no squeeze release' }, { id: 'V2', label: 'break on no participation' }];
@@ -41,20 +41,20 @@ test('board: direction-off is its own stage, and telemetry rides along only when
 
 test('verdict: a paper signal only on the book timeframe AND universe', () => {
   const board = buildBoard([eligible(), vetoed(['V1'])], [S2, S1]);
-  assert.equal(verdictOf(board, { tf: '4h', inBook: true }).kind, 'signal');
-  assert.equal(verdictOf(board, { tf: '1h', inBook: true }).kind, 'untested');
-  assert.equal(verdictOf(board, { tf: '4h', inBook: false }).kind, 'untested');
-  assert.match(verdictOf(board, { tf: '1h', inBook: false }).headline, /1h is untested · pair is outside the book/);
+  assert.equal(verdictOf(board, { tf: '4h', inBook: true, bookRuns: true }).kind, 'signal');
+  assert.equal(verdictOf(board, { tf: '1h', inBook: true, bookRuns: true }).kind, 'untested');
+  assert.equal(verdictOf(board, { tf: '4h', inBook: false, bookRuns: true }).kind, 'untested');
+  assert.match(verdictOf(board, { tf: '1h', inBook: false, bookRuns: true }).headline, /1h is untested · pair is outside the book/);
 });
 
 test('verdict: parked-only eligibility is research, and nothing is none', () => {
-  assert.equal(verdictOf(buildBoard([vetoed(['V1']), eligible('LONG')], [S2, S4]), { tf: '4h', inBook: true }).kind, 'research');
-  assert.equal(verdictOf(buildBoard([vetoed(['V1']), ineligible(INELIGIBLE.NO_DIRECTION)], [S2, S1]), { tf: '4h', inBook: true }).kind, 'none');
+  assert.equal(verdictOf(buildBoard([vetoed(['V1']), eligible('LONG')], [S2, S4]), { tf: '4h', inBook: true, bookRuns: true }).kind, 'research');
+  assert.equal(verdictOf(buildBoard([vetoed(['V1']), ineligible(INELIGIBLE.NO_DIRECTION)], [S2, S1]), { tf: '4h', inBook: true, bookRuns: true }).kind, 'none');
 });
 
-test('focus prefers a paper signal over research, and paperReasons names fired vetoes', () => {
+test('focus prefers a paper signal over research, and noSetupReasons names fired vetoes', () => {
   const board = buildBoard([eligible('LONG'), eligible('SHORT'), vetoed(['V1', 'V2'])], [S4, S2, S1]);
   assert.equal(focusOf(board).code, 'S2');
-  assert.deepEqual(paperReasons(board), ['S1: LONG resolved · vetoed (no squeeze release; break on no participation)']);
+  assert.deepEqual(noSetupReasons(board), ['S1: LONG resolved · vetoed (no squeeze release; break on no participation)']);
   assert.equal(focusOf(buildBoard([vetoed(['V1'])], [S2])), null);
 });

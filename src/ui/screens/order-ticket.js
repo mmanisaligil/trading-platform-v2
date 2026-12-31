@@ -15,38 +15,17 @@ import { html, render, repaint } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
 import { appState } from '../app-state.js';
-import { getJSON, fetchEquityPerps } from '../../adapters/binance.js';
 import { UNIVERSE } from '../../stocks/universe.js';
-import { ACCOUNT, planSize, ticket as makeTicket, slots } from '../../stocks/sizing.js';
-import { sessionView, tickCounts } from '../stocks/session-view.js';
+import { ACCOUNT } from '../../stocks/sizing.js';
+import { ticketContract, lastPrice, ticketLevels, ticketPlan } from '../stocks/answers.js';
+import { phaseAt, sessionView, tickCounts } from '../stocks/session-view.js';
+import { decimals, hhmm, signedNum, usd } from '../stocks/ticket-format.js';
 import { sessionAnswer } from '../stocks/session-answer.js';
 
 const store = createPrefs('ss.ticket.prefs.v1');
-const usd = (v) => (Number.isFinite(v) ? `${v < 0 ? '−' : v > 0 ? '+' : ''}$${Math.abs(v).toFixed(2)}` : '—');
-const signedNum = (v, d = 2) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(d)}`;
-const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
-// Decimals the step really has: 0.01 → 2, 0.25 → 2.
-const decimals = (step) => { let d = 0; while (d < 10 && Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-9) d++; return d; };
-const toTick = (v, tick) => (Number.isFinite(v) ? Number((Math.round(v / tick) * tick).toFixed(decimals(tick))) : NaN);
-
-/** Prices from a stop distance and R multiples (pure, exported for tests). */
-export function levelsFromR({ side, entry, slPct, tp1R, tp2R, tick = 0.01 }) {
-  const d = entry * slPct / 100, s = side === 'LONG' ? 1 : -1;
-  return { sl: toTick(entry - s * d, tick), tp1: toTick(entry + s * d * tp1R, tick), tp2: toTick(entry + s * d * tp2R, tick) };
-}
-
-/**
- * fundingExposure({ side, qty, entry, rate, nextAt, closeAt }) → { crosses, usd } (pure, exported for tests)
- * Whether the next funding settlement lands before the intraday exit (the bell),
- * and what it would cost: longs pay a positive rate, shorts receive it. P1 found
- * 3% of settlements at |rate| ≥ 0.10%, up to the 2% cap on crypto-linked names
- * (BNC, MSTR, CRCL, COIN) — at a 1% stop that is 2R in one print.
- */
-export function fundingExposure({ side, qty, entry, rate, nextAt, closeAt }) {
-  if (![qty, entry, rate, nextAt].every(Number.isFinite)) return { crosses: false, usd: 0 };
-  const crosses = !Number.isFinite(closeAt) || nextAt <= closeAt;
-  return { crosses, usd: crosses ? -(side === 'LONG' ? 1 : -1) * qty * entry * rate : 0 };
-}
+// How long an old plan may stay while a new one is worked out: hardly at all once the inputs have changed, and a few
+// seconds while only the clock moves on. A plan that no longer belongs to the fields must never be read as one.
+const CHANGED_MS = 150, SAME_MS = 3000;
 
 /** The ticket as plain text, for the clipboard. */
 export function ticketText(t, c, closeLabel) {
@@ -73,10 +52,14 @@ export function mountOrderTicket(root, { params = [] }) {
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
   let loadId = 0;        // the newest load: older answers are dropped
+  let priceAsked = 0, priceShown = 0;   // questions that bring a price, in order: a slow one never replaces a newer price
   let lost = false;      // the last load lost its connection: the price poll tries again
   let refused = false;   // Binance answered with a refusal: asking again by itself can turn a rate limit into a ban
   let contract = null, last = null, err = null, copied = '', copiedTimer = null, closed = false;
   let touched = false;   // the user has edited the levels: a load never fills over them
+  let edits = 0;         // counts every change of a field: levels worked out for older fields are dropped
+  let planned = null;    // { id, key, plan }: the plan on the screen, and the question it answers
+  let asked = { id: 0, key: '' }, planError = null;
   const persist = () => store.save({ symbol: st.symbol, side: st.side, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, open: st.open });
 
   root.className = 'screen';
@@ -125,43 +108,48 @@ export function mountOrderTicket(root, { params = [] }) {
     root.querySelectorAll('[data-side]').forEach(b => { const on = b.dataset.side === st.side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   }
 
-  function fill() {
+  async function fill() {
     if (!contract || !Number.isFinite(st.entry)) return;   // no tick size yet: the load fills the levels
-    Object.assign(st, levelsFromR({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract?.tickSize ?? 0.01 }));
-    syncInputs(); paint();
+    const at = edits;
+    try {
+      const levels = await ticketLevels({ side: st.side, entry: st.entry, slPct: st.slPct, tp1R: st.tp1R, tp2R: st.tp2R, tick: contract.tickSize });
+      if (closed || at !== edits) return;
+      Object.assign(st, levels);
+      syncInputs();
+    } catch { if (closed || at !== edits) return; }        // the plan says what is wrong
+    paint();
   }
 
   const price = (v) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: decimals(contract?.tickSize ?? 0.01), maximumFractionDigits: decimals(contract?.tickSize ?? 0.01) }) : '—');
   const amount = (v) => (Number.isFinite(v) ? v.toFixed(decimals(contract?.stepSize ?? 0.01)) : '—');
 
-  /** Everything the screen says, from the plan, the contract and the session. */
-  function plan() {
-    const sv = sessionView(appState.get().market);
-    const free = slots(st.open).free;
-    if (!contract) return { sv, free };
-    const size = planSize({ price: st.entry ?? last, stepSize: contract.stepSize, minNotional: contract.minNotional });
-    const missing = [['entry', 'entry'], ['sl', 'stop loss'], ['tp1', 'TP1'], ['tp2', 'TP2']].filter(([k]) => !(st[k] > 0)).map(([, n]) => n);
-    const t = missing.length ? null : makeTicket({ side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp2: st.tp2, size, maintPct: contract.maintPct });
-    const open = sv.ready && sv.state === 'RTH';
-    const closeAt = sv.ready ? (open ? Date.now() + sv.inMs : sv.day?.close ?? null) : null;
-    const fx = t?.ok ? fundingExposure({ side: st.side, qty: t.qty, entry: t.entry, rate: contract.funding, nextAt: contract.nextFundingAt, closeAt }) : null;
+  /** Everything a plan depends on, except the time. */
+  const question = () => ({ side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp2: st.tp2, open: st.open, last, contract, session: phaseAt(appState.get().market.phases, Date.now()) });
 
-    // Reasons not to enter come first; the rest is worth knowing.
-    const stops = [], notes = [];
-    if (t?.ok && !t.stopInsideLiquidation) stops.push(['STOP BEYOND LIQUIDATION', 'The stop is beyond the liquidation price, so it would never trigger.']);
-    if (!free) stops.push(['NO FREE SLOT', `All ${ACCOUNT.maxPositions} slots are in use.`]);
-    if (sv.ready && !open) stops.push([sv.text, 'The intraday plan opens positions in regular hours only.']);
-    if (!sv.ready) notes.push('The US calendar is not loaded, so the panel cannot say whether the market is open.');
-    if (open && sv.inMs < 30 * 60_000) notes.push(`The market closes in ${Math.max(1, Math.ceil(sv.inMs / 60_000))} min: too little time for an intraday plan to play out.`);
-    if (t?.ok && last && Math.abs(st.entry / last - 1) > 0.03) notes.push(`Entry is ${signedNum((st.entry / last - 1) * 100, 1)}% from the last price.`);
-    if (fx?.crosses && Math.abs(contract.funding) >= 0.0005) notes.push(`Funding ${signedNum(contract.funding * 100, 3)}% settles at ${hhmm(contract.nextFundingAt)} UTC, inside the hold: ${usd(fx.usd)} (${signedNum(fx.usd / -t.usd.stop)}R).`);
-    if (err) notes.push(`Contract data not refreshed (${err}): price, funding and limits may be old.`);
-    return { sv, free, size, missing, t, stops, notes, fx, closeLabel: closeAt && open ? `${hhmm(closeAt)} UTC` : null };
+  /** Asks for the plan of the fields as they are now. The answer is shown only while they are still the same. */
+  async function paint() {
+    if (!contract) { planned = null; asked = { id: asked.id + 1, key: '' }; draw(); return; }
+    const q = question(), key = JSON.stringify(q), id = asked.id + 1;
+    asked = { id, key };
+    setTimeout(() => { if (!closed && planned && planned.id < id) { planned = null; draw(); } }, planned?.key === key ? SAME_MS : CHANGED_MS);
+    let plan = null, failed = null;
+    try { plan = await ticketPlan({ ...q, now: Date.now() }); } catch (e) { failed = e.message; }
+    if (closed || id !== asked.id || JSON.stringify(question()) !== key) return;
+    planned = plan && { id, key, plan }; planError = failed;
+    draw();
+  }
+
+  /** The plan, the session and what the screen adds to them. Without a plan `size` is missing. */
+  function view() {
+    const sv = sessionView(appState.get().market);
+    if (!contract || !planned) return { sv };
+    const notes = err ? [...planned.plan.notes, `Contract data not refreshed (${err}): price, funding and limits may be old.`] : planned.plan.notes;
+    return { sv, ...planned.plan, notes };
   }
 
   function paintAnswer(p) {
     const a = sessionAnswer(p.sv);
-    const slotsText = `${p.free} of ${ACCOUNT.maxPositions} slots free.`;
+    const slotsText = `${p.free ?? 0} of ${ACCOUNT.maxPositions} slots free.`;
     const say = (kind, head, detail, retry = false) => setAnswer(root, {
       kind, head,
       body: html`<span class="answer-detail">${detail}</span>${retry && html`<button class="btn-ghost" data-act="retry" data-k="retry">RETRY</button>`}`,
@@ -169,6 +157,9 @@ export function mountOrderTicket(root, { params = [] }) {
     const name = st.symbol.replace(/USDT$/, '');
     if (!contract) {
       if (err) say('error', 'CONTRACT NOT READ', 'Its price, step and limits set the size.', true);
+      else say('loading', `LOADING ${name}`, '');
+    } else if (!p.size) {
+      if (planError) say('error', 'CANNOT BE SIZED', `${planError}.`, true);
       else say('loading', `LOADING ${name}`, '');
     } else if (!p.size.feasible) say('error', 'CANNOT BE SIZED', `${p.size.reasons.join('. ')}.`);
     else if (p.missing.length) say('plain', 'PLAN NOT COMPLETE', `Missing: ${p.missing.join(', ')}.`);
@@ -185,6 +176,7 @@ export function mountOrderTicket(root, { params = [] }) {
     const out = $('[data-out]');
     if (!contract) { repaint(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${err ? `${err}${lost ? ' — retrying' : ''}` : 'Loading the contract…'}</div></div>`); return; }
     const { size, t, fx } = p;
+    if (!size) { repaint(out, html`<div class="wdv2-panel"><div class="wdv2-empty">${planError ?? 'Loading the contract…'}</div></div>`); return; }
     const buy = st.side === 'LONG' ? 'BUY' : 'SELL', sell = st.side === 'LONG' ? 'SELL' : 'BUY';
     const ofAccount = (v) => `${signedNum(v / ACCOUNT.equityUsd * 100)}%`;
     const warnings = t?.ok ? [...p.stops.map(s => s[1]), ...p.notes] : p.notes;
@@ -230,8 +222,8 @@ export function mountOrderTicket(root, { params = [] }) {
       <div class="ticket-foot">Planning aid only. The panel places no orders: you type these numbers into Binance.</div>`);
   }
 
-  function paint() {
-    const p = plan();
+  function draw() {
+    const p = view();
     paintAnswer(p); paintOut(p);
     $('[data-last]').textContent = last ? `last ${price(last)}` : '';
   }
@@ -239,20 +231,21 @@ export function mountOrderTicket(root, { params = [] }) {
   // Price, funding and limits all come from here. A plan is never filled from an
   // older read, and an answer for a ticker that is no longer selected is dropped.
   async function loadContract() {
-    const sym = st.symbol, id = ++loadId;
+    const sym = st.symbol, id = ++loadId, priceId = ++priceAsked;
     lost = false;
     try {
-      const perps = await fetchEquityPerps();
+      const answer = await ticketContract({ symbol: sym });
       if (closed || id !== loadId) return;
       refused = false;
-      contract = perps.get(sym) ?? null;
+      ({ contract } = answer);
       err = contract ? null : `${sym} is not a trading US-equity perp`;
-      last = contract?.price ?? null;
-      if (!Number.isFinite(st.entry) && last && !touched) { st.entry = last; fill(); syncInputs(); }
+      if (!contract) last = null;
+      else if (priceId > priceShown) { last = contract.price; priceShown = priceId; }
+      if (!Number.isFinite(st.entry) && last && !touched) { st.entry = last; syncInputs(); await fill(); }
     } catch (e) {
       if (closed || id !== loadId) return;
-      lost = e instanceof TypeError;
-      refused = !lost;   // fetch rejects with TypeError when the connection is lost
+      lost = e.lost === true || e instanceof TypeError;   // Rust says so; fetch rejects with TypeError
+      refused = !lost;
       err = e.message;
     }
     paint();
@@ -261,17 +254,18 @@ export function mountOrderTicket(root, { params = [] }) {
   async function pollLast() {
     if (refused) return;
     if (lost) { loadContract(); return; }
-    const sym = st.symbol;
+    const sym = st.symbol, id = ++priceAsked;
     try {
-      const j = await getJSON('/fapi/v1/ticker/price', { symbol: sym });
-      if (closed || sym !== st.symbol || !contract) return;
-      last = parseFloat(j.price);
+      const { price: now } = await lastPrice({ symbol: sym });
+      if (closed || sym !== st.symbol || !contract || id < priceShown) return;
+      last = now; priceShown = id;
     } catch { /* keep the previous print */ }
   }
 
   async function copyTicket() {
-    const p = plan();
-    if (!p.t?.ok) return;
+    // What is copied is what is shown, and it has to belong to the fields.
+    const p = planned?.key === asked.key ? planned.plan : null;
+    if (!p?.t?.ok) return;
     try { await navigator.clipboard.writeText(ticketText(p.t, contract, p.closeLabel)); copied = 'COPIED'; } catch { copied = 'COPY BLOCKED'; }
     if (closed) return;
     clearTimeout(copiedTimer);
@@ -281,23 +275,24 @@ export function mountOrderTicket(root, { params = [] }) {
 
   root.addEventListener('click', (e) => {
     const s = e.target.closest('[data-side]');
-    if (s) { st.side = s.dataset.side; persist(); syncInputs(); fill(); return; }
+    if (s) { st.side = s.dataset.side; edits++; persist(); syncInputs(); fill(); return; }
     const a = e.target.closest('[data-act]')?.dataset.act;
-    if (a === 'last' && last) { st.entry = last; syncInputs(); fill(); }
+    if (a === 'last' && last) { st.entry = last; edits++; syncInputs(); fill(); }
     if (a === 'fill') fill();
     if (a === 'copy') copyTicket();
-    if (a === 'retry') { err = null; refused = false; paint(); loadContract(); }
+    if (a === 'retry') { err = null; planError = null; refused = false; paint(); loadContract(); }
   });
   root.addEventListener('input', (e) => {
     const k = e.target.dataset.f;
     if (!k || k === 'symbol') return;
     st[k] = k === 'open' ? Math.max(0, Math.min(ACCOUNT.maxPositions, parseInt(e.target.value, 10) || 0)) : num(k);
     if (['entry', 'sl', 'tp1', 'tp2'].includes(k)) touched = true;
+    edits++;
     persist(); paint();
   });
   field('symbol').addEventListener('change', (e) => {
     st.symbol = e.target.value; st.entry = st.sl = st.tp1 = st.tp2 = null;
-    contract = null; last = null; err = null; touched = false;
+    contract = null; last = null; err = null; planError = null; touched = false; edits++;
     persist(); syncInputs(); paint(); loadContract();
   });
   // Enter in the risk fields fills the levels; leaving the slot field shows the number in force.

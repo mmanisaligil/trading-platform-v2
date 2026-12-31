@@ -2,8 +2,10 @@
 // SCREEN · PAPER BOOK — the forward test, read from paper/ledger.json
 //
 // Read-only. Every number here is computed by the SAME code the CLI uses
-// (tools/paper/ledger.js → bookState, through src/ui/paper/book-model.js), from the ledger `npm run paper` wrote —
+// (src/paper/book-state.js, through src/ui/paper/book-model.js), from the ledger the paper run wrote —
 // the panel never recomputes trades, so it cannot disagree with the record.
+//
+// A book that has ended says so, and shows no verdict (src/paper/book-end.js).
 //
 // What this screen will not do: rank, recommend, or size. The sleeve STATE is
 // the protocol's pre-registered verdict; before the horizon it is COLLECTING,
@@ -14,7 +16,8 @@ import { html, render } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { utc, utcDate, r, signCls, px, pct, ago } from '../lib/format.js';
 import { appState, refreshLedger } from '../app-state.js';
-import { STATUS } from '../../../tools/paper/ledger.js';
+import { STATUS } from '../../paper/book-state.js';
+import { BOOK } from '../../paper/book-end.js';
 import { bookModel, bookAnswer } from '../paper/book-model.js';
 import { mountCumulativeChart } from '../charts/cumulative-r.js';
 
@@ -37,7 +40,7 @@ export function mountPaperBook(root) {
     <div class="module-toolbar">
       <button class="btn-ghost" data-act="reload">↺ RELOAD LEDGER</button>
       <span class="toolbar-note" data-loaded></span>
-      <span class="toolbar-note toolbar-spacer">Written only by <code>npm run paper</code>. Simulated fills, no orders.</span>
+      <span class="toolbar-note toolbar-spacer">${BOOK.endedOn && 'Finished record, no longer written. '}Simulated fills, no orders.</span>
     </div>
     <div class="module-body" data-body></div>
     <div class="module-log" data-log></div>`);
@@ -99,7 +102,7 @@ function emptyView(ledger) {
     <div class="placeholder wdv2-panel">
       <div class="phase">${ledger.status === 'loading' ? 'LOADING' : 'NO LEDGER'}</div>
       <h2>${ledger.status === 'loading' ? 'Reading paper/ledger.json…' : 'The paper ledger could not be read'}</h2>
-      <p class="dim">The ledger is created and updated by running <code>npm run paper</code> in the project folder after a 4h close.</p>
+      <p class="dim">The record of ${BOOK.id} is the file <code>paper/ledger.json</code> in the project folder. Git keeps a copy of it.</p>
     </div>`;
 }
 
@@ -107,7 +110,9 @@ function view(vm) {
   return html`
     <div class="paper-banner">
       Book ${vm.book.id}, ${vm.book.symbols.length} majors. Rules fixed ${vm.book.start}, before any forward bar printed (<code>${vm.book.protocol}</code>).
-      A sleeve gets its verdict after ${vm.book.windowDays} days <i>and</i> ${vm.book.rule.minTrades} closed trades. Until then its numbers are noise.
+      ${vm.endedOn
+    ? html`A verdict needed ${vm.book.windowDays} days <i>and</i> ${vm.book.rule.minTrades} closed trades. The book ended on ${vm.endedOn} before that, so its numbers prove nothing either way.`
+    : html`A sleeve gets its verdict after ${vm.book.windowDays} days <i>and</i> ${vm.book.rule.minTrades} closed trades. Until then its numbers are noise.`}
     </div>
 
     <div class="sleeve-grid">${vm.sleeves.map(s => sleeveCard(s, vm))}</div>
@@ -150,9 +155,9 @@ function sleeveCard(s, vm) {
         <span class="wdv2-ptitle-right">${s.tf} · ${s.entry} entry · ${s.exit} exit</span>
       </div>
       <div class="sleeve-top">
-        <div class="state-badge ${STATE_CLS[s.st.state] ?? ''}">${s.st.state}</div>
+        <div class="state-badge ${vm.endedOn ? '' : STATE_CLS[s.st.state] ?? ''}">${vm.endedOn ? 'NO VERDICT' : s.st.state}</div>
         <div class="sleeve-reading">
-          Trailing ${vm.book.windowDays}-day reading <b>${s.st.reading}</b> · reference ${r(s.reference)} ·
+          ${vm.endedOn ? 'Ended before a verdict was due' : html`Trailing ${vm.book.windowDays}-day reading <b>${s.st.reading}</b>`} · reference ${r(s.reference)} ·
           WATCH below ${r(s.reference * rule.watchBelowFrac, 3)} · KILL below 0
           <div class="dim">${s.referenceSource}</div>
         </div>
@@ -175,7 +180,7 @@ function livePanels(vm) {
   if (vm.open.length && vm.pending.length) return html`<div class="paper-grid-2">${openPanel(vm)}${pendingPanel(vm)}</div>`;
   if (vm.open.length) return html`${openPanel(vm, 'nothing pending')}`;
   if (vm.pending.length) return html`${pendingPanel(vm, 'no open positions')}`;
-  return html`<div class="wdv2-panel"><div class="wdv2-ptitle solo"><span>No open positions · nothing pending</span></div></div>`;
+  return html`<div class="wdv2-panel"><div class="wdv2-ptitle solo"><span>No open positions · nothing pending${vm.endedOn && ' · when the book ended'}</span></div></div>`;
 }
 
 function openPanel(vm, also = '') {

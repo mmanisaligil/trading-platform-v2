@@ -4,8 +4,10 @@
 // Every contract-native scenario with its geometry and its RESEARCH STATUS.
 // The status is the panel's display rule, derived from the findings docs:
 //
-//   paper    on the forward paper book (paper-v1) — the only scenarios whose
+//   paper    on a running forward paper book — the only scenarios whose
 //            eligibility is shown as a signal
+//   ended    was on paper-v1, which ended without a verdict (src/paper/book-end.js):
+//            neither passed nor failed, shown as research
 //   parked   a real but unconfirmed lead — shown dimmed, labelled research
 //   retired  a proven anti-edge — shown only as a veto trace; the contract
 //            already reports RETIRED, never TRIGGERED (tradeable:false)
@@ -31,12 +33,15 @@ import { S7 } from './s7-exhaustion-reversal.js';
 import { s7Geometry } from './s7-geometry.js';
 import { S10 } from './s10-trend-breakout.js';
 import { s10Geometry } from './s10-geometry.js';
+import { BOOK_RUNS } from '../paper/book-end.js';
 
-export const STATUS = Object.freeze({ PAPER: 'paper', PARKED: 'parked', RETIRED: 'retired' });
+export const STATUS = Object.freeze({ PAPER: 'paper', ENDED: 'ended', PARKED: 'parked', RETIRED: 'retired' });
+
+const ON_THE_BOOK = BOOK_RUNS ? STATUS.PAPER : STATUS.ENDED;
 
 export const SCENARIOS = Object.freeze([
-  { code: 'S1',  scenario: S1,  geometry: s1Geometry,  status: STATUS.PAPER,   role: 'overlay', note: 'Trend continuation · LONG · limit entry · regime bet (docs/WALK-FORWARD-FINDINGS.md)' },
-  { code: 'S2',  scenario: S2,  geometry: s2Geometry,  status: STATUS.PAPER,   role: 'core',    note: 'Compression breakout · market entry · least-bad survivor (docs/STAT-HARDENING-FINDINGS.md)' },
+  { code: 'S1',  scenario: S1,  geometry: s1Geometry,  status: ON_THE_BOOK,    role: 'overlay', note: 'Trend continuation · LONG · limit entry · regime bet (docs/WALK-FORWARD-FINDINGS.md)' },
+  { code: 'S2',  scenario: S2,  geometry: s2Geometry,  status: ON_THE_BOOK,    role: 'core',    note: 'Compression breakout · market entry · least-bad survivor (docs/STAT-HARDENING-FINDINGS.md)' },
   { code: 'S3',  scenario: S3,  geometry: s3Geometry,  status: STATUS.RETIRED, note: 'Range mean reversion · proven anti-edge (docs/S3-FINDINGS.md)' },
   { code: 'S4',  scenario: S4,  geometry: s4Geometry,  status: STATUS.PARKED,  note: 'Liquidity sweep · strongest ranker, gate never tradeable (docs/S4-FINDINGS.md)' },
   { code: 'S5',  scenario: S5,  geometry: s5Geometry,  status: STATUS.PARKED,  note: 'Positioning unwind · untestable in full without OI/LS/liquidation feeds (docs/S5-FINDINGS.md)' },

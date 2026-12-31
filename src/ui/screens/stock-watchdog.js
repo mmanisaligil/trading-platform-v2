@@ -12,18 +12,13 @@
 
 import { html, render } from '../lib/html.js';
 import { px, ago } from '../lib/format.js';
-import { fetchCalendar, fetchIntradayBars } from '../../adapters/alpaca.js';
-import { normalizeCalendar } from '../../markets/us-session.js';
-import { buildDays, dayUntil } from '../../stocks/days.js';
 import { UNIVERSE } from '../../stocks/universe.js';
-import { VERDICTS } from '../../stocks/verdicts.js';
-import { candidateViews, coverage, dayLevels, lastPrice, watchAnswer } from '../stocks/watch-view.js';
+import { stockWatch } from '../stocks/answers.js';
 import { candlesSvg, slotAt } from '../charts/session-candles.js';
 
-const DAY = 86_400_000, REFRESH_MS = 60_000, HISTORY_DAYS = 32;   // 15 sessions, with room for holidays
+const REFRESH_MS = 60_000;
 const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
 const STATE_TEXT = { setup: 'SETUP', vetoed: 'REFUSED', waiting: 'WAITING', over: 'NONE', thin: 'NOT READ' };
-const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 export function mountStockWatchdog(root, { go, params = [] }) {
   let u = UNIVERSE.find(x => x.perp === params[0] || x.ticker === params[0]) ?? UNIVERSE.find(x => x.ticker === 'NVDA');
@@ -56,7 +51,7 @@ export function mountStockWatchdog(root, { go, params = [] }) {
     const a = err && !view ? { kind: 'error', head: `${u.ticker}: no data`, detail: err }
       : !view ? { kind: 'plain', head: `${u.ticker}: reading the session`, detail: '' }
       : !view.day ? { kind: 'refused', head: `${u.ticker}: can't be read`, detail: 'It needs 15 sessions of bars on IEX, and has fewer.' }
-      : watchAnswer(u.ticker, view.setups, VERDICTS, view.running, coverage(view.day));
+      : view.answer;
     $('[data-answer]').dataset.kind = a.kind;
     if ($('[data-head]').textContent !== a.head) $('[data-head]').textContent = a.head;
     $('[data-detail]').textContent = [a.detail, err && view ? `Refresh failed, so this is from ${ago(loadedAt)}: ${err}` : ''].filter(Boolean).join(' ');
@@ -68,7 +63,7 @@ export function mountStockWatchdog(root, { go, params = [] }) {
     $('[data-session]').textContent = day ? `${u.ticker} · ${day.date}${view.running ? '' : ' · last session'} · times in UTC` : '5-minute bars';
     if (!day?.c.length) { render(plot, html`<div class="wdv2-empty">${err && !view ? 'The bars could not be loaded.' : !view ? 'Loading the bars…' : !day ? 'Not enough history to draw.' : 'The first bar closes five minutes after the open.'}</div>`); return; }
     const setup = view.setups.find(v => v.state === 'setup');
-    render(plot, candlesSvg(day, { width: Math.max(320, plot.clientWidth), height: 360, levels: view.levels, plan: setup ? { stop: setup.sig.stop, ...setup.levels } : null, label: `${u.ticker} 5-minute candles on ${day.date}, last ${px(lastPrice(day))}` }));
+    render(plot, candlesSvg(day, { width: Math.max(320, plot.clientWidth), height: 360, levels: view.levels, plan: setup ? { stop: setup.sig.stop, ...setup.levels } : null, label: `${u.ticker} 5-minute candles on ${day.date}, last ${px(view.last)}` }));
     paintReadout();
   }
   function paintReadout() {
@@ -84,7 +79,7 @@ export function mountStockWatchdog(root, { go, params = [] }) {
       ${view.setups.map(v => html`
         <div class="sw-setup" data-state="${v.state}">
           <div class="sw-setup-head"><b>${v.code} ${v.label}</b><span class="sw-state">${v.sig ? `${v.sig.dir} ` : ''}${STATE_TEXT[v.state]}</span></div>
-          <div class="sw-verdict" data-status="${VERDICTS[v.code].status}">${VERDICTS[v.code].text}</div>
+          <div class="sw-verdict" data-status="${v.verdict.status}">${v.verdict.text}</div>
           ${v.sig ? html`
             <ul class="sw-rules">${v.rules.map(r => html`<li class="${r.ok ? 'ok' : 'no'}"><span aria-hidden="true">${r.ok ? '✓' : '✕'}</span><span>${r.label}<span class="sr-only">${r.ok ? ' passed' : ' failed'}</span></span><span class="sw-val">${r.value}</span></li>`)}</ul>
             <div class="sw-plan">Read at ${hhmm(v.at)} · close ${px(v.sig.close)} · stop ${px(v.sig.stop)} · TP1 ${px(v.levels.tp1)} · TP2 ${px(v.levels.tp2)}</div>`
@@ -93,7 +88,7 @@ export function mountStockWatchdog(root, { go, params = [] }) {
   }
   function paintLevels() {
     const day = view?.day; if (!day) { render($('[data-levels]'), html`<div class="wdv2-ptitle">LEVELS</div><div class="wdv2-empty">—</div>`); return; }
-    const last = lastPrice(day);
+    const { last } = view;
     render($('[data-levels]'), html`<div class="wdv2-ptitle">LEVELS<span class="wdv2-ptitle-right">ATR ${px(day.atr)}</span></div>
       <table class="data-table"><thead><tr><th>level</th><th class="num">price</th><th class="num">from last</th></tr></thead><tbody>
       ${view.levels.map(l => html`<tr><td><span class="sw-key lv-${l.id}" aria-hidden="true"></span>${l.label}</td><td class="num">${px(l.price)}</td><td class="num">${Number.isFinite(last) ? `${l.price >= last ? '+' : '−'}${Math.abs((l.price / last - 1) * 100).toFixed(2)}%` : '—'}</td></tr>`)}</tbody></table>`);
@@ -101,17 +96,12 @@ export function mountStockWatchdog(root, { go, params = [] }) {
   const paint = () => { paintAnswer(); paintChart(); paintSetups(); paintLevels(); };
 
   async function load({ fresh = false } = {}) {
-    const id = ++loadId, now = Date.now();
+    const id = ++loadId;                                  // an answer for an earlier question is dropped
     if (fresh) { view = null; err = null; loadedAt = null; hover = -1; paint(); }
     try {
-      const calendar = normalizeCalendar(await fetchCalendar(isoDay(now - HISTORY_DAYS * DAY), isoDay(now)));
-      const today = calendar.findLastIndex(d => d.open <= now);
-      const days = calendar.slice(0, today + 1), bars = await fetchIntradayBars([...new Set([u.ticker, 'SPY'])], days[0].open, now);
+      const read = await stockWatch({ ticker: u.ticker });
       if (id !== loadId) return;
-      const read = (t) => { const d = buildDays(bars.get(t), days).at(-1); return d ? dayUntil(d, now) : null; };
-      const day = read(u.ticker), session = days.at(-1);
-      view = { day, running: now < session.close, setups: day ? candidateViews(day, read('SPY')) : [], levels: day ? dayLevels(day) : [] };
-      err = null; loadedAt = now;
+      view = read; err = null; loadedAt = read.at;
     } catch (e) { if (id !== loadId) return; err = e.message; }
     paint();
   }

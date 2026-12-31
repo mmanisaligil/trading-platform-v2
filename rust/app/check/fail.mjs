@@ -26,14 +26,20 @@ const PARTS = {
     await page.press('refresh'); await sleep(1500);
     expect('dummy keys added while it runs are used, and Alpaca refuses them', await page.text(), 'Alpaca refused the keys or the request (HTTP 401)');
     await page.open('#/paper', 600);
-    expect('no ledger', await page.text(), 'no ledger yet', 'LEDGER NOT READ');
+    expect('no ledger', await page.text(), 'paper/ledger.json is missing', 'LEDGER NOT READ');
     const good = fs.readFileSync(path.join(REPO, 'paper/ledger.json')), DAMAGED = 'the ledger file is damaged or was being written';
     for (const [name, data, ...parts] of [
-      ['ledger cut off', good.subarray(0, 5000), DAMAGED, 'LEDGER NOT READ'], ['ledger empty', Buffer.alloc(0), DAMAGED], ['ledger of another kind', Buffer.from('{"a":1}'), 'ledger predates the panel'],
-      ['ledger whole: the book is back', good, 'Ledger holds bars to', 'COLLECTING'], ['damaged while shown: old data stays and says so', good.subarray(0, 9000), `Last reload failed (${DAMAGED})`, 'COLLECTING'],
+      ['ledger cut off', good.subarray(0, 5000), DAMAGED, 'LEDGER NOT READ'], ['ledger empty', Buffer.alloc(0), DAMAGED], ['ledger of another kind', Buffer.from('{"a":1}'), 'not a paper ledger'],
+      ['ledger whole: the book is back', good, 'Last bar in the ledger', 'NO VERDICT'], ['damaged while shown: old data stays and says so', good.subarray(0, 9000), `Last reload failed (${DAMAGED})`, 'NO VERDICT'],
     ]) { fs.writeFileSync(path.join(project, 'paper/ledger.json'), data); await page.press('reload'); await sleep(600); expect(name, await page.text(), ...parts); }
     fs.writeFileSync(path.join(project, 'paper/ledger.json'), good); await page.press('reload'); await sleep(600);
     expect('and whole again', (await page.text()).includes('Last reload failed') ? 'still failing' : 'recovered', 'recovered');
+    // paper-v1 has ended (src/paper/book-end.js): no screen may show it as running.
+    for (const [hash, says] of [['#/', 'ENDED 2026-12-31'], ['#/crypto', 'ENDED 2026-12-31 · NO VERDICT'], ['#/paper', 'ENDED 2026-12-31 · NO VERDICT']]) {
+      await page.open(hash, 800);
+      const text = await page.text(), old = /COLLECTING|BEHIND|npm run|PAPER SIGNAL|PAPER TEST|LIVE · READ-ONLY LEDGER/.exec(text);
+      expect(`the book has ended, ${hash}`, old ? `still says ${old[0]}` : text, says);
+    }
     await app.stop();
     const alone = path.join(above, 'alone.exe');
     fs.copyFileSync(EXE, alone);
@@ -43,6 +49,8 @@ const PARTS = {
     await app.stop();
     app = await start({ port: 9383, env: { TRADING_PLATFORM_DIR: path.join(above, 'gone') } });
     expect('a setting that names no folder', await app.page.ask('paper_ledger'), "TRADING_PLATFORM_DIR doesn't name a folder");
+    await app.page.open('#/stockrecon', 3500);
+    expect('without a project folder there is no US tape, but Binance is still read', await app.page.text(), 'US tape not read', 'SPCXUSDT', /\$?\d+\.\d\d/);
     await app.stop();
   },
 
@@ -63,8 +71,11 @@ const PARTS = {
       expect(`offline, ${hash} (${Math.round((Date.now() - from) / 1000)} s)`, text, ...parts);
     };
     await says('#/', 'OFFLINE', 'CALENDAR UNAVAILABLE');
-    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', NET], ['#/stockwatch/NVDA', NET], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ']]) await says(hash, ...parts);
+    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', NET], ['#/stockwatch/NVDA', NET], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ', '— retrying']]) await says(hash, ...parts);
     fs.rmSync(cut); await offline(false);
+    let ticket = '';
+    for (let i = 0; i < 160 && !ticket.includes('SIZE AND LIMITS'); i++) { await sleep(500); ticket = await page.text(); }
+    expect('network back: the order ticket recovers without a click', ticket, 'SIZE AND LIMITS · NVDAUSDT');
     await page.open('#/', 100);
     const OPEN = /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/;
     let text = '';

@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 after(() => { globalThis.fetch = realFetch; delete globalThis.__TAURI__; });
 
-test('the four questions are the four commands, with plain values and no address', async () => {
+test('the four questions of both hubs are four commands, with plain values and no address', async () => {
   answer = async (name) => (name === 'calendar' ? [] : {});
   await fetchCalendar('2026-10-01', '2026-10-31');
   await fetchSnapshots(['NVDA', 'BRK.B']);
@@ -69,10 +69,10 @@ test('a refusal reaches the screen as its own words, old data stays, and the nex
   assert.deepEqual([ledger().status, ledger().data, ledger().error], ['stale', LEDGER, 'paper_ledger failed']);
 });
 
-test('the window may use exactly these four commands, and only host.js talks to Tauri', () => {
+test('the window may use exactly these commands, and only host.js talks to Tauri', () => {
   const file = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const { permissions, windows, remote } = JSON.parse(file('rust/app/capabilities/main.json'));
-  assert.deepEqual(permissions, ['allow-calendar', 'allow-snapshots', 'allow-bars', 'allow-paper-ledger']);
+  assert.deepEqual(permissions, ['calendar', 'snapshots', 'bars', 'paper-ledger', 'trading-days', 'stock-recon', 'stock-watch', 'ticket-contract', 'last-price', 'ticket-levels', 'ticket-plan'].map(c => `allow-${c}`));
   assert.deepEqual([windows, remote], [['main'], undefined]);
   assert.deepEqual(fs.readdirSync(new URL('../rust/app/capabilities', import.meta.url)), ['main.json']);
   // The two Binance hosts are named in the adapter, in the content policy and in the web view's host list.

@@ -2,22 +2,21 @@
 // UI · APP STATE — the exchange link, the paper ledger, the US market calendar
 //
 // All are polled here once for the whole app, so every screen reads the same
-// snapshot. The ledger is READ-ONLY in the panel: it is written exclusively
-// by `npm run paper` (tools/paper-run.js), and handed over by src/adapters/host.js.
+// snapshot. The ledger is READ-ONLY in the panel: it is the finished record of
+// paper-v1, handed over by src/adapters/host.js.
 // ══════════════════════════════════════════════════════════════════
 
 import { createStore } from './lib/store.js';
 import { ping } from '../adapters/binance.js';
-import { fetchCalendar } from '../adapters/alpaca.js';
 import { paperLedger } from '../adapters/host.js';
-import { normalizeCalendar } from '../markets/us-session.js';
+import { tradingDays } from './stocks/answers.js';
 
 export const appState = createStore({
   exchange: { status: 'connecting', rttMs: null, skewMs: null, checkedAt: null, error: null },
   ledger:   { status: 'loading', data: null, loadedAt: null, error: null },
-  // US trading days (Alpaca calendar) — the stock
-  // hub's session state is computed from these every second, no polling.
-  market:   { status: 'loading', days: null, loadedAt: null, error: null },
+  // US trading days (Alpaca calendar) and the phases they make — the stock
+  // hub looks its session state up in these every second, no polling.
+  market:   { status: 'loading', days: null, phases: null, loadedAt: null, error: null },
 });
 
 const PING_EVERY_MS = 30_000;
@@ -37,19 +36,23 @@ export async function refreshExchange() {
 export async function refreshLedger() {
   try {
     const data = await paperLedger();
-    if (!data?.book?.sleeves) throw new Error('ledger predates the panel — run `npm run paper` once to add the book description');
+    if (!data?.book?.sleeves) throw new Error('the file is not a paper ledger with a book description');
     appState.set({ ledger: { status: 'ready', data, loadedAt: Date.now(), error: null } });
   } catch (e) {
     appState.set(s => ({ ledger: { ...s.ledger, status: s.ledger.data ? 'stale' : 'error', loadedAt: Date.now(), error: e.message } }));
   }
 }
 
+let marketAsked = 0;                                      // a slow answer never replaces a newer one
 export async function refreshMarket() {
+  const id = ++marketAsked;
   const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
   try {
-    const days = normalizeCalendar(await fetchCalendar(day(-10), day(45)));
-    appState.set({ market: { status: 'ready', days, loadedAt: Date.now(), error: null } });
+    const { days, phases } = await tradingDays({ start: day(-10), end: day(45) });
+    if (id !== marketAsked) return;
+    appState.set({ market: { status: 'ready', days, phases, loadedAt: Date.now(), error: null } });
   } catch (e) {
+    if (id !== marketAsked) return;
     appState.set(s => ({ market: { ...s.market, status: s.market.days ? 'stale' : 'error', loadedAt: Date.now(), error: e.message } }));
   }
 }
