@@ -13,6 +13,7 @@ mod cboe;
 mod folder;
 mod fred;
 mod history;
+mod iex;
 mod js;
 mod long;
 mod outside;

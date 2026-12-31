@@ -5,6 +5,7 @@ use std::path::Path;
 use fetch::{Fetch, Folder, Internet, Kind};
 use lab_core::day::Day;
 use lab_crypto::not_coins::is_coin;
+use store::Data;
 
 pub const HELP: &str = "\
 lab fetch <what> --into <folder> [--refresh]
@@ -16,6 +17,7 @@ lab fetch <what> --into <folder> [--refresh]
     splits                               reverse splits up to 2024
     funds [TICKER,...]                   minute bars up to 2024; SPY and QQQ unless given
     history [TICKER,...] [--from day] [--to day]    five-minute bars of the research list
+    iex                                  five-minute bars of the same list from IEX alone, up to 2024; into data/map/iex
     macro                                FRED's series and release dates
     long                                 daily series that reach back decades, up to 2024
     cboe                                 the S&P 500 and VIX futures, up to 2024
@@ -48,7 +50,7 @@ pub fn run(root: &Path, words: &[String], options: &Options) -> Result<(), Strin
     let most = match *what {
         "funds" | "history" => 1,
         _ if kind.is_some() => 2,
-        "holes" | "calendar" | "daily" | "tickers" | "splits" | "macro" | "long" | "cboe" => 0,
+        "holes" | "calendar" | "daily" | "tickers" | "splits" | "iex" | "macro" | "long" | "cboe" => 0,
         _ => return Err(format!("no download {what}\n{HELP}")),
     };
     if let Some(more) = rest.get(most) {
@@ -83,6 +85,10 @@ pub fn run(root: &Path, words: &[String], options: &Options) -> Result<(), Strin
                 // The dates of the store that finished tests read.
                 let (from, to) = (from.unwrap_or(Day::of(2016, 1, 1)), to.unwrap_or(Day::of(2026, 12, 24)));
                 fetch.history(only.as_deref(), from, to).await
+            }
+            "iex" => {
+                let days = macro_data::calendar(&Data::find(root)?.open_stocks())?;
+                fetch.iex(&days).await
             }
             "macro" => fetch.macro_series().await,
             "long" => fetch.long_histories().await,

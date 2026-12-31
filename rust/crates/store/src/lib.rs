@@ -7,6 +7,7 @@
 
 mod crypto;
 mod figures;
+mod iex;
 mod stocks;
 
 use std::{

@@ -712,3 +712,100 @@ async fn the_history_covers_the_research_list() {
     assert_eq!(asked.collect::<BTreeSet<_>>(), list);
     assert_eq!(list.len(), 60);
 }
+
+type Query = Vec<(String, String)>;
+
+/// Two pages for every ticker, the second with a bar after the closing bell.
+struct Iex {
+    asked: Mutex<Vec<(Query, Duration)>>,
+    turns: Mutex<Turns>,
+    start: Instant,
+    /// The time of the last bar.
+    last: &'static str,
+}
+
+impl Outside for Iex {
+    async fn get(&self, source: Source<'_>, query: &[(&str, &str)]) -> Result<Answer, Trouble> {
+        assert_eq!(source, Source::AlpacaBars);
+        let query: Query = query.iter().map(|(a, b)| ((*a).into(), (*b).into())).collect();
+        let (time, next) = match query.last().unwrap().0 == "page_token" {
+            false => ("2024-07-01T13:30:00Z", r#""more""#),
+            true => (self.last, "null"),
+        };
+        let bar = |t: &str| format!(r#"{{"t":"{t}","o":1,"h":2,"l":0.5,"c":1.5,"v":10}}"#);
+        let bars = format!("{},{}", bar(time), bar(self.last));
+        let body = format!(r#"{{"bars":{{"{}":[{bars}]}},"next_page_token":{next}}}"#, query[0].1);
+        self.asked.lock().unwrap().push((query, self.start.elapsed()));
+        Ok(Answer {
+            status: 200,
+            body: body.into(),
+            wait: None,
+        })
+    }
+
+    async fn rest(&self, time: Duration) {
+        tokio::time::sleep(time).await;
+    }
+
+    fn now(&self) -> i64 {
+        self.start.elapsed().as_millis() as i64
+    }
+
+    fn turns(&self) -> &Mutex<Turns> {
+        &self.turns
+    }
+}
+
+/// IEX bars end before the sealed date, come slowly because others share the keys, and are never fetched twice.
+#[tokio::test(start_paused = true)]
+async fn iex_bars_are_unsealed_slow_and_fetched_once() {
+    let row = |date: &str| us_session::CalendarRow {
+        date: date.into(),
+        open: "09:30".into(),
+        close: "16:00".into(),
+        session_open: None,
+        session_close: None,
+    };
+    let days = us_session::normalize_calendar(&[row("2024-07-01")]);
+    let place = Place::new();
+    let folder = Folder::open(&place.0, false).unwrap();
+    let outside = |last| Iex {
+        asked: Mutex::default(),
+        turns: Mutex::default(),
+        start: Instant::now(),
+        last,
+    };
+    let ask = async |outside: &Iex| {
+        let fetch = Fetch {
+            outside,
+            folder: &folder,
+            say: &|_| {},
+        };
+        fetch.iex(&days).await
+    };
+
+    let sealed = outside("2025-01-02T14:30:00Z");
+    assert!(ask(&sealed).await.unwrap_err().starts_with("60 tickers failed"));
+    assert!(!folder.has("NVDA.bin") && !folder.has("NVDA.json"));
+
+    let good = outside("2024-07-01T20:00:00Z");
+    ask(&good).await.unwrap();
+    let asked = good.asked.lock().unwrap().clone();
+    assert_eq!(asked.len(), 120);
+    for pair in asked.windows(2) {
+        assert!(pair[1].1 - pair[0].1 >= Duration::from_millis(700));
+    }
+    for (query, _) in &asked {
+        let value = |name: &str| &query.iter().find(|q| q.0 == name).unwrap().1[..];
+        assert_eq!(
+            (value("feed"), value("adjustment"), value("timeframe")),
+            ("iex", "split", "5Min")
+        );
+        assert_eq!(value("end"), "2024-12-31T23:59:59.000Z");
+    }
+    // Only the bar inside the session is kept: six numbers of eight bytes.
+    assert_eq!(fs::read(place.0.join("NVDA.bin")).unwrap().len(), 48);
+    let again = outside("2024-07-01T20:00:00Z");
+    ask(&again).await.unwrap();
+    assert!(again.asked.lock().unwrap().is_empty());
+}
