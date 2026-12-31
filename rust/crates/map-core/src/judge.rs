@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     numbers::{Rng, student_above, student_quantile},
-    register::Question,
+    register::{Question, Way},
 };
 
 pub const BLOCKS: [usize; 3] = [14, 30, 90];
@@ -326,6 +326,10 @@ fn quarter(t: i64) -> (i32, i32) {
     (year, (month - 1) / 3)
 }
 
+/// Events compared with equals share some of them, over longer times than any block. On made-up markets the error came out up to a
+/// quarter too small (docs/research/map/events-data.md), so for these questions it is made that much larger.
+const SHARED: f64 = 1.25;
+
 /// The moments on their calendar, before anything is judged.
 struct Laid {
     moments: Vec<Moment>,
@@ -337,17 +341,21 @@ struct Laid {
 }
 
 impl Laid {
-    fn new(points: &[Point]) -> Self {
+    fn new(points: &[Point], way: Way) -> Self {
         let moments = moments(points);
         let (_, mean) = mean(&moments, |_| true);
         let calendar = Calendar::new(&moments, mean);
+        let spread = |length: usize| {
+            let mut spread = Spread::new(&calendar, length, FEWEST_BLOCKS)?;
+            if way == Way::Events {
+                spread.error *= SHARED;
+            }
+            Some((length, spread))
+        };
         Self {
             dates: independent(&moments),
             days: calendar.counts.iter().filter(|&&n| n > 0.0).count(),
-            spreads: BLOCKS
-                .iter()
-                .filter_map(|&length| Some((length, Spread::new(&calendar, length, FEWEST_BLOCKS)?)))
-                .collect(),
+            spreads: BLOCKS.iter().filter_map(|&length| spread(length)).collect(),
             moments,
             mean,
         }
@@ -409,7 +417,7 @@ pub fn coverage(points: &[Point], question: &Question, mark: f64) -> Coverage {
         }
         p.better = luck;
     }
-    let laid = Laid::new(&blind);
+    let laid = Laid::new(&blind, question.way);
     let too_few = laid.too_few(question);
     let mut by_year: Vec<(i32, usize)> = Vec::new();
     for m in &laid.moments {
@@ -461,7 +469,7 @@ pub fn answer(points: &[Point], question: &Question) -> Result<Answer, TooFew> {
 
 /// The same with fewer resamples, for simulations.
 pub fn answer_with(points: &[Point], question: &Question, effort: Effort) -> Result<Answer, TooFew> {
-    let laid = Laid::new(points);
+    let laid = Laid::new(points, question.way);
     if let Some(why) = laid.too_few(question) {
         let (dates, days) = (laid.dates, laid.days);
         return Err(TooFew { dates, days, why });

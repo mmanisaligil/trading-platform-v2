@@ -298,5 +298,7 @@ From `rust/`: `cargo run -p map-core --example simulate -- <table>`, with one of
 
 ## Found while the studies were built
 
+- **Events and their equals.** Many events are compared with the same few earlier moves, so distant events depend on each other. The studies limit how often one move is used. What was left on made-up markets like the real one: an error up to a quarter too small
+  ([events](events-data.md)). So the judge makes the error of every question of the way "events" a quarter larger, also in the smallest visible effect. Decided on 2026-12-31, before anything was frozen.
 - **The direction of a new fact** was read from the difference of both models. When the new fact is much like a base fact (the leader and the follower did almost the same), that difference follows the noise of the model without it, and a true
   lead came out as "against" in 10 of 20 made-up markets: gate 2 would have refused it. Now it is the learned forecast with the fact alone raised from the bottom to the top of its range. Gains and p never depended on it. Test: `map-crypto/tests/leads.rs`.

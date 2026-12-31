@@ -2,7 +2,7 @@
 
 use lab_core::day::{DAY, Day, HOUR};
 use map_core::{
-    Check, Compared, Cost, Learner, Point, Question, Register, Standing, Use, answer, bar, gate,
+    Check, Compared, Cost, Learner, Point, Question, Register, Standing, Use, Way, answer, bar, gate,
     gate::clears,
     judge::{Effort, answer_with, coverage, mark},
     model::{FoldReport, Side},
@@ -56,6 +56,22 @@ fn an_effect_is_found_and_noise_is_not() {
     assert!(worse.p > 0.99, "one-sided: a loss is no finding, {worse:?}");
     let both_ways = Question { side: 0, ..q };
     assert!(answer(&daily(1, 1095, |_| -0.3), &both_ways).unwrap().p < 0.0004);
+}
+
+/// Events share their equals, so their error is a quarter larger and the p goes with it.
+#[test]
+fn events_need_a_quarter_more() {
+    let plain = question("A04");
+    let events = Question {
+        way: Way::Events,
+        ..plain.clone()
+    };
+    let points = daily(1, 1095, |_| 0.2);
+    let (a, b) = (answer(&points, &plain).unwrap(), answer(&points, &events).unwrap());
+    assert!((b.error / a.error - 1.25).abs() < 1e-9 && b.mean == a.mean);
+    assert!(b.p > 2.0 * a.p && a.p < 0.01, "{} and {}", a.p, b.p);
+    let smallest = |q| coverage(&points, q, 0.01).smallest.unwrap();
+    assert!((smallest(&events) / smallest(&plain) - 1.25).abs() < 1e-9);
 }
 
 /// The worst block length counts, and neither the order of the points nor the number of threads matters.
