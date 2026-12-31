@@ -121,9 +121,8 @@ pub struct Compared {
     pub log_loss: Option<(f64, f64)>,
 }
 
-/// A fold is left out when it has fewer learning rows or days than this.
+/// A fold is left out when it has fewer learning rows than this, or fewer learning days than the question's `least_learned`.
 const FEWEST_ROWS: usize = 200;
-const FEWEST_DAYS: usize = 60;
 const LINE: [f64; 5] = [0.001, 0.01, 0.1, 1.0, 10.0];
 /// Number of trees and their depth.
 const TREES: [(usize, u32); 4] = [(60, 2), (200, 2), (60, 3), (200, 3)];
@@ -568,14 +567,14 @@ struct Split<'a> {
 }
 
 /// None when there is too little to learn from or nothing to score.
-fn split<'a>(whole: &[&'a Row<'a>], fold: &Fold) -> Option<Split<'a>> {
+fn split<'a>(whole: &[&'a Row<'a>], fold: &Fold, least_learned: usize) -> Option<Split<'a>> {
     let inside = |(from, to): (i64, i64), t: i64| from <= t && t < to;
     let before: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.learn, r.t)).collect();
     let learn: Vec<&Row> = before.iter().copied().filter(|r| r.end <= fold.learn.1).collect();
     let score: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.score, r.t)).collect();
     let mut days: Vec<i64> = learn.iter().map(|r| r.t.div_euclid(DAY)).collect();
     days.dedup();
-    let enough = learn.len() >= FEWEST_ROWS && days.len() >= FEWEST_DAYS && !score.is_empty();
+    let enough = learn.len() >= FEWEST_ROWS && days.len() >= least_learned && !score.is_empty();
     enough.then(|| Split {
         over_border: before.len() - learn.len(),
         learn,
@@ -587,7 +586,7 @@ fn split<'a>(whole: &[&'a Row<'a>], fold: &Fold) -> Option<Split<'a>> {
 pub fn scored(rows: &[Row], folds: &[Fold], question: &Question) -> Vec<Point> {
     let whole = whole(rows, question.measure);
     (folds.iter())
-        .filter_map(|fold| split(&whole, fold))
+        .filter_map(|fold| split(&whole, fold, question.least_learned))
         .flat_map(|s| s.score)
         .map(|r| Point {
             t: r.t,
@@ -623,7 +622,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
             learn,
             score,
             over_border,
-        }) = split(&whole, fold)
+        }) = split(&whole, fold, question.least_learned)
         else {
             all.skipped.push(*fold);
             continue;

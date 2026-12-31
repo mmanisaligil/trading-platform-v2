@@ -43,6 +43,7 @@ fn question(side: i8) -> Question {
         folds: folds(Market::Crypto),
         least: 20,
         least_days: 0,
+        least_learned: 60,
         base: Vec::new(),
         new: Vec::new(),
     }
