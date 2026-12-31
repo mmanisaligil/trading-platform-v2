@@ -1,7 +1,7 @@
 //! Which earlier moves an event is compared with, on lists written by hand.
 
 use lab_core::day::HOUR;
-use map_crypto::equals::{Candidate, Kind, Limit, choose};
+use map_crypto::equals::{Candidate, Kind, Limit, Near, choose};
 
 fn plain(t: i64, size: f32) -> Candidate {
     Candidate {
@@ -95,6 +95,7 @@ fn the_limit_counts_moments_and_age_and_says_so() {
     let limit = Limit {
         moments: 2,
         age: i64::MAX,
+        ..Limit::NONE
     };
     let (choices, tally) = choose(&all, |_| true, limit);
     let limited: Vec<bool> = choices.iter().map(|c| c.limited).collect();
@@ -107,6 +108,7 @@ fn the_limit_counts_moments_and_age_and_says_so() {
     let young = Limit {
         moments: 9,
         age: 114 * HOUR,
+        ..Limit::NONE
     };
     assert_eq!(chosen(&all, young), Some(vec![6, 7, 8, 9, 10]));
     let (choices, tally) = choose(
@@ -127,7 +129,47 @@ fn only_scored_events_use_up_a_comparison() {
     let once = Limit {
         moments: 1,
         age: i64::MAX,
+        ..Limit::NONE
     };
     let (choices, tally) = choose(&all, |t| t >= 200 * HOUR, once);
     assert_eq!((choices.len(), tally.events), (1, 1));
+}
+
+#[test]
+fn a_move_that_is_too_far_away_is_no_comparison() {
+    let near = Limit {
+        near: Near {
+            size: (0.5, 0.25),
+            volatility: 1.0,
+            bitcoin: 1.0,
+        },
+        ..Limit::NONE
+    };
+    // A quarter of the size is more than half a unit here: 3 to 5 are near enough for 4.
+    let edge = [
+        (3.0, 0.0, 0.0),
+        (5.0, 0.0, 0.0),
+        (4.0, 1.0, 0.0),
+        (4.0, 0.0, -1.0),
+        (4.0, 0.0, 0.0),
+    ];
+    let all = |change: (usize, [f32; 3])| -> Vec<Candidate> {
+        let mut all: Vec<Candidate> = (1..)
+            .zip(edge)
+            .map(|(t, (a, b, c))| Candidate {
+                at: [a, b, c],
+                ..plain(t, a)
+            })
+            .collect();
+        all[change.0].at = change.1;
+        all.push(event(100, 4.0));
+        all
+    };
+    assert!(chosen(&all((4, [4.0, 0.0, 0.0])), near).is_some());
+    for far in [[2.9, 0.0, 0.0], [5.1, 0.0, 0.0], [4.0, 1.1, 0.0], [4.0, 0.0, 1.1]] {
+        let all = all((4, far));
+        assert_eq!(chosen(&all, near), None, "{far:?}");
+        assert_eq!(choose(&all, |_| true, near).1.too_far, 1);
+        assert!(chosen(&all, Limit::NONE).is_some());
+    }
 }

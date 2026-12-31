@@ -2,10 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use lab_core::day::DAY;
-
 use super::{
-    Counts, Gain, LARGE, Large, When,
+    Counts, Gain, LARGE, Large,
     asked::Forced,
     market::{Eye, Raw, World},
     waves,
@@ -22,10 +20,9 @@ pub fn rows(world: &World, large: &Large, gain: Gain, ahead: usize) -> Result<Ve
     let size = table.compute(columns[0]).expect("a fact of the table");
     let mut places = Vec::new();
     for coin in 0..table.coins.len() {
-        for (hour, &t) in table.hours.iter().enumerate() {
-            let now = large.when == When::Hours || t % DAY == 0;
+        for hour in 0..table.hours.len() {
             let read = (hour + ahead).min(table.hours.len() - 1);
-            if now && f64::from(size[table.at(coin, read)]).abs() >= LARGE && table.busy(coin, hour) {
+            if f64::from(size[table.at(coin, read)]).abs() >= LARGE && table.busy(coin, hour) {
                 places.push((coin, hour));
             }
         }

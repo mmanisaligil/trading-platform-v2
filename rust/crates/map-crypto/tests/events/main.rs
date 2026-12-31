@@ -32,8 +32,8 @@ fn market(id: &str, effect: f64, seed: u64) -> Truth {
         "C02" => (Kind::Hourly, 0.0, bp),
         // It counts every four hours for as long as the fall is part of the last day.
         "E01" => (Kind::Crash, 6.0 * bp, 6.0 * bp),
-        "E02" => (Kind::Daily, bp, bp),
-        "E03" | "E04" => (Kind::Daily, bp, 0.0),
+        "E02" => (Kind::Crash, bp, bp),
+        "E03" | "E04" => (Kind::Crash, bp, 0.0),
         "E05" => (Kind::Together, bp, 0.0),
         "C15" => (Kind::Forced, bp, 0.0),
         "G04" => (Kind::Early, effect, 0.0),
@@ -344,7 +344,7 @@ fn one_comparison_serves_no_more_moments_than_the_limit_says() {
         with(Limit::NONE),
         with(Limit {
             moments: 3,
-            age: i64::MAX,
+            ..Limit::NONE
         }),
     );
     assert!(free.most > 3 && held.most == 3, "{} and {}", free.most, held.most);

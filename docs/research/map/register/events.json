@@ -68,7 +68,7 @@
       "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span, in the direction of the move; the event minus the average of its five",
       "event": "A rest of at least 2.5 units within the hour, with spot demand and futures demand of that hour both in the top 30% of the 720 hours before, counted in the direction of the move",
-      "equals": "Five earlier large moves in the same direction without both demands of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier large moves in the same direction without both demands, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and 1 in Bitcoin's move. Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto",
       "least": 200
     },
@@ -86,7 +86,7 @@
       "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span, against the direction of the move; the event minus the average of its five",
       "event": "A rest of at least 2.5 units within the hour, with futures demand of that hour in the top 30% and spot demand in the lower half of the 720 hours before, counted in the direction of the move",
-      "equals": "Five earlier large moves in the same direction without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier large moves in the same direction without this, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and 1 in Bitcoin's move. Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto",
       "least": 200
     },
@@ -104,7 +104,7 @@
       "moments": "Every full hour UTC inside the free first days of the months, without midnight",
       "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
       "event": "An hour in which the coin fell, with forced sales above zero whose share of usual trading is in the top 5% of all hours of busy coins on the free days of the same part so far",
-      "equals": "Five earlier hours of the same part in which a busy coin fell without a wave and whose outcome was over before the decision: the nearest in size of the coin's move, volatility before it and Bitcoin's move, each in units (straight distance). Each serves at most 5 moments. Fewer than five: the event is left out",
+      "equals": "Five earlier hours of the same part in which a busy coin fell without a wave and whose outcome was over before the decision: the nearest in size of the coin's move, volatility before it and Bitcoin's move, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and 1 in Bitcoin's move. Each serves at most 5 moments. Fewer than five: the event is left out",
       "folds": "free-days",
       "least": 20,
       "least_days": 20
@@ -138,7 +138,7 @@
       "span": "1d",
       "who": "The 50 busiest coins of the day",
       "market": "crypto",
-      "moments": "Midnight UTC",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off",
       "event": "A rest of −2.5 units or less over the last 24 hours",
       "equals": "Nothing: the event's own result counts",
@@ -156,10 +156,10 @@
       "span": "1d",
       "who": "The 50 busiest coins of the day",
       "market": "crypto",
-      "moments": "Midnight UTC",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off, with its sign turned; the event minus the average of its five",
       "event": "A rest of −2.5 units or less over the last 24 hours, with spot demand of those 24 hours in the lowest 30% of the 720 hours before",
-      "equals": "Five earlier falls of −2.5 units or less within 24 hours, seen at midnight, without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier falls of −2.5 units or less within 24 hours without this, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 1 or 50% of the event's size, whichever is more, in size, 2 in volatility and 2 in Bitcoin's move (twice the distance of the other questions, because with theirs too few dates were left: decided from counts alone). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto",
       "least": 200
     },
@@ -174,10 +174,10 @@
       "span": "1d",
       "who": "The 50 busiest coins of the day",
       "market": "crypto",
-      "moments": "Midnight UTC",
+      "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off; the event minus the average of its five",
       "event": "A rest of +2.5 units or more over the last 24 hours, with more open contracts than 24 hours before and spot demand of those 24 hours in the top 30% of the 720 hours before",
-      "equals": "Five earlier rises of +2.5 units or more within 24 hours, seen at midnight, without both of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier rises of +2.5 units or more within 24 hours without both, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and 1 in Bitcoin's move. Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto-late",
       "least": 200
     },
@@ -195,7 +195,7 @@
       "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract minus its shares of Bitcoin's and Ether's (least squares over the 60 days before, fixed at the decision), all from the first price after the decision over a full span. The intercept isn't taken off; the event minus the average of its five",
       "event": "A rest of −2.5 units or less within the hour, in an hour in which at least five of the 50 coins fell by 2.5 units or more",
-      "equals": "Five earlier falls of the rest of −2.5 units or less within an hour in which fewer than five coins fell so of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier falls of the rest of −2.5 units or less within an hour in which fewer than five coins fell so, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and any distance in Bitcoin's move (when five coins fall together Bitcoin nearly always falls too, so a limit there would take the question away). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto",
       "least": 200
     },
@@ -229,7 +229,7 @@
       "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
       "event": "A rest of −2.5 units or less within the hour, with the change of open contracts in that hour in the lowest 10% of the 720 hours before",
-      "equals": "Five earlier falls of −2.5 units or less within the hour without this of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier falls of −2.5 units or less within the hour without this, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 0.5 or 25% of the event's size, whichever is more, in size, 1 in volatility and 1 in Bitcoin's move. Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto-late",
       "least": 200
     },
@@ -247,7 +247,7 @@
       "moments": "Every full hour UTC. After a large move, in whichever direction and with or without the condition, the same coin counts again only when the span is over",
       "outcome": "In bp, simple return of the coin's contract from the first price after the decision over a full span; the event minus the average of its five",
       "event": "A rest of −2.5 units or less within the hour, with the depth within 1% of the price in the hour before in the lowest third of the 720 hours before",
-      "equals": "Five earlier falls of −2.5 units or less within the hour into any other depth of any of the 50 coins whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
+      "equals": "Five earlier falls of −2.5 units or less within the hour into any other depth, of any of the 50 coins, whose outcome was over before the decision: the nearest in size, volatility before the move and Bitcoin's move over the same time, each in units (straight distance). In units, none may be further from the event than 1 or 50% of the event's size, whichever is more, in size, 2 in volatility and 2 in Bitcoin's move (twice the distance of the other questions, because with theirs too few dates were left: decided from counts alone). Each serves at most 20 moments, all within 90 days after it. Fewer than five: the event is left out",
       "folds": "crypto-2023-whole",
       "least": 100
     },

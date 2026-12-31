@@ -117,6 +117,7 @@ fn limits() -> Vec<(&'static str, Limit)> {
     let of = |moments: u32, days: i64| Limit {
         moments,
         age: days.saturating_mul(DAY),
+        ..Limit::NONE
     };
     vec![
         ("no limit", Limit::NONE),
@@ -150,6 +151,7 @@ fn question() -> Question {
         folds: folds(Market::Crypto),
         least: 20,
         least_days: 0,
+        least_learned: 0,
         base: Vec::new(),
         new: Vec::new(),
     }

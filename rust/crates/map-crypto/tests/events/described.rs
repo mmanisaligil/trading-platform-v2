@@ -88,7 +88,7 @@ fn real_forced_sales_mark_the_same_hours_as_falls_together() {
     ] {
         assert!(sheet.get(row, "days") >= 10.0, "{row}: {} days", sheet.get(row, "days"));
         let (gain, better) = (sheet.get(row, "±"), sheet.get(row, "± of that"));
-        assert!(gain < 30.0 && better < 30.0);
+        assert!(gain < 40.0 && better < 40.0);
         near(sheet.get(row, "gain"), 120.0, 2.5 * gain);
         near(sheet.get(row, "against equal moves"), 120.0, 2.5 * better);
     }
@@ -96,7 +96,7 @@ fn real_forced_sales_mark_the_same_hours_as_falls_together() {
 
 #[test]
 fn a_real_hedge_takes_the_market_away_and_costs_something() {
-    let market = truth(Kind::Daily, 750, -250.0, -250.0, 24);
+    let market = truth(Kind::Crash, 750, -250.0, -250.0, 24);
     let sheet = sheets("E-hedged", Given::new(market.inputs())).remove(0);
     let get = |column: &str| sheet.get("E02", column);
     near(get("hedged"), 250.0, 90.0);

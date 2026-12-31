@@ -43,6 +43,19 @@ fn the_register_asks_what_the_program_answers() {
                 )
             };
             assert!(equals.contains(&words), "{}: {equals}", asked.id);
+            let near = asked.limit().near;
+            let bitcoin = if near.bitcoin.is_finite() {
+                near.bitcoin.to_string()
+            } else {
+                "any distance".into()
+            };
+            let words = format!(
+                "none may be further from the event than {} or {}% of the event's size, whichever is more, in size, {} in volatility and {bitcoin} in Bitcoin's move",
+                near.size.0,
+                100.0 * near.size.1,
+                near.volatility
+            );
+            assert!(equals.contains(&words), "{}: {words} isn't in {equals}", asked.id);
         }
     }
 }

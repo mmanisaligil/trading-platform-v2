@@ -16,9 +16,7 @@ pub enum Kind {
     /// Single hours with a large move of the coin itself. Half of them are marked: bought on both markets, open contracts fall, and
     /// the book was thin before. The others are bought with futures only.
     Hourly,
-    /// The same for whole days, from midnight to midnight. Marked: spot demand and open contracts go with it.
-    Daily,
-    /// Moves as large as those of a day, within one hour.
+    /// Moves as large as those of a day, within one hour. Marked: spot demand of the hours before and open contracts go with it.
     Crash,
     /// As `Hourly` without the marks, and hours in which seven coins fall together. Those are the marked ones.
     Together,
@@ -111,22 +109,14 @@ impl Truth {
                     s.own[h] = way * large * OWN;
                     after(&mut s.own, h + 1, way, false);
                 }
-                Kind::Daily if h % 24 == 0 && rare < 0.08 => {
-                    // 20% up or 20% down over the day. Equal steps both ways would make a holder rich, as the steps add up.
-                    let step = 1e4 * ((1.0 + 0.2 * way).powf(1.0 / 24.0) - 1.0);
-                    for i in h..(h + 24).min(n) {
-                        s.own[i] += step;
-                        if half {
-                            s.spot[i] += 0.4 * way;
-                            s.contracts[i] += 0.004;
-                        } else {
-                            s.contracts[i] -= 0.004;
-                        }
-                    }
-                    after(&mut s.own, h + 24, way, half);
-                }
                 Kind::Crash if rare < 0.003 => {
                     s.own[h] = 30.0 * way * OWN;
+                    if half {
+                        s.spot[h.saturating_sub(11)..=h]
+                            .iter_mut()
+                            .for_each(|x| *x += 0.6 * way);
+                    }
+                    s.contracts[h] = if half { 0.1 } else { -0.1 };
                     after(&mut s.own, h + 1, way, half);
                 }
                 Kind::Forced if rare < self.chance(h) => {

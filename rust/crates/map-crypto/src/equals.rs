@@ -3,7 +3,7 @@
 //! **An event is compared with the five earlier moves** in the same direction, without the condition that is asked about, whose outcome
 //! was over when the event was decided on: the nearest in size, volatility before the move and Bitcoin's move, each in units. Near means
 //! the straight distance over the three numbers as they are. The same distance twice: the earlier one, then the first name.
-//! With fewer than five the event is left out.
+//! None may be too far away ([`Near`]). With fewer than five the event is left out.
 //!
 //! **Nothing here sees an outcome.** A move only says when its outcome was over, so a choice can't depend on a gain.
 //!
@@ -42,19 +42,48 @@ impl Candidate {
     }
 }
 
-/// How often one move may serve as a comparison.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How far a comparison may be from its event, in units.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Near {
+    /// The size may differ by so much, or by this share of the event's own size if that is more. Without the share the largest moves would
+    /// have no comparisons at all.
+    pub size: (f32, f32),
+    pub volatility: f32,
+    pub bitcoin: f32,
+}
+
+impl Near {
+    pub const ANY: Self = Self {
+        size: (f32::INFINITY, 0.0),
+        volatility: f32::INFINITY,
+        bitcoin: f32::INFINITY,
+    };
+
+    fn holds(self, event: &Candidate, other: &Candidate) -> bool {
+        let reach = [
+            self.size.0.max(self.size.1 * event.at[0]),
+            self.volatility,
+            self.bitcoin,
+        ];
+        (0..3).all(|i| (event.at[i] - other.at[i]).abs() <= reach[i])
+    }
+}
+
+/// Which moves may serve as a comparison, and how often.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Limit {
     /// For so many moments. Several coins at one moment are one date for the judge, so they are one use here.
     pub moments: u32,
     /// And only for events at most so many milliseconds after it.
     pub age: i64,
+    pub near: Near,
 }
 
 impl Limit {
     pub const NONE: Self = Self {
         moments: u32::MAX,
         age: i64::MAX,
+        near: Near::ANY,
     };
 }
 
@@ -77,11 +106,13 @@ pub struct Tally {
     pub events: usize,
     /// Size, volatility or Bitcoin's move wasn't known.
     pub unknown: usize,
-    /// Fewer than five earlier equal moves, with or without the limit.
+    /// Fewer than five earlier moves of the kind, however far.
     pub too_few: usize,
-    /// Five were there, but the limit left fewer.
+    /// Five were there, but fewer were near enough.
+    pub too_far: usize,
+    /// Five were near enough, but age and uses left fewer.
     pub too_few_by_limit: usize,
-    /// Kept, with another five than without the limit.
+    /// Kept, with another five than without the limit on age and uses.
     pub limited: usize,
     pub kept: usize,
     /// How many different moves were used, and the largest number of moments one was used for.
@@ -129,6 +160,11 @@ pub fn choose(all: &[Candidate], scored: impl Fn(i64) -> bool, limit: Limit) -> 
         }));
         if near.len() < EQUALS {
             tally.too_few += 1;
+            continue;
+        }
+        near.retain(|&(_, i)| limit.near.holds(event, &all[i]));
+        if near.len() < EQUALS {
+            tally.too_far += 1;
             continue;
         }
         // The list is in the order of time and names, so its places break ties.

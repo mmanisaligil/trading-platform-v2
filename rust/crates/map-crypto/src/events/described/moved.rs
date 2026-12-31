@@ -5,6 +5,8 @@ use std::{collections::HashMap, sync::Arc};
 use lab_core::day::{Day, HOUR};
 use outcomes::funding::paid;
 
+use crate::equals::Limit;
+
 use super::{
     super::{
         Asked, Condition, Events, Judged, LIMIT_FREE_DAYS, Large, Rule, Trick,
@@ -227,7 +229,11 @@ pub fn liquidations(source: &Arc<dyn Source>) -> Result<Vec<Sheet>, String> {
         ..HOURLY_FALL
     };
     let asked = of_the_rest("E05-liquidations", Rule::Large(large), 4 * HOUR, BACK);
-    let real = Events::with(asked, source.clone(), LIMIT_FREE_DAYS, Trick::default());
+    let limit = Limit {
+        near: Asked::of("E05").limit().near,
+        ..LIMIT_FREE_DAYS
+    };
+    let real = Events::with(asked, source.clone(), limit, Trick::default());
     let mut sheet = Sheet::new("Falls in hours of many forced sales", &NUMBERS);
     sheet.push("five coins with a wave of forced sales", numbers(&real.judged(None)?.0));
     let mut falls = of(Asked::of("E05"), source)?;

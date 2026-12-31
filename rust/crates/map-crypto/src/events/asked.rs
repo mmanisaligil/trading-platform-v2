@@ -4,10 +4,17 @@ use lab_core::day::{DAY, Day, HOUR};
 use map_core::{Family, Fold, Market, Measure, Question, Way, folds};
 
 use super::market::SHUT;
-use crate::equals::Limit;
+use crate::equals::{Limit, Near};
 
 /// A rest of so many units is large.
 pub const LARGE: f64 = 2.5;
+
+/// How far a comparison may be from its event: the same for all event questions, and the same as E07's.
+pub const NEAR: Near = Near {
+    size: (0.5, 0.25),
+    volatility: 1.0,
+    bitcoin: 1.0,
+};
 
 /// How often one move may serve as a comparison. Fixed from made-up markets (docs/research/map/events-data.md), never from a result.
 /// Distant events that share comparisons err together, and the judge only sees that within his longest blocks, 90 days. A longer age
@@ -15,11 +22,13 @@ pub const LARGE: f64 = 2.5;
 pub const LIMIT: Limit = Limit {
     moments: 20,
     age: 90 * DAY,
+    near: NEAR,
 };
 /// The free days lie a month apart, so an age would leave three of them.
 pub const LIMIT_FREE_DAYS: Limit = Limit {
     moments: 5,
     age: i64::MAX,
+    near: NEAR,
 };
 
 /// From this day on Binance reported at most one forced sale a second for each contract.
@@ -30,14 +39,6 @@ pub const CAPPED_FROM: i64 = store::map::LIQUIDATIONS_CAPPED_FROM.start();
 pub enum Gain {
     Coin,
     Rest,
-}
-
-/// When a decision is taken.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum When {
-    Hours,
-    /// "Daily questions: at midnight UTC."
-    Midnights,
 }
 
 /// Is it true? It gets the direction of the move and the facts of [`Large::facts`], all of them known.
@@ -59,7 +60,6 @@ pub struct Large {
     pub over: &'static str,
     /// Only rises, only falls, or both.
     pub rising: Option<bool>,
-    pub when: When,
     pub facts: &'static [&'static str],
     /// None: every large move is an event, and there is nothing to compare it with.
     pub condition: Option<Condition>,
@@ -102,6 +102,8 @@ pub struct Asked {
     pub plan: Plan,
     pub least: usize,
     pub least_days: usize,
+    /// How many times the usual distance a comparison may be away. More than once only where too few events were left, by counts alone.
+    pub wide: f32,
 }
 
 pub(super) const TOP: f64 = 0.7;
@@ -114,7 +116,6 @@ pub(super) fn along(rising: bool, place: f64) -> f64 {
 pub(super) const HOURLY: Large = Large {
     over: "1h",
     rising: None,
-    when: When::Hours,
     facts: &[],
     condition: None,
     forced: None,
@@ -126,7 +127,6 @@ pub(super) const HOURLY_FALL: Large = Large {
 const DAILY_FALL: Large = Large {
     over: "1d",
     rising: Some(false),
-    when: When::Midnights,
     facts: &[],
     condition: None,
     forced: None,
@@ -144,6 +144,7 @@ pub(super) const fn asked(id: &'static str, rule: Rule, span: i64, with: f64) ->
         plan: Plan::Years,
         least: 200,
         least_days: 0,
+        wide: 1.0,
     }
 }
 
@@ -184,27 +185,22 @@ pub const ASKED: [Asked; 12] = [
         least_days: 20,
         ..asked("C15", Rule::Waves, HOUR, BACK)
     },
-    of_the_rest(
-        "E01",
-        Rule::Large(Large {
-            when: When::Hours,
-            ..DAILY_FALL
-        }),
-        4 * HOUR,
-        BACK,
-    ),
+    of_the_rest("E01", Rule::Large(DAILY_FALL), 4 * HOUR, BACK),
     of_the_rest("E02", Rule::Large(DAILY_FALL), DAY, BACK),
     // "Less than the others": the bet is that the fall goes on.
-    of_the_rest(
-        "E03",
-        Rule::Large(Large {
-            facts: &["spot-demand-1d-place"],
-            condition: Some(|_, x| x[0] <= 0.3),
-            ..DAILY_FALL
-        }),
-        DAY,
-        ON,
-    ),
+    Asked {
+        wide: 2.0,
+        ..of_the_rest(
+            "E03",
+            Rule::Large(Large {
+                facts: &["spot-demand-1d-place"],
+                condition: Some(|_, x| x[0] <= 0.3),
+                ..DAILY_FALL
+            }),
+            DAY,
+            ON,
+        )
+    },
     Asked {
         plan: Plan::Late,
         ..of_the_rest(
@@ -249,6 +245,7 @@ pub const ASKED: [Asked; 12] = [
     Asked {
         plan: Plan::Year2023,
         least: 100,
+        wide: 2.0,
         ..asked(
             "G02",
             Rule::Large(Large {
@@ -298,10 +295,22 @@ impl Asked {
     }
 
     pub fn limit(&self) -> Limit {
-        match self.plan {
+        let limit = match self.plan {
             Plan::FreeDays => LIMIT_FREE_DAYS,
             _ => LIMIT,
-        }
+        };
+        // When five coins fall together Bitcoin nearly always falls too: that is almost E05's condition.
+        let bitcoin = if self.id == "E05" {
+            f32::INFINITY
+        } else {
+            NEAR.bitcoin * self.wide
+        };
+        let near = Near {
+            size: (NEAR.size.0 * self.wide, NEAR.size.1 * self.wide),
+            volatility: NEAR.volatility * self.wide,
+            bitcoin,
+        };
+        Limit { near, ..limit }
     }
 
     /// Is an event held against five equal moves, or does its own result count?
@@ -339,6 +348,7 @@ impl Asked {
             folds: self.folds(),
             least: self.least,
             least_days: self.least_days,
+            least_learned: 0,
             base: Vec::new(),
             new: Vec::new(),
         }
