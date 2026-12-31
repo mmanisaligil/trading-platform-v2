@@ -70,4 +70,4 @@ The lists begin on 2016-04-01, because they need 60 sessions of volume, and a pl
 ## Described, not run
 
 - **E07 by trading volume and by spread.** The spread is estimated from daily prices, because no quotes are on disk.
-- **Strong index, weak members, 2018 to 2021.** The question names 7 days; this program finds **8**: 2018-07-24, 2018-10-17, 2020-07-31, 2020-12-28, 2021-01-25, 2021-06-14, 2021-09-29 and 2021-11-04. Strong means SPY's day is in the top third of the 30 sessions before, weak that fewer than half of the 500 rose. The definitions weren't adjusted to get 7.
+- **Strong index, weak members, 2018 to 2021.** The question names 7 days; this program finds **8**: 2018-07-24, 2018-10-17, 2020-07-31, 2020-12-28, 2021-01-25, 2021-06-14, 2021-09-29 and 2021-11-04. Strong means SPY's day is in the top third of the 30 sessions before, weak that fewer than half of the 500 rose. The definitions weren't adjusted to get 7. The earlier count's own list of 500 isn't recorded, so the difference isn't explained.

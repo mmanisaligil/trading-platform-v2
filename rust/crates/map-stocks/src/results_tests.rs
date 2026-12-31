@@ -111,6 +111,23 @@ fn equals_are_earlier_near_and_without_results() {
     assert!(uses.values().all(|&n| n <= MOST_USES));
 }
 
+#[test]
+fn without_a_price_at_the_entry_there_is_no_event() {
+    let mut market = Plan::default().market();
+    let before = events(&market).0;
+    let gone = &before[before.len() / 2];
+    let (session, stock) = (gone.session, gone.half.stock);
+    let listed = (market.lists[session].iter_mut()).find(|l| l.stock == stock).unwrap();
+    listed.entry = f64::NAN;
+    assert!(
+        listed.ten.is_finite(),
+        "the price before the decision is still there, and doesn't take its place"
+    );
+    let after = events(&market).0;
+    assert!(!after.iter().any(|e| (e.session, e.half.stock) == (session, stock)));
+    assert!(after.iter().all(|e| e.better().is_finite()));
+}
+
 /// The judge's leak check doesn't cover the equals of events, so this one does.
 #[test]
 fn another_future_changes_neither_events_nor_their_equals() {
