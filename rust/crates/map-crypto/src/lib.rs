@@ -1,3 +1,4 @@
-//! The crypto studies of the map (docs/ROADMAP.md, stage 2).
-//!
-//! Not built yet: docs/MAP-DESIGN.md says what belongs here.
+//! The crypto studies of the map (docs/ROADMAP.md, stage 2). docs/MAP-DESIGN.md says what belongs here.
+
+pub mod equals;
+pub mod events;
