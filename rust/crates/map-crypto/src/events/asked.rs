@@ -245,7 +245,6 @@ pub const ASKED: [Asked; 12] = [
     Asked {
         plan: Plan::Year2023,
         least: 100,
-        wide: 2.0,
         ..asked(
             "G02",
             Rule::Large(Large {

@@ -10,15 +10,15 @@ cargo run -r -p cli -- fetch map <what> --into C:/MM/trading-platform/strategy-s
 
 `<what>`: `open-interest`, `premium`, `depth`, `minutes`, `spot-seconds`, `futures-seconds`, `liquidations`, `books`, `first-day-trades`, `coinbase`, `figures`, `funds`. After it, contracts can be named (`depth BTCUSDT,ETHUSDT`). `check` prints the table of usable days below, `faults` the list of faulty open interest.
 
-**Still loading on 2026-12-31, 16:20,** in this order: futures seconds from June 2021 on, spot seconds from February 2020 on, depth beyond Bitcoin, Ether, SOL, DOGE and 1000SHIB, then trades and books of the free days beyond Bitcoin and Ether. That is about 75 GB. The program takes at most 4 MB/s, two thirds of the line, because the recorder shares it: five to six hours. **To go on,** from `rust/` in Git Bash, as often as needed (a second run beside a first one is refused):
+**All that the 88 questions need is there** since 2026-12-31, 23:18. Still loading are only the trades and books of the free days for the ten coins beside Bitcoin and Ether, which no question uses. The program takes at most 4 MB/s, two thirds of the line, because the recorder shares it. **To go on,** from `rust/` in Git Bash, as often as needed (a second run beside a first one is refused):
 
 ```
-for w in futures-seconds spot-seconds depth first-day-trades books; do cargo run -r -p cli -- fetch map $w --into C:/MM/trading-platform/strategy-selector/data/map; done
+for w in first-day-trades books; do cargo run -r -p cli -- fetch map $w --into C:/MM/trading-platform/strategy-selector/data/map; done
 ```
 
 **How far it is:** `fetch map check` prints the table of usable days from what is on the disk (a minute). One kind after the other, on purpose: Tardis' server is far away and gets only 30 kB/s while another download fills the line. When all is there, put the output of `check` in place of the table below.
 
-**Not checked yet, because it isn't there:** spot seconds after January 2020; futures seconds after May 2021 (every month so far has all its days; the archive also holds odd files named `part-…` for Bitcoin, which are not used); depth of thin contracts, where empty levels are most likely; the books of the ten coins beside Bitcoin and Ether.
+**Not checked yet:** the books of the ten coins beside Bitcoin and Ether. In the archive of the futures' seconds lie odd files named `part-…` for Bitcoin, which are not used.
 
 ## What is there
 
@@ -27,9 +27,9 @@ for w in futures-seconds spot-seconds depth first-day-trades books; do cargo run
 | `open-interest/` | Open interest and ratios, 5 minutes | Bitcoin from 2020-09, the rest from 2021-12, to 2023 | 214 | 0.8 GB | complete |
 | `premium-1m/` | Premium, 1 minute | 2020 to 2023 | 215 | 3.7 GB | complete |
 | `futures-1m/` | Futures, 1 minute | 2020 to 2023 | 163 | 7.2 GB | complete |
-| `depth/` | Depth, 1 minute | 2023 | 5 so far | 44 MB each | loading |
-| `futures-1s/` | Futures, 1 second | 2020 to 2023 | 2 | about 9 GB | 2020-01 to 2021-05 there |
-| `spot-1s/` | Spot, 1 second | 2020 to 2023 | 2 | about 9 GB | 2020-01 there |
+| `depth/` | Depth, 1 minute | 2023 | 167 | 5.8 GB | complete |
+| `futures-1s/` | Futures, 1 second | 2020 to 2023 | 2 | 8.5 GB | complete |
+| `spot-1s/` | Spot, 1 second | 2020 to 2023 | 2 | 8.5 GB | complete |
 | `first-days/liquidations/` | Forced sales | 48 days | all | 60 MB | complete |
 | `first-days/book/` | Best five prices | 48 days | 12 a day | about 55 GB | Bitcoin and Ether there |
 | `first-days/trades-1s/` | Trades by the second | 48 days | 12 a day | about 2 GB | Bitcoin and Ether there |
@@ -57,15 +57,15 @@ A day is complete when at least 98% of its rows are there. "Days traded" counts 
 | Futures by the minute | 2021 | 115 | 36124 | 36083 | 41 | 0 |
 | Futures by the minute | 2022 | 128 | 43143 | 43127 | 16 | 0 |
 | Futures by the minute | 2023 | 156 | 50461 | 50425 | 36 | 0 |
-| Depth by the minute | 2023 | 5 | 1825 | 1719 | 95 | 11 |
-| Spot by the second | 2020 | 2 | 732 | 89 | 2 | 641 |
-| Spot by the second | 2021 | 2 | 730 | 0 | 0 | 730 |
-| Spot by the second | 2022 | 2 | 730 | 0 | 0 | 730 |
-| Spot by the second | 2023 | 2 | 730 | 0 | 0 | 730 |
+| Depth by the minute | 2023 | 167 | 50869 | 48113 | 2398 | 358 |
+| Spot by the second | 2020 | 2 | 732 | 716 | 16 | 0 |
+| Spot by the second | 2021 | 2 | 730 | 718 | 12 | 0 |
+| Spot by the second | 2022 | 2 | 730 | 730 | 0 | 0 |
+| Spot by the second | 2023 | 2 | 730 | 728 | 2 | 0 |
 | Futures by the second | 2020 | 2 | 732 | 732 | 0 | 0 |
-| Futures by the second | 2021 | 2 | 730 | 271 | 0 | 459 |
-| Futures by the second | 2022 | 2 | 730 | 0 | 0 | 730 |
-| Futures by the second | 2023 | 2 | 730 | 0 | 0 | 730 |
+| Futures by the second | 2021 | 2 | 730 | 730 | 0 | 0 |
+| Futures by the second | 2022 | 2 | 730 | 730 | 0 | 0 |
+| Futures by the second | 2023 | 2 | 730 | 730 | 0 | 0 |
 | Coinbase by the minute | 2021 | 2 | 730 | 728 | 2 | 0 |
 | Coinbase by the minute | 2022 | 2 | 730 | 728 | 2 | 0 |
 | Coinbase by the minute | 2023 | 2 | 730 | 726 | 4 | 0 |
@@ -126,7 +126,7 @@ Binance archive, `premiumIndexKlines`, the same contracts, 2020 to 2023. The bar
 Binance archive, `bookDepth`: coins and dollars within 1, 2, 3, 4 and 5% on both sides, contracts that were ever among the 52 busiest in 2023. The archive has a snapshot about every half minute; the last one of each minute is kept with its second, and may be used from the end of the minute on.
 
 - **It begins on 2023-01-01.** There is nothing for 2020 to 2022.
-- **Missing for all contracts:** 2023-02-08 and 09 whole; most of 2023-02-07, 2023-02-10, 2023-02-22, 2023-03-17 and 2023-01-28. The longest gap is 70 hours. SOL also lacks 2023-11-13.
+- **Missing for all contracts:** 2023-02-08 and 09 whole; most of 2023-02-07, 2023-02-10, 2023-02-22, 2023-03-17 and 2023-01-28. The longest gap is 70 hours. Some contracts lack single days in autumn: 28 of them 2023-11-16, 20 of them 2023-11-01, 16 of them 2023-11-13 (SOL too), 12 of them 2023-10-29, 11 of them 2023-08-20, 6 of them 2023-11-06, LINK 2023-07-13. BNX lacks its pause in February.
 - The five levels always increase, and dollars ÷ coins lies where it should.
 - Checked on Bitcoin, Ether, SOL, DOGE and 1000SHIB: 511,000 of 525,600 minutes are there, no level is empty, the snapshot is taken around second 31, and the gaps are the same for all of them. 344 of 365 days are complete for Bitcoin.
 - The scored half, July to December, lacks at most 40 minutes on any day for Bitcoin and Ether (2023-10-13).
@@ -203,7 +203,7 @@ Against [QUESTIONS](QUESTIONS.md) as of commit d917bcc of 2026-12-31. "Loading" 
 | C01 to C04, C09 | Hourly spot and futures volume with market buying | Was here before |
 | C05, C06, D03 to D06, E04, G01 | Open interest as number of contracts, every 5 minutes | From 2021-12-01: 25 months. Faulty rows are missing |
 | C07, C08 | Premium by the minute | Yes, from January 2020 |
-| C11, C12, G02 | Depth within 1% by the minute | **Loading** (Bitcoin, Ether, SOL, DOGE and 1000SHIB are there). 2023 only, contracts among the 52 busiest. July to December, the scored half, has every day for Bitcoin and Ether; SOL lacks one |
+| C11, C12, G02 | Depth within 1% by the minute | Yes, all 167 contracts. 2023 only, contracts among the 52 busiest. July to December, the scored half, has every day for Bitcoin and Ether; SOL lacks one |
 | C13, C14 | Orders added and taken away, trades, best five prices | Yes, for Bitcoin and Ether: 47 free days (2020-01-01 is too coarse), 36 of them from 2021 on. Orders taken back = "taken away" within the best five minus the trades of the same time. Measure all flows against the same day |
 | C15 | Forced sales | 47 free days: 15 with every one, 32 with at most one a second for each contract. Rank them apart |
 | C16, C17, I01, I02, Z01, Z02 | Full-year facts | Premium counts as one. Open interest, ratios and depth don't |

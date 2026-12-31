@@ -2,23 +2,22 @@
 
 Counts from real data, taken on 2026-12-31. How a fact goes together with what came after it was not looked at. The code is `rust/crates/map-crypto/src/depth.rs`, the register's part [register/C-depth.json](register/C-depth.json). Again: `RAYON_NUM_THREADS=2 cargo run -r -p map-crypto --example books_depth_macro -- C11 C12`, from `rust/`.
 
-## Not yet: 158 of 163 coins have no depth file
+## Counts
 
-163 coins were among the 50 busy ones at some time in 2023. Files are there for five: Bitcoin, Ether, SOL, DOGE and 1000SHIB. **The study refuses to count or answer while one is missing.** With `MAP_PARTIAL=1` it counts what is there; never ask a question with it.
-
-## Counts on five coins
+All 163 coins that were among the 50 busy ones at some time in 2023 have a file since 2026-12-31, 23:18. **Both can be asked as soon as the register is frozen.**
 
 | | C11 | C12 | Needed |
 |---|---:|---:|---:|
 | Scored hours, July to December | 4,403 | 4,405 | |
 | Scored days | **184** | **184** | 150 |
-| Rows scored, every coin counted | 21,990 | 22,001 | |
+| Rows scored, every coin counted | 208,093 | 208,210 | |
+| Smallest effect it can see, in scatters of one date | 0.078 | 0.078 | |
 
-- **Both reach their 150 dates,** already with five coins. All of 2023 has 438,000 rows (50 coins at 8,760 hours). How many of them count can only be said when the files are there.
 - **At most promising:** 184 days are 13 blocks of 14 days, too few for blocks of 30 or 90 days, and there is one year only.
 - Learning begins about 28 January, because the usual depth needs 27 of the 30 days before. In February the archive has a gap of 70 hours.
-- **An empty level counts as missing here.** The common table (`facts::disk::deepen`) does the same since 2026-12-31. None of the five files has one; thin contracts may.
-- No leak was found. It takes 1.4 seconds and 460 MB; with all files about 160 MB more and half a minute more, estimated from the five.
+- Of the 438,000 rows of 2023 the usual depth is unknown in 24%, most of it in the learning half; of the scored half 5.5% of the rows are left out.
+- **An empty level counts as missing here.** The common table (`facts::disk::deepen`) does the same since 2026-12-31.
+- No leak was found. They take 14 and 11 seconds.
 
 ## How the words were read
 

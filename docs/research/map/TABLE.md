@@ -33,7 +33,7 @@ Written by `cargo run --locked -p facts --example table`.
 
 <!-- columns: written by facts/examples/table.rs -->
 
-262 coins, 204 of them busy at some time. Files below `data/map` when this was written: open interest of 214 contracts, depth of 2, 36 months of Coinbase.
+262 coins, 204 of them busy at some time. Files below `data/map` when this was written: open interest of 214 contracts, depth of 167, 36 months of Coinbase.
 
 **161 of 183 columns have full years.** All of them at once are known in 44%, 78%, 91%, 85% of the busy rows of 2020 to 2023, Bitcoin and Ether left out, and in 0 rows of Bitcoin and Ether.
 
@@ -141,12 +141,12 @@ Written by `cargo run --locked -p facts --example table`.
 | `coinbase-gap-change-4h` | The same gap minus the one a 4 hours earlier, bp. | map/coinbase-1m, spot-1h | close | no, 0% | 2020-12 | 100.0% | 0.4% | 0.0% | 0.2% |
 | `coinbase-gap-change-1d` | The same gap minus the one a day earlier, bp. | map/coinbase-1m, spot-1h | close | no, 0% | 2020-12 | 100.0% | 0.6% | 0.0% | 0.2% |
 | `coinbase-move-1h-units` | Move of Coinbase's price over the last hour, in units. | map/coinbase-1m, spot-1h | close | no, 0% | 2021-01 | 100.0% | 7.5% | 0.0% | 0.1% |
-| `depth-below` | Logarithm of the dollars of open orders within 1% below the price over the usual. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.8% |
-| `depth-below-change-1h` | Logarithm of those dollars below the price over the ones an hour earlier. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.3% |
-| `depth-above` | Logarithm of the dollars of open orders within 1% above the price over the usual. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.8% |
-| `depth-above-change-1h` | Logarithm of those dollars above the price over the ones an hour earlier. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.3% |
-| `depth-before-1h-place` | Share of the 720 hours before in which the depth on both sides was lower than an hour ago. Up to a third is thin. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.8% |
-| `depth-back-10m` | Share of the depth lost in the last hour's largest loss from one minute to the next that was back ten minutes later. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 96.2% |
+| `depth-below` | Logarithm of the dollars of open orders within 1% below the price over the usual. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 24.2% |
+| `depth-below-change-1h` | Logarithm of those dollars below the price over the ones an hour earlier. | map/depth | snapshot | no, 0% | 2023-03 | 100.0% | 100.0% | 100.0% | 6.6% |
+| `depth-above` | Logarithm of the dollars of open orders within 1% above the price over the usual. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 24.2% |
+| `depth-above-change-1h` | Logarithm of those dollars above the price over the ones an hour earlier. | map/depth | snapshot | no, 0% | 2023-03 | 100.0% | 100.0% | 100.0% | 6.6% |
+| `depth-before-1h-place` | Share of the 720 hours before in which the depth on both sides was lower than an hour ago. Up to a third is thin. | map/depth | snapshot | no, 0% | never | 100.0% | 100.0% | 100.0% | 24.2% |
+| `depth-back-10m` | Share of the depth lost in the last hour's largest loss from one minute to the next that was back ten minutes later. | map/depth | snapshot | no, 0% | 2023-01 | 100.0% | 100.0% | 100.0% | 4.5% |
 | `forced-sales-1h` | Dollars of longs closed by force in the last hour over the usual trading of an hour. On the first day of each month only. | map/first-days, 1h | close | no, 3% | never | 97.4% | 96.8% | 96.8% | 96.8% |
 | `one-sided-7d` | (2 × market buying − trading) ÷ trading of the last 7 days: −1 all sold, 1 all bought (T11). | 1h | close | yes, 100% | 2020-01 | 2.9% | 0.1% | 0.2% | 0.3% |
 | `week-move-per-dollar` | Move of the last 7 days without its sign, bp for each million dollars traded in them (T11). | 1h | close | yes, 100% | 2020-01 | 2.9% | 0.1% | 0.2% | 0.3% |
@@ -311,7 +311,7 @@ Round 22 (docs/research/2026-12-31-lab/round22-codex.md) tried twelve ideas. Its
 
 The position of the option dealers for G03: Deribit's free archive has no trades from before 2024. The list is `facts::waiting`.
 
-The files below `data/map` were still being downloaded when the coverage above was written; it says how many were there. New ones are used by themselves. Run the program again to renew this page and [KINDS](KINDS.md).
+The files below `data/map` were complete when the coverage above was written. New ones are used by themselves. Run the program again to renew this page and [KINDS](KINDS.md).
 
 ## How a look into the future is excluded
 

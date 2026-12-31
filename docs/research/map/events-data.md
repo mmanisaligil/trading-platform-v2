@@ -5,7 +5,7 @@
 ## Answer
 
 - **Only G04 can't reach its least number:** 14 dates, 20 needed. All others can.
-- **G02 reaches it by a hair,** 103 of 100, on four coins and with comparisons twice as far away as elsewhere. Count again when all depth is there; with more coins the usual distance may do.
+- **G02 reaches it easily since all depth is there:** 550 of 100, with the same distance of the comparisons as elsewhere. With five contracts it had 103 and needed twice the distance. That exception was taken back on 2026-12-31, from counts alone, before anything was frozen.
 - **E02, E03 and E04 are decided at every full hour,** not at midnight, by a decision of the coordinating session on 2026-12-31, from counts alone. At midnight they had 193, 137 and 197 of 200 dates.
 - **The leak check is silent** in all twelve, but it doesn't see everything. For events it covers only which ones are chosen, and for E06 it would miss a position that knows the next hour, because it compares a gain only once it is over. Tests of our own cover both on made-up markets: they change the raw prices after a moment, build everything again and compare events, equal moves and positions (`tests/events/main.rs`).
 - **Each takes 3 to 11 seconds with its leak check,** on two or three threads, and one that was measured needed 0.8 GB of memory. All read the same table of facts.
@@ -22,7 +22,7 @@
 | E05 | 200 | 426 | 2,788 | 322 | 0.255 |
 | E06 | 200 | 3,193 | 3,193 | 705 | 0.089 |
 | G01 (short) | 200 | 711 | 1,575 | 408 | 0.173 |
-| G02 (short) | 100 | 103 | 112 | 68 | 0.634 |
+| G02 (short) | 100 | 550 | 937 | 191 | 0.399, in the full register |
 | **G04** | 20 | **14** | 29 | 15 | – |
 
 The last column holds for a register with these twelve questions alone, and only if all dates were independent. In the full register the smallest visible effect grows, and for events it grows by another quarter (see the judge's error below).
@@ -43,14 +43,13 @@ Events that are judged. 2020 only gives comparisons, except in C15 (from June on
 | E05 | – | 701 | 1,096 | 991 |
 | E06, hours | – | 772 | 1,237 | 1,184 |
 | G01 | – | – | 545 | 1,030 |
-| G02 | – | – | – | 112 |
+| G02 | – | – | – | 937 |
 | G04 | 0 | 1 | 3 | 25 |
 
 They come from 36,462 large moves within an hour and 48,678 full hours with a large move within a day, of which 27,102 (span of 4 hours) and 5,475 (span of a day) are left once each coin waits for the span of the move before.
 
 ### What is missing, and why
 
-- **G02: depth is there for five contracts so far** (Bitcoin, Ether, SOL, DOGE, 1000SHIB; Bitcoin has no rest). The rest is being downloaded. 103 dates are just enough, but they hang on four coins: of 182 events 25 have fewer than five earlier falls at all and 45 none near enough or free. **Count again when the download is done.**
 - **G04 can't be answered.** The 29 known changes fall on 15 moments, 11 of them in 2023. Nothing that could be downloaded for these years adds any.
 - **C15: 39 scored days** of the 48 free ones; four at the start of each part only serve as comparison, and 2020-01-01 is missing. The last hour of a free day is left out, because it is decided on after the day.
 - **E06: 354 hours lack a fresh price of UUP** in the measured hour, most of them in 2020 and 2021; the last hour of a session has no next one. 2021 lost another 247 hours, because shares and unit need enough hours before. Ether's minutes aren't needed: at full hours the hourly bars hold the same prices.
@@ -61,7 +60,7 @@ They come from 36,462 large moves within an hour and 48,678 full hours with a la
 
 **The rule,** the same as E07's: an equal move may differ from its event by half a unit in size or a quarter of the event's size, whichever is more, by one unit in volatility and by one in Bitcoin's move. Fewer than five such moves: the event is left out. Two exceptions, decided from counts alone:
 
-- **E03 and G02: twice the distance.** With the usual one they kept 176 of 200 and 47 of 100 dates; with twice the distance 299 and 103.
+- **E03: twice the distance.** With the usual one it kept 176 of 200 dates, with twice the distance 299. G02 had the same exception until all depth was there; with the usual distance it now has 550 dates, with twice as much 611.
 - **E05: no limit for Bitcoin's move.** When five coins fall together, Bitcoin nearly always falls too, so a limit there would take the question away. Its events have Bitcoin 1.5 units lower than their equals. **A difference found there may be Bitcoin's.**
 
 **What it costs, and what it buys:**
@@ -75,7 +74,7 @@ They come from 36,462 large moves within an hour and 48,678 full hours with a la
 | E04 | 733 | 45 | 144 | 544 | 248 (286) | 0.52 (0.89) | 0.05 (0.23) | 0.07 (0.15) |
 | E05 | 2,991 | 70 | 126 | 2,795 | 426 (428) | 1.76 (2.03) | 0.17 (0.57) | **−1.48** (−1.47) |
 | G01 | 2,270 | 311 | 378 | 1,581 | 711 (782) | 0.52 (1.30) | 0.07 (0.30) | −0.04 (−0.12) |
-| G02 | 157 | 43 | 2 | 112 | 103 (134) | 1.14 (2.70) | 0.22 (0.82) | −0.09 (0.30) |
+| G02 | 1,420 | 436 | 42 | 942 | 550 (643) | 0.47 (1.51) | 0.04 (0.36) | −0.02 (−0.01) |
 
 "Before" is with the limit on use and without a limit on distance.
 
@@ -144,7 +143,7 @@ A longer age makes nothing more exact, it only makes the judge too sure. So it i
 | E04 | 542 of 544 | 5.3 | 20 (22) | 0.52 (0.36) |
 | E05 | 2,781 of 2,795 | 3.6 | 20 (101) | 1.76 (1.37) |
 | G01 | 1,568 of 1,581 | 3.2 | 15 (15) | 0.52 (0.38) |
-| G02 | 75 of 112 | 3.9 | 12 (18) | 1.14 (0.98) |
+| G02 | 647 of 942 | 3.1 | 16 (24) | 0.47 (0.42) |
 
 ## Is the judge's error the true one?
 
@@ -164,6 +163,8 @@ A longer age makes nothing more exact, it only makes the judge too sure. So it i
 | G01 | -1.6 ± 1.1 | 11.9 | 9.8 | 5 of 120 |
 | G02 | 0.1 ± 0.6 | 6.6 | 5.3 | 10 of 120 |
 | G04 | -3.1 ± 1.9 | 21.2 | 20.0 | 5 of 120 |
+
+G02's row is from twice the distance. With the usual one and the judge's larger error: 0.1 ± 0.6, one market is off by 7.0, the judge says 7.3, p ≤ 5% in 2 of 120.
 
 **Nothing is handed out:** no average is much further than two of its errors from zero. **The judge's own error is up to a quarter too small where comparisons are shared** (C02, C15, E03, E04, G01, G02 most), and p ≤ 5% came out in 8 to 10% of the markets of C02, C15, E03, E04 and G02. **So the judge makes his error a quarter larger for every question about events** (decided 2026-12-31, built in `map-core` by the coordinating session). The table was made before that and shows the error without it; the command now shows it with it.
 

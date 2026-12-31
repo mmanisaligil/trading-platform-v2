@@ -8,7 +8,7 @@ Which facts of the [table](TABLE.md) say the same? Sorted by how they go togethe
 
 <!-- kinds: written by facts/examples/table.rs -->
 
-183 facts, 229080 rows of busy coins: every 7th hour of 2020 to 2023. **74 kinds,** 35 of them a single fact.
+183 facts, 229080 rows of busy coins: every 7th hour of 2020 to 2023. **73 kinds,** 34 of them a single fact.
 
 Of 14963 pairs known in both halves of the years, 555 (3.7%) go together by more than 0.2 differently in 2022 and 2023 than in 2020 and 2021.
 
@@ -18,39 +18,39 @@ Of 14963 pairs known in both halves of the years, 555 (3.7%) go together by more
 | 2 | `unit-4h`, `volatility-30d`, `unit-1h`, `unit-1d`, `volatility-7d`, `unit-7d`, `volatility-1d`, `volatility-before-1h`, `best-day-30d`, `volatility-before-1d`, `range-1h` | 0.72 | 42 (0.38) |
 | 3 | `volume-4h`, `volume-1h`, `volume-3h-before-1h`, `volume-1d`, `trade-count-1h`, `volume-1h-place`, `volume-1d-place-90d`, `trade-size-3h`, `trade-size-1h` | 0.69 | 47 (0.49) |
 | 4 | `coinbase-move-1h-units`°, `ether-move-1h-units`, `ether-move-1h`, `bitcoin-move-1h-units`, `bitcoin-move-1h`, `move-1h-units`, `move-1h`, `coins-bought-1h` | 0.77 | 17 (0.47) |
-| 5 | `coins-rising-4h`, `coins-move-4h`, `ether-move-4h`, `ether-move-4h-units`, `bitcoin-move-4h-units`, `bitcoin-move-4h`, `move-4h-units`, `move-4h` | 0.77 | 66 (0.35) |
+| 5 | `coins-rising-4h`, `coins-move-4h`, `ether-move-4h`, `ether-move-4h-units`, `bitcoin-move-4h-units`, `bitcoin-move-4h`, `move-4h-units`, `move-4h` | 0.77 | 65 (0.35) |
 | 6 | `bitcoin-move-7d`, `bitcoin-move-7d-units`, `ether-move-7d-units`, `ether-move-7d`, `coins-rising-7d`, `ether-from-high-20d`, `bitcoin-from-high-20d`, `bitcoin-price-place-90d` | 0.68 | 42 (0.47) |
 | 7 | `price-place-90d`, `from-weekly-high-12w`, `from-high-12w`, `move-28d`, `move-56d-before-7d`, −`move-per-dollar-1d-place-90d` | 0.66 | 45 (0.44) |
 | 8 | `against-bitcoin-7d`, `move-7d`, `rest-7d`, `rest-7d-units`, `move-7d-units` | 0.73 | 42 (0.45) |
-| 9 | `move-per-dollar-7d`, `move-per-dollar-1d`, −`dollars-30d`, `week-move-per-dollar` | 0.82 | 26 (0.35) |
-| 10 | `futures-demand-4h`, `futures-demand-4h-place`, `one-sided-3h-before-1h`, `one-sided-3h` | 0.65 | 27 (0.37) |
-| 11 | `futures-demand-7d`, `one-sided-7d`, `futures-demand-3d`, −`long-short`° | 0.69 | 27 (0.41) |
+| 9 | `move-per-dollar-7d`, `move-per-dollar-1d`, −`dollars-30d`, `week-move-per-dollar` | 0.82 | 27 (0.35) |
+| 10 | `futures-demand-4h`, `futures-demand-4h-place`, `one-sided-3h-before-1h`, `one-sided-3h` | 0.65 | 28 (0.37) |
+| 11 | `futures-demand-7d`, `one-sided-7d`, `futures-demand-3d`, −`long-short`° | 0.69 | 28 (0.41) |
 | 12 | `premium-7d`, `funding-7d`, `funding`, `premium` | 0.76 | 11 (0.40) |
-| 13 | `crowded-longs`, `funding-units`, `funding-change`, `premium-units` | 0.69 | 65 (0.41) |
+| 13 | `crowded-longs`, `funding-units`, `funding-change`, `premium-units` | 0.69 | 64 (0.41) |
 | 14 | `price-change-3d`, `move-3d`, `bitcoin-price-change-3d` | 0.65 | 53 (0.41) |
 | 15 | `volatility-1d-units`, `volatility-before-1h-units`, `volatility-1d-place-90d` | 0.91 | 41 (0.48) |
-| 16 | `rest-1d`, `rest-1d-units`, `against-bitcoin-1d` | 0.87 | 25 (0.32) |
+| 16 | `rest-1d`, `rest-1d-units`, `against-bitcoin-1d` | 0.87 | 26 (0.32) |
 | 17 | `futures-demand-1h`, `futures-demand-1h-place`, `one-sided-1h` | 0.91 | 4 (0.47) |
 | 18 | `spot-demand-1h`, `spot-demand-1h-place`, `demand-gap-1h` | 0.74 | 19 (0.41) |
 | 19 | `spot-demand-4h`, `spot-demand-4h-place`, `demand-gap-4h` | 0.73 | 18 (0.41) |
 | 20 | `spot-demand-1d-place`, `spot-demand-1d`, `spot-demand-1d-change-1d` | 0.68 | 48 (0.47) |
-| 21 | `bitcoin-volatility-1d`, `ether-volatility-1d`, `bitcoin-volume-1d` | 0.68 | 15 (0.39) |
-| 22 | `coins-spread-1d`, `coins-spread-1d-place-90d`, `coins-spread-4h` | 0.67 | 23 (0.49) |
-| 23 | `coins-spread-1d-week`, `coins-spread-7d`, `coins-spread-1d-month` | 0.75 | 22 (0.49) |
-| 24 | `rest-1h`, `rest-1h-units` | 0.97 | 25 (0.41) |
-| 25 | `rest-4h`, `rest-4h-units` | 0.97 | 24 (0.41) |
-| 26 | `age-days`, −`spot-share-1d` | 0.51 | 12 (0.38) |
-| 27 | `futures-demand-1d`, `futures-demand-1d-place` | 0.72 | 11 (0.41) |
-| 28 | `spot-demand-3d`, `spot-demand-7d` | 0.74 | 48 (0.43) |
-| 29 | `futures-ahead-1h`, `futures-ahead-1h-units` | 0.94 | 49 (0.43) |
-| 30 | `funding-hours`, `funding-hours-usual` | 0.87 | 46 (0.10) |
-| 31 | `open-interest-change-1h`°, `open-interest-change-1h-place`° | 0.98 | 32 (0.50) |
-| 32 | `open-interest-change-4h`°, `open-interest-change-4h-place`° | 0.97 | 31 (0.50) |
-| 33 | `open-interest-change-1d`°, `open-interest-change-1d-place`° | 0.95 | 70 (0.43) |
-| 34 | `depth-below`°, `depth-before-1h-place`° | 0.66 | 59 (0.50) |
-| 35 | `bitcoin-volume-1h`, `bitcoin-volume-1h-place` | 0.95 | 21 (0.36) |
+| 21 | `depth-before-1h-place`°, `depth-below`°, `depth-above`° | 0.71 | 68 (0.29) |
+| 22 | `bitcoin-volatility-1d`, `ether-volatility-1d`, `bitcoin-volume-1d` | 0.68 | 15 (0.39) |
+| 23 | `coins-spread-1d`, `coins-spread-1d-place-90d`, `coins-spread-4h` | 0.67 | 24 (0.49) |
+| 24 | `coins-spread-1d-week`, `coins-spread-7d`, `coins-spread-1d-month` | 0.75 | 23 (0.49) |
+| 25 | `rest-1h`, `rest-1h-units` | 0.97 | 26 (0.41) |
+| 26 | `rest-4h`, `rest-4h-units` | 0.97 | 25 (0.41) |
+| 27 | `age-days`, −`spot-share-1d` | 0.51 | 12 (0.38) |
+| 28 | `futures-demand-1d`, `futures-demand-1d-place` | 0.72 | 11 (0.41) |
+| 29 | `spot-demand-3d`, `spot-demand-7d` | 0.74 | 48 (0.43) |
+| 30 | `futures-ahead-1h`, `futures-ahead-1h-units` | 0.94 | 49 (0.43) |
+| 31 | `funding-hours`, `funding-hours-usual` | 0.87 | 46 (0.10) |
+| 32 | `open-interest-change-1h`°, `open-interest-change-1h-place`° | 0.98 | 33 (0.50) |
+| 33 | `open-interest-change-4h`°, `open-interest-change-4h-place`° | 0.97 | 32 (0.50) |
+| 34 | `open-interest-change-1d`°, `open-interest-change-1d-place`° | 0.95 | 69 (0.43) |
+| 35 | `bitcoin-volume-1h`, `bitcoin-volume-1h-place` | 0.95 | 22 (0.36) |
 | 36 | `ether-bitcoin-1d`, −`bitcoin-ahead-1d` | 0.57 | 1 (0.41) |
-| 37 | `moves-down-together`, `rests-down-together` | 0.61 | 62 (0.22) |
+| 37 | `moves-down-together`, `rests-down-together` | 0.61 | 61 (0.22) |
 | 38 | `volatility-1d-change-3d`, `volume-1d-change-3d` | 0.74 | 15 (0.48) |
 | 39 | `hour-of-day`, −`hour-sine` | 0.74 | 35 (0.21) |
 | 40 | `volatility-change-1d` | alone | 41 (0.45) |
@@ -65,28 +65,27 @@ Of 14963 pairs known in both halves of the years, 555 (3.7%) go together by more
 | 49 | `premium-change-1h` | alone | 50 (0.43) |
 | 50 | `premium-change-4h` | alone | 49 (0.43) |
 | 51 | `premium-change-1d` | alone | 50 (0.42) |
-| 52 | `funding-age` | alone | 74 (0.26) |
+| 52 | `funding-age` | alone | 73 (0.26) |
 | 53 | `long-short-units`° | alone | 14 (0.41) |
 | 54 | `coinbase-gap`° | alone | 12 (0.31) |
 | 55 | `coinbase-gap-change-1h`° | alone | 56 (0.43) |
 | 56 | `coinbase-gap-change-4h`° | alone | 55 (0.43) |
 | 57 | `coinbase-gap-change-1d`° | alone | 56 (0.39) |
-| 58 | `depth-below-change-1h`° | alone | 4 (0.34) |
-| 59 | `depth-above`° | alone | 34 (0.50) |
-| 60 | `depth-above-change-1h`° | alone | 4 (0.40) |
-| 61 | `depth-back-10m`° | alone | 58 (0.13) |
-| 62 | `forced-sales-1h`° | alone | 4 (0.37) |
-| 63 | `round-price` | alone | 34 (0.06) |
-| 64 | `same-hour-bought-7d` | alone | 11 (0.35) |
-| 65 | `ether-crowded-longs` | alone | 13 (0.41) |
-| 66 | `ether-bitcoin-4h` | alone | 5 (0.35) |
-| 67 | `ether-bitcoin-7d` | alone | 36 (0.27) |
-| 68 | `move-per-dollar-1d-change-3d` | alone | 14 (0.35) |
-| 69 | `open-interest-place-90d`° | alone | 59 (0.27) |
-| 70 | `open-interest-change-3d`° | alone | 33 (0.43) |
-| 71 | `coins-spread-1d-change-3d` | alone | 22 (0.44) |
-| 72 | `hour-cosine` | alone | 32 (0.17) |
-| 73 | `weekday` | alone | 38 (0.21) |
-| 74 | `london-price-hour` | alone | 52 (0.26) |
+| 58 | `depth-below-change-1h`° | alone | 21 (0.17) |
+| 59 | `depth-above-change-1h`° | alone | 4 (0.21) |
+| 60 | `depth-back-10m`° | alone | 58 (0.11) |
+| 61 | `forced-sales-1h`° | alone | 4 (0.37) |
+| 62 | `round-price` | alone | 57 (0.02) |
+| 63 | `same-hour-bought-7d` | alone | 11 (0.35) |
+| 64 | `ether-crowded-longs` | alone | 13 (0.41) |
+| 65 | `ether-bitcoin-4h` | alone | 5 (0.35) |
+| 66 | `ether-bitcoin-7d` | alone | 36 (0.27) |
+| 67 | `move-per-dollar-1d-change-3d` | alone | 14 (0.35) |
+| 68 | `open-interest-place-90d`° | alone | 21 (0.29) |
+| 69 | `open-interest-change-3d`° | alone | 34 (0.43) |
+| 70 | `coins-spread-1d-change-3d` | alone | 23 (0.44) |
+| 71 | `hour-cosine` | alone | 33 (0.17) |
+| 72 | `weekday` | alone | 38 (0.21) |
+| 73 | `london-price-hour` | alone | 52 (0.26) |
 
 <!-- end of kinds -->
