@@ -20,6 +20,11 @@ fn sd(x: &[f64]) -> f64 {
     (x.iter().map(|v| (v - m) * (v - m)).sum::<f64>() / (x.len() as f64 - 1.0)).sqrt()
 }
 
+/// "In units" for a level: without its average, and cut at ±5.
+fn level(x: f64, before: &[f64]) -> f64 {
+    ((x - mean(before)) / sd(before)).clamp(-5.0, 5.0)
+}
+
 /// `f` at the 720 moments that end `span` hours before m, m - span included.
 fn month(m: usize, span: usize, f: impl Fn(usize) -> f64) -> Vec<f64> {
     (m - span - 719..=m - span).map(f).collect()
@@ -146,6 +151,11 @@ fn moves_units_and_volatility() {
             }
             world.check("volatility-1d", k, m, slow.volatility(m, 24));
             world.check("volatility-30d", k, m, slow.volatility(m, 720));
+            let day = |m: usize| slow.volatility(m, 24);
+            world.check("volatility-1d-units", k, m, level(day(m), &month(m, 24, day)));
+            let ended = |m: usize| slow.volatility(m - 1, 24);
+            let units = level(ended(m), &month(m, 24, ended));
+            world.check("volatility-before-1h-units", k, m, units);
             world.check("volatility-before-1h", k, m, slow.volatility(m - 1, 24));
             world.check(
                 "volatility-change-1d",
@@ -245,7 +255,7 @@ fn premium_and_funding() {
         for m in MOMENTS {
             let gap = |m: usize| f64::from(coin.premium[m - 1].c) * 1e4;
             world.check("premium", k, m, gap(m));
-            world.check("premium-units", k, m, gap(m) / sd(&month(m, 1, gap)));
+            world.check("premium-units", k, m, level(gap(m), &month(m, 1, gap)));
             world.check("premium-change-4h", k, m, gap(m) - gap(m - 4));
             let now = world.table.hours[m];
             let settled: Vec<(i64, f64)> = coin
@@ -265,7 +275,7 @@ fn premium_and_funding() {
             let recent = before.iter().filter(|s| s.0 >= last.0 - 30 * DAY - HOUR).map(|s| s.1);
             let recent: Vec<f64> = recent.collect();
             world.check("funding-change", k, m, last.1 - mean(&recent));
-            world.check("funding-units", k, m, last.1 / sd(&recent));
+            world.check("funding-units", k, m, level(last.1, &recent));
             world.check("funding-hours", k, m, 8.0);
             assert_eq!(
                 world.table.known("funding", world.table.coin(&coin.name).unwrap(), m),
@@ -276,6 +286,114 @@ fn premium_and_funding() {
         let (m, slot) = (100 * 24 + 8, (100 * 24 + 8) / 8 - 1);
         world.check("funding", k, m, f64::from(coin.funding[slot].rate) * 1e4);
         world.check("funding", k, m + 1, f64::from(coin.funding[slot + 1].rate) * 1e4);
+    }
+}
+
+/// A rate that stood almost still and then jumps would be hundreds of units. It is five, to either side.
+#[test]
+fn a_level_is_cut_at_five_units() {
+    let mut inputs = made_up(12, 140);
+    let m = MOMENTS[1];
+    let now = (i64::from(inputs.coins[6].futures[0].hour) + m as i64) * HOUR;
+    for (k, sign) in [(6, 1.0), (7, -1.0)] {
+        let coin = &mut inputs.coins[k];
+        let last = coin.funding.iter().rposition(|s| s.t < now).unwrap();
+        for (i, s) in coin.funding.iter_mut().enumerate() {
+            s.rate = 1e-4 + 1e-7 * (i % 2) as f32;
+        }
+        coin.funding[last].rate = sign * 0.01;
+        coin.premium[m - 1].c = sign * 0.05;
+    }
+    let world = World {
+        table: Table::build(&inputs),
+        inputs,
+    };
+    for (k, wanted) in [(6, 5.0), (7, -5.0)] {
+        for name in ["funding-units", "premium-units", "crowded-longs"] {
+            world.check(name, k, m, wanted);
+        }
+    }
+}
+
+/// The facts of T11 and of round 22 that nothing else in the table holds.
+#[test]
+fn facts_of_the_old_rounds() {
+    let world = World::new();
+    for k in COINS {
+        let slow = Slow {
+            inputs: &world.inputs,
+            k,
+        };
+        let rows = &world.inputs.coins[k].futures;
+        let bought = |a: usize, b: usize| rows[a..b].iter().map(|r| f64::from(r.bought)).sum::<f64>();
+        let sided = |a: usize, b: usize| 2.0 * bought(a, b) / slow.dollars(a, b) - 1.0;
+        for m in (MOMENTS[0]..MOMENTS[2]).step_by(131) {
+            world.check("one-sided-1h", k, m, sided(m - 1, m));
+            world.check("one-sided-7d", k, m, sided(m - 168, m));
+            world.check("one-sided-3h-before-1h", k, m, sided(m - 4, m - 1));
+            let three = [3, 2, 1].map(|ago| sided(m - ago, m - ago + 1));
+            let least = three.iter().map(|x| x.abs()).fold(1.0, f64::min);
+            let all = |sign: f64| three.iter().all(|x| x * sign > 0.0);
+            let wanted = if all(1.0) {
+                least
+            } else if all(-1.0) {
+                -least
+            } else {
+                0.0
+            };
+            world.check("one-sided-3h", k, m, wanted);
+            let per_million = slow.moved(m, 168).abs() / (slow.dollars(m - 168, m) / 1e6);
+            world.check("week-move-per-dollar", k, m, per_million);
+            let top = (0..=12).map(|w| slow.close(m - 1 - 168 * w)).fold(0.0, f64::max);
+            world.check("from-weekly-high-12w", k, m, (slow.close(m - 1) / top).ln() * 1e4);
+            let size = |a: usize, b: usize| {
+                let trades: f64 = rows[a..b].iter().map(|r| f64::from(r.trades)).sum();
+                slow.dollars(a, b) / trades
+            };
+            world.check("trade-size-3h", k, m, (size(m - 3, m) / size(m - 723, m - 3)).ln());
+            let usual = slow.dollars(m - 724, m - 4) / 720.0;
+            let wanted = (slow.dollars(m - 4, m - 1) / 3.0 / usual).ln();
+            world.check("volume-3h-before-1h", k, m, wanted);
+            let hour = &rows[m - 1];
+            world.check("range-1h", k, m, (f64::from(hour.h) / f64::from(hour.l)).ln() * 1e4);
+            let days = (1..=7).filter(|d| sided(m - 24 * d, m - 24 * d + 1) > 0.0).count();
+            world.check("same-hour-bought-7d", k, m, days as f64 / 7.0);
+            // The nearest of all numbers with two leading digits, by looking at each.
+            let price = slow.close(m - 1);
+            let all = (-3..6).flat_map(|zeros| (10..=99).map(move |two| f64::from(two) * 10_f64.powi(zeros)));
+            let round = all
+                .min_by(|a, b| (a - price).abs().total_cmp(&(b - price).abs()))
+                .unwrap();
+            let got = world.table.fact("round-price").unwrap()[world
+                .table
+                .at(world.table.coin(&world.inputs.coins[k].name).unwrap(), m)];
+            assert!(
+                (f64::from(got) - (round / price).ln() * 1e4).abs() < 0.01,
+                "{price}: {got}"
+            );
+        }
+    }
+    let (table, m) = (&world.table, MOMENTS[1]);
+    let sided = table.fact("one-sided-1h").unwrap();
+    let others =
+        (0..table.coins.len()).filter(|&c| table.busy(c, m) && !["BTCUSDT", "ETHUSDT"].contains(&&*table.coins[c]));
+    let signs: Vec<f64> = others
+        .map(|c| f64::from(u8::from(sided[table.at(c, m)] > 0.0)))
+        .collect();
+    world.check("coins-bought-1h", 6, m, mean(&signs));
+}
+
+/// London's clocks went forward on 2021-03-28.
+#[test]
+fn the_hour_of_londons_price() {
+    let world = World::new();
+    let table = &world.table;
+    let list = table.fact("london-price-hour").unwrap();
+    for (day, wanted) in [(1, 16), (31 + 28 + 26, 16), (31 + 28 + 27, 15), (120, 15)] {
+        for hour in 0..24 {
+            let got = list[table.at(table.coin("BTCUSDT").unwrap(), day * 24 + hour)];
+            assert_eq!(got == 1.0, hour == wanted, "day {day}, hour {hour}");
+        }
     }
 }
 
@@ -295,7 +413,7 @@ fn open_interest_and_crowded_longs() {
                 world.check(&format!("open-interest-change-{tag}-place"), k, m, place);
             }
             let ratio = |m: usize| f64::from(held(m).ratio);
-            let units = ratio(m) / sd(&month(m, 1, ratio));
+            let units = level(ratio(m), &month(m, 1, ratio));
             world.check("long-short", k, m, ratio(m));
             world.check("long-short-units", k, m, units);
             let at = |name: &str| {

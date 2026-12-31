@@ -13,6 +13,7 @@ use facts::{
     Table,
     columns::{self, Known},
     disk,
+    full_years::{FULL_YEARS, Rows},
     inputs::{Hourly, Single},
     not_coins::{WERE_COINS, was_coin},
 };
@@ -198,17 +199,46 @@ fn depth_is_made_of_the_hour_that_is_over() {
     assert!(backs > 7000 && same == backs, "{same} of {backs}");
 }
 
-/// Facts that don't cover the years stay out of the questions about all facts with full years (C16, C17, I and Z).
+/// The written list of the columns with full years names columns only, each once, and is what the rule says about the real files. The
+/// pages mark the same ones.
 #[test]
-fn full_years() {
-    let part: Vec<String> = columns::all()
-        .into_iter()
-        .filter(|f| !f.full_years())
-        .map(|f| f.name)
-        .collect();
-    assert_eq!(part.len(), 22, "{part:?}");
-    let short = ["open-interest", "long-short", "coinbase", "depth", "forced-sales"];
-    assert!(part.iter().all(|n| short.iter().any(|s| n.starts_with(s))), "{part:?}");
+fn the_list_of_full_years_follows_its_rule() {
+    let table = Table::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let rows = Rows::of(&table);
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/research/map");
+    let [page, kinds] = ["TABLE.md", "KINDS.md"].map(|page| fs::read_to_string(docs.join(page)).unwrap());
+    let mut full = Vec::new();
+    for fact in table.facts() {
+        let listed = fact.full_years();
+        // Every column would take a minute: all that aren't on the list, and every fourth of the others.
+        if !listed || full.len() % 4 == 0 {
+            let column = table.compute(&fact.name).unwrap();
+            assert_eq!(rows.full(&column), listed, "{}: {:?}", fact.name, rows.known(&column));
+        }
+        if listed {
+            full.push(fact.name.as_str());
+        }
+        let start = format!("| `{}` |", fact.name);
+        let line = page.lines().find(|line| line.starts_with(&start)).unwrap();
+        assert_eq!(line.contains("| yes, "), listed, "{line}");
+        assert_eq!(kinds.contains(&format!("`{}`°", fact.name)), !listed, "{}", fact.name);
+    }
+    assert_eq!(full, FULL_YEARS);
+}
+
+/// Rows of coins younger than 130 days don't count, and a year is judged by itself.
+#[test]
+fn which_rows_count_for_full_years() {
+    let table = Table::build(&made_up(12, 140));
+    let rows = Rows::of(&table);
+    let age = table.compute("age-days").unwrap();
+    let young: Vec<f32> = age.iter().map(|&a| if a < 130.0 { f32::NAN } else { a }).collect();
+    assert_eq!(rows.known(&young)[1], 1.0);
+    assert_eq!(rows.known(&vec![f32::NAN; age.len()])[1], 0.0);
+    assert!(
+        rows.known(&young)[0].is_nan() && !rows.full(&young),
+        "a year without rows"
+    );
 }
 
 /// The real files: the years end where they have to, dead coins are there, and the busiest is who it was.

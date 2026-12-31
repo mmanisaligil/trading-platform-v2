@@ -3,11 +3,12 @@
 //! The words follow docs/research/map/QUESTIONS.md, "Words with a fixed meaning". Names are small letters and hyphens and don't change
 //! any more: they stand in `map/register.json`. Moves are logarithms in bp, windows count full hours that were over.
 
-use lab_core::day::{DAY, HOUR};
+use lab_core::day::{DAY, Day, HOUR};
 
 use crate::{
     coin::{At, Coin, Orders},
-    series::{MONTH, QUARTER, earlier, in_units, minus, place, unit},
+    full_years::FULL_YEARS,
+    series::{MONTH, QUARTER, earlier, in_units, level_in_units, minus, place, unit},
     world::World,
 };
 
@@ -57,11 +58,9 @@ impl Fact {
         }
     }
 
-    /// Does it cover 2020 to 2023? Nothing from `data/map` does: open interest and the long/short ratio begin in December 2021 for
-    /// all coins but Bitcoin, Coinbase in 2021, depth in 2023, and forced sales are there for one day a month. So they aren't among
-    /// "all facts with full years" of C16, C17, I and Z.
+    /// Is it one of "all facts with full years" of C16, C17, I and Z? By the rule of [`crate::full_years`], never by hand.
     pub fn full_years(&self) -> bool {
-        !self.source.contains("map/")
+        FULL_YEARS.contains(&self.name.as_str())
     }
 
     /// For tests that plant a fault: a fact of a coin that isn't in the table.
@@ -148,7 +147,7 @@ fn smooth(list: &[f32], hours: usize) -> Vec<f32> {
 /// Without the long/short ratio, which would take two years from every question about it (QUESTIONS.md).
 fn crowded(world: &World, coin: &Coin) -> Vec<f32> {
     let funding = coin.funding_units(world.start);
-    let premium = in_units(&coin.premium(1), 1);
+    let premium = level_in_units(&coin.premium(1), 1);
     funding.iter().zip(premium).map(|(a, b)| (a + b) / 2.0).collect()
 }
 
@@ -254,6 +253,7 @@ pub fn all() -> Vec<Fact> {
     trading(&mut list);
     leverage(&mut list);
     short(&mut list);
+    old_rounds(&mut list);
     market(&mut list);
     states(&mut list);
     clock(&mut list);
@@ -305,9 +305,9 @@ fn prices(list: &mut List) {
     }
     list.coin(
         "volatility-1d-units",
-        "Volatility of the last day, in units",
+        "Volatility of the last day, in units, as a level: minus its average of 30 days, cut at ±5",
         FUTURES,
-        |_, c| in_units(&c.volatility(24, 0), 24),
+        |_, c| level_in_units(&c.volatility(24, 0), 24),
     );
     list.coin(
         "volatility-change-1d",
@@ -324,9 +324,9 @@ fn prices(list: &mut List) {
         );
         list.coin(
             format!("volatility-before-{tag}-units"),
-            format!("The same in units (volatility of the day that ended before the last {words})"),
+            format!("The same in units, as a level (volatility of the day that ended before the last {words})"),
             FUTURES,
-            move |_, c| in_units(&c.volatility(24, hours), 24),
+            move |_, c| level_in_units(&c.volatility(24, hours), 24),
         );
     }
     list.coin(
@@ -545,9 +545,12 @@ fn leverage(list: &mut List) {
         PREMIUM,
         |_, c| c.premium(168),
     );
-    list.coin("premium-units", "The last gap in units", PREMIUM, |_, c| {
-        in_units(&c.premium(1), 1)
-    });
+    list.coin(
+        "premium-units",
+        "The last gap in units, as a level: minus its average of 30 days, cut at ±5",
+        PREMIUM,
+        |_, c| level_in_units(&c.premium(1), 1),
+    );
     for (tag, hours, words) in [H1, H4, D1] {
         list.coin(
             format!("premium-change-{tag}"),
@@ -579,7 +582,7 @@ fn leverage(list: &mut List) {
     );
     list.coin(
         "funding-units",
-        "The last rate in units. Not known while the rate hardly moved for 30 days",
+        "The last rate in units, as a level: minus its average of 30 days, cut at ±5. Not known while the rate stood still",
         FUNDING,
         |w, c| c.funding_units(w.start),
     );
@@ -620,14 +623,91 @@ fn leverage(list: &mut List) {
         HELD,
         |_, c| c.long_short(),
     );
-    list.coin("long-short-units", "The same in units", HELD, |_, c| {
-        in_units(&c.long_short(), 1)
+    list.coin("long-short-units", "The same in units, as a level", HELD, |_, c| {
+        level_in_units(&c.long_short(), 1)
     });
     list.coin(
         "crowded-longs",
         "Average of funding and premium, each in units",
         "funding, premium-1h",
         crowded,
+    );
+}
+
+/// Facts of T11 (`lab/crypto/cross.js`) and of round 22 (docs/research/2026-12-31-lab/round22-codex.md) that nothing above holds.
+/// Round 22's program isn't in the repository, so its numbers follow the words of its report.
+fn old_rounds(list: &mut List) {
+    list.coin(
+        "one-sided-7d",
+        "(2 × market buying − trading) ÷ trading of the last 7 days: −1 all sold, 1 all bought (T11)",
+        FUTURES,
+        |_, c| c.one_sided(168, 0),
+    );
+    list.coin(
+        "week-move-per-dollar",
+        "Move of the last 7 days without its sign, bp for each million dollars traded in them (T11)",
+        FUTURES,
+        |_, c| c.week_per_dollar(),
+    );
+    list.coin(
+        "from-weekly-high-12w",
+        "Last price against the highest of itself and the prices 1 to 12 weeks before, bp (T11)",
+        FUTURES,
+        |_, c| c.from_weekly_high(),
+    );
+    list.coin(
+        "one-sided-1h",
+        "(2 × market buying − trading) ÷ trading of the last hour (round 22)",
+        FUTURES,
+        |_, c| c.one_sided(1, 0),
+    );
+    list.coin(
+        "one-sided-3h",
+        "The smallest of that in the last three single hours when all lean to one side, otherwise 0 (round 22)",
+        FUTURES,
+        |_, c| c.one_sided_each(3),
+    );
+    list.coin(
+        "trade-size-3h",
+        "Logarithm of the dollars a trade of the last 3 hours over the usual (round 22)",
+        FUTURES,
+        |_, c| c.trade_size(3),
+    );
+    list.coin(
+        "volume-3h-before-1h",
+        "Logarithm of the dollars of the 3 hours before the last one over the usual (round 22)",
+        FUTURES,
+        |_, c| c.volume_before(3),
+    );
+    list.coin(
+        "one-sided-3h-before-1h",
+        "(2 × market buying − trading) ÷ trading of the 3 hours before the last one (round 22)",
+        FUTURES,
+        |_, c| c.one_sided(3, 1),
+    );
+    list.coin(
+        "round-price",
+        "From the last price to the nearest number with two leading digits, such as 43,000 or 0.52, bp. Above zero: it is higher (round 22)",
+        FUTURES,
+        |_, c| c.round_price(),
+    );
+    list.coin(
+        "range-1h",
+        "Highest over lowest price of the last hour, bp (round 22)",
+        FUTURES,
+        |_, c| c.range(),
+    );
+    list.coin(
+        "same-hour-bought-7d",
+        "Share of the last seven days on which more was bought than sold at market in the hour of the day that begins now (round 22)",
+        FUTURES,
+        |_, c| c.same_hour_bought(),
+    );
+    list.market(
+        "coins-bought-1h",
+        "Share of the busy coins, without Bitcoin and Ether, with more market buying than selling in the last hour (round 22)",
+        FUTURES,
+        |w| w.across(|c| c.one_sided(1, 0), rising),
     );
 }
 
@@ -896,4 +976,28 @@ fn clock(list: &mut List) {
             (0..w.hours).map(|h| (day(h) + 3).rem_euclid(7) as f32).collect()
         }),
     );
+    add(
+        "london-price-hour",
+        "1 when the hour that just ended was 15:00 to 16:00 in London, when dealers price in Bitcoin and dollars, otherwise 0 (round 22)",
+        Box::new(move |w| {
+            let one = |h: usize| {
+                let summer = summer_in_london(Day::at(w.start + h as i64 * HOUR));
+                hour(w, h) == if summer { 15 } else { 16 }
+            };
+            (0..w.hours).map(|h| f32::from(one(h))).collect()
+        }),
+    );
+}
+
+/// From the last Sunday in March to the last Sunday in October, the change at one in the night. For any afternoon of that day.
+fn summer_in_london(day: Day) -> bool {
+    let (year, month, _) = day.parts();
+    let last_sunday = |month: i32| {
+        let mut day = Day::of(year, month, 31);
+        while !(day.is_weekend() && !day.plus(1).is_weekend()) {
+            day = day.plus(-1);
+        }
+        day
+    };
+    (3..=10).contains(&month) && day >= last_sunday(3) && day < last_sunday(10)
 }

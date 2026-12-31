@@ -15,6 +15,7 @@
 pub mod coin;
 pub mod columns;
 pub mod disk;
+pub mod full_years;
 pub mod inputs;
 pub mod kinds;
 pub mod leaks;

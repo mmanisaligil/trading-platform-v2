@@ -1,4 +1,5 @@
-//! Writes the generated parts of docs/research/map/TABLE.md (columns and their coverage) and KINDS.md (which facts say the same).
+//! Writes the generated parts of docs/research/map/TABLE.md (columns and their coverage) and KINDS.md (which facts say the same),
+//! and the list of the columns with full years in `src/full_years.rs`.
 //! It looks at the facts alone, never at a later price. About three minutes:
 //!
 //! ```text
@@ -10,6 +11,7 @@ use std::{collections::BTreeSet, fmt::Write, fs, path::Path, time::Instant};
 use facts::{
     Table,
     columns::{About, Fact, Known},
+    full_years::Rows,
     kinds::{Kinds, Sample, kinds},
 };
 use lab_core::day::Day;
@@ -47,13 +49,15 @@ fn main() -> Result<(), String> {
         deep?,
         map.free_days().iter().filter(|d| of_coinbase(d)).count()
     );
-    put(&docs.join("TABLE.md"), "columns", &(there + &columns(&table, &busy)))?;
+    let (list, full) = columns(&table, &busy);
+    put(&docs.join("TABLE.md"), "columns", &(there + &list))?;
+    put_list(&here.join("src/full_years.rs"), &full)?;
     println!("columns written in {:.1?}", begun.elapsed());
     let sample = Sample::of(&table, STEP);
     println!("sampled in {:.1?}", begun.elapsed());
     let end = table.hours.len();
     let [whole, early, late] = [0..end, 0..end / 2, end / 2..end].map(|hours| kinds(&sample, hours, ONE_KIND));
-    put(&docs.join("KINDS.md"), "kinds", &groups(&whole, &early, &late))?;
+    put(&docs.join("KINDS.md"), "kinds", &groups(&whole, &early, &late, &full))?;
     println!("written in {:.1?}", begun.elapsed());
     Ok(())
 }
@@ -72,6 +76,18 @@ fn put(page: &Path, mark: &str, text: &str) -> Result<(), String> {
     fs::write(page, format!("{before}{from}\n{text}\n{to}{after}")).map_err(say)
 }
 
+/// Replaces the names in `FULL_YEARS`.
+fn put_list(file: &Path, names: &[String]) -> Result<(), String> {
+    let say = |e: std::io::Error| format!("{}: {e}", file.display());
+    let old = fs::read_to_string(file).map_err(say)?;
+    let from = "pub const FULL_YEARS: &[&str] = &[\n";
+    let (before, _) = old
+        .split_once(from)
+        .ok_or_else(|| format!("{} has no list", file.display()))?;
+    let lines: String = names.iter().map(|name| format!("    \"{name}\",\n")).collect();
+    fs::write(file, format!("{before}{from}{lines}];\n")).map_err(say)
+}
+
 fn known(fact: &Fact) -> &'static str {
     match fact.known {
         Known::Close => "close",
@@ -81,10 +97,15 @@ fn known(fact: &Fact) -> &'static str {
     }
 }
 
-fn columns(table: &Table, busy: &[(usize, usize)]) -> String {
+/// The page's list, and the names of the columns with full years.
+fn columns(table: &Table, busy: &[(usize, usize)]) -> (String, Vec<String>) {
     let mut text = String::from(
-        "| Column | Meaning | From | Known | 95% from | 2020 | 2021 | 2022 | 2023 |\n|---|---|---|---|---|---:|---:|---:|---:|\n",
+        "| Column | Meaning | From | Known | Full years | 95% from | 2020 | 2021 | 2022 | 2023 |\n\
+         |---|---|---|---|---|---|---:|---:|---:|---:|\n",
     );
+    let counting = Rows::of(table);
+    let mut full = Vec::new();
+    let mut together = vec![0.0_f32; table.hours.len() * table.coins.len()];
     let months: Vec<usize> = (table.hours.iter())
         .map(|&t| {
             let (year, month, _) = Day::at(t).parts();
@@ -111,25 +132,51 @@ fn columns(table: &Table, busy: &[(usize, usize)]) -> String {
             |m| format!("{}-{:02}", 2020 + m / 12, m % 12 + 1),
         );
         let share = [0, 12, 24, 36].map(|m| format!("{:.1}%", 100.0 * missing(m..m + 12)));
-        let mut market = if fact.about() == About::Market { " Market." } else { "" }.to_owned();
-        if !fact.full_years() {
-            market += " Not full years.";
-        }
+        let market = if fact.about() == About::Market { " Market." } else { "" };
+        let years = if counting.full(&values) {
+            full.push(fact.name.clone());
+            for (sum, x) in together.iter_mut().zip(&values) {
+                *sum += x * 0.0; // stays 0 while every value is known
+            }
+            "yes"
+        } else {
+            "no"
+        };
+        let least = 100.0 * counting.known(&values).into_iter().fold(1.0, f64::min);
         let (name, meaning, source, known) = (&fact.name, &fact.meaning, fact.source, known(fact));
         writeln!(
             text,
-            "| `{name}` | {meaning}.{market} | {source} | {known} | {first} | {} |",
+            "| `{name}` | {meaning}.{market} | {source} | {known} | {years}, {least:.0}% | {first} | {} |",
             share.join(" | ")
         )
         .unwrap();
     }
-    text
+    let mut count = [[0_usize; 2]; 4];
+    for &(h, c) in busy.iter().filter(|b| !leaders[b.1]) {
+        let of = &mut count[months[h] / 12];
+        of[0] += usize::from(!together[table.at(c, h)].is_nan());
+        of[1] += 1;
+    }
+    let share = count.map(|[known, all]| format!("{:.0}%", 100.0 * known as f64 / all as f64));
+    let of_leaders = busy.iter().filter(|b| leaders[b.1]);
+    let of_leaders = of_leaders.filter(|&&(h, c)| !together[table.at(c, h)].is_nan()).count();
+    let begin = format!(
+        "**{} of {} columns have full years.** All of them at once are known in {} of the busy rows of 2020 to 2023, Bitcoin and Ether \
+         left out, and in {of_leaders} rows of Bitcoin and Ether.\n\n",
+        full.len(),
+        table.facts().len(),
+        share.join(", ")
+    );
+    (begin + &text, full)
 }
 
-fn groups(whole: &Kinds, early: &Kinds, late: &Kinds) -> String {
+fn groups(whole: &Kinds, early: &Kinds, late: &Kinds, full: &[String]) -> String {
     let n = whole.names.len();
     let at = |k: &Kinds, a: usize, b: usize| k.together[a * n + b];
-    let name = |i: usize| format!("`{}`", whole.names[i]);
+    let name = |i: usize| {
+        let mark = if full.contains(&whole.names[i]) { "" } else { "°" };
+        format!("`{}`{mark}", whole.names[i])
+    };
     let mut text = format!(
         "{n} facts, {} rows of busy coins: every {STEP}th hour of 2020 to 2023. **{} kinds,** {} of them a single fact.\n\n",
         whole.rows,

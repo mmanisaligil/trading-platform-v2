@@ -10,7 +10,7 @@ use serde_json::Value;
 const H: i64 = 3_600_000;
 
 fn saved() -> Value {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/old/simulator.json");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/simulator.json");
     serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap()
 }
 

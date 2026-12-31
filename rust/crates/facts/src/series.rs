@@ -86,6 +86,20 @@ pub fn in_units(list: &[f32], span: usize) -> Vec<f32> {
     list.iter().zip(unit).map(|(x, unit)| x / unit).collect()
 }
 
+/// Beyond so many units a level says nothing more: funding that hardly moves would otherwise count hundreds of them.
+pub const MOST: f64 = 5.0;
+
+/// The same for a level that isn't near zero by itself, such as the premium: the average of the same 720 values is taken off first,
+/// and the result is cut at ±[`MOST`].
+pub fn level_in_units(list: &[f32], span: usize) -> Vec<f32> {
+    let totals = Totals::of(list);
+    moments(list.len(), |m| {
+        let end = (m + 1).checked_sub(span)?;
+        let above = f64::from(list[m]) - totals.mean(end, MONTH)?;
+        Some((above / totals.scatter(end, MONTH)?).clamp(-MOST, MOST))
+    })
+}
+
 /// The share of the `width` values before the measured span that were lower; ties count half.
 pub fn place(list: &[f32], span: usize, width: usize) -> Vec<f32> {
     let one = |m: usize| {

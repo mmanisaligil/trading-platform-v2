@@ -6,5 +6,5 @@
 pub const WAITING: &[(&str, &str, &str)] = &[(
     "dealers-position",
     "Position of the option dealers, estimated from Deribit's trades (G03)",
-    "nobody downloads it yet",
+    "Deribit's free archive has no trades from before 2024",
 )];

@@ -8,7 +8,7 @@ use lab_core::day::HOUR;
 
 use crate::{
     inputs::{Gap, Hourly, RawCoin, Settled, Single},
-    series::{MONTH, TWO_MONTHS, Totals, moments},
+    series::{MONTH, MOST, TWO_MONTHS, Totals, moments},
 };
 
 /// A last price older than this is no price any more.
@@ -23,6 +23,7 @@ pub struct Coin {
     /// The last price at the end of the hour, at most a day old.
     price: Vec<f32>,
     high: Vec<f32>,
+    low: Vec<f32>,
     /// Logarithmic move against the price an hour before, in bp. 0 in an hour without a trade.
     moved: Vec<f32>,
     trades: Vec<f32>,
@@ -99,6 +100,7 @@ impl Coin {
             first: (start - base) as usize,
             price: empty(),
             high: empty(),
+            low: empty(),
             moved: empty(),
             trades: empty(),
             dollars: empty(),
@@ -123,7 +125,7 @@ impl Coin {
             coin.dollars[i] = bar.dollars;
             coin.pressed[i] = 2.0 * bar.bought - bar.dollars;
             if bar.trades > 0.0 {
-                (coin.price[i], coin.high[i]) = (bar.c, bar.h);
+                (coin.price[i], coin.high[i], coin.low[i]) = (bar.c, bar.h, bar.l);
             }
         }
         for bar in &raw.spot {
@@ -235,9 +237,84 @@ impl Coin {
         self.usual(&self.trades, hours)
     }
 
+    /// Trading over `hours` that ended an hour before, against the month before those.
+    pub fn volume_before(&self, hours: usize) -> Vec<f32> {
+        crate::series::earlier(&self.volume(hours), 1)
+    }
+
     /// Dollars a trade against the usual.
     pub fn trade_size(&self, hours: usize) -> Vec<f32> {
         crate::series::minus(&self.volume(hours), &self.trade_count(hours))
+    }
+
+    /// (2 × bought at market − traded) ÷ traded, over `hours` that ended `ago` hours before: 1 when everything was bought.
+    pub fn one_sided(&self, hours: usize, ago: usize) -> Vec<f32> {
+        let (pressed, dollars) = (Totals::of(&self.pressed), Totals::of(&self.dollars));
+        self.each(|m| {
+            let end = m.checked_sub(ago)?;
+            let traded = dollars.mean(end, hours)?;
+            (traded > 0.0).then_some(pressed.mean(end, hours)? / traded)
+        })
+    }
+
+    /// The smallest of that in the last `hours` single hours, when all of them lean to one side. Zero when they don't.
+    pub fn one_sided_each(&self, hours: usize) -> Vec<f32> {
+        let one = self.one_sided(1, 0);
+        self.each(|m| {
+            let last = &one[(m + 1).checked_sub(hours)?..=m];
+            if last.iter().any(|x| x.is_nan()) {
+                return None;
+            }
+            let (low, high) = last.iter().fold((1.0_f32, -1.0_f32), |(a, b), &x| (a.min(x), b.max(x)));
+            Some(f64::from(low.max(0.0) + high.min(0.0)))
+        })
+    }
+
+    /// Of the last seven days, the share on which more was bought than sold in the hour of the day that begins now.
+    pub fn same_hour_bought(&self) -> Vec<f32> {
+        self.each(|m| {
+            let days = (1..=7).map(|d| Some(self.pressed[m.checked_sub(24 * d)?]));
+            let days = days.collect::<Option<Vec<f32>>>()?;
+            let known = !days.iter().any(|x| x.is_nan());
+            known.then(|| days.iter().filter(|&&x| x > 0.0).count() as f64 / 7.0)
+        })
+    }
+
+    /// Bp of the week's move, without its sign, for each million dollars traded in it.
+    pub fn week_per_dollar(&self) -> Vec<f32> {
+        let (moves, dollars) = (self.moves(168), Totals::of(&self.dollars));
+        self.each(|m| {
+            let traded = dollars.mean(m, 168)? * 168.0;
+            (traded > 0.0).then(|| f64::from(moves[m]).abs() / traded * 1e6)
+        })
+    }
+
+    /// Bp of the last price against the highest of itself and the prices at the same hour 1 to 12 weeks before.
+    pub fn from_weekly_high(&self) -> Vec<f32> {
+        self.each(|m| {
+            let weeks = (0..=12).map(|w| Some(self.price[(m - 1).checked_sub(168 * w)?]));
+            let top = weeks
+                .collect::<Option<Vec<f32>>>()?
+                .into_iter()
+                .fold(f32::NAN, f32::max);
+            Some((f64::from(self.price[m - 1]) / f64::from(top)).ln() * BP)
+        })
+    }
+
+    /// Highest over lowest price of the last hour, bp.
+    pub fn range(&self) -> Vec<f32> {
+        self.each(|m| Some((f64::from(self.high[m - 1]) / f64::from(self.low[m - 1])).ln() * BP))
+    }
+
+    /// Bp from the last price to the nearest number with two digits that aren't zero, such as 43,000 or 0.52. Above zero: the
+    /// round price is higher.
+    pub fn round_price(&self) -> Vec<f32> {
+        self.each(|m| {
+            let price = f64::from(self.price[m - 1]);
+            let step = 10_f64.powf(price.log10().floor() - 1.0);
+            let round = (price / step).round() * step;
+            (!price.is_nan()).then(|| (round / price).ln() * BP)
+        })
     }
 
     /// (2 × bought at market − traded) ÷ usual trading over as many hours.
@@ -481,9 +558,11 @@ impl Coin {
         self.funding_month(start, |last, mean, _| Some(last - mean))
     }
 
-    /// The last rate over the standard deviation of the month before it.
+    /// The same over the standard deviation of that month, cut as every level in units.
     pub fn funding_units(&self, start: i64) -> Vec<f32> {
-        self.funding_month(start, |last, _, unit| Some(last / unit))
+        self.funding_month(start, |last, mean, unit| {
+            Some(((last - mean) / unit).clamp(-MOST, MOST))
+        })
     }
 
     /// Hours between the last two settlements.

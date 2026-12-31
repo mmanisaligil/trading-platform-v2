@@ -4,8 +4,6 @@
 // Runs tools/harness/simulator.js without costs on one made-up path of prices and saves what it says, for the Rust part `outcomes`.
 // The path has no gaps and no price that only touches an order, so both have to agree there. `faults` holds small cases in which the old
 // one is wrong; the Rust tests ask for the right answer beside its wrong one.
-//
-// The answers lie in tests/old/, because the comparison files directly in tests/ are counted in checks/tests/oracle.rs.
 // ══════════════════════════════════════════════════════════════════
 
 import { URL } from 'node:url';
@@ -49,6 +47,6 @@ const faults = {
 };
 
 say(`${cases.length} trades`);
-save(new URL('../crates/outcomes/tests/old/simulator.json', import.meta.url), {
+save(new URL('../crates/outcomes/tests/simulator.json', import.meta.url), {
   node: NODE, sources: sources(['tools/harness/simulator.js', 'src/config/costs.js']), span: SPAN, wait: WAIT, bars: rows.map(r => r.join(' ')), cases, faults,
 });
