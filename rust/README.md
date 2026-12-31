@@ -48,6 +48,16 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - `cargo run --locked -p facts --example table` renews the lists in TABLE.md, KINDS.md and `facts/src/full_years.rs` after a download, in about
   three minutes. Commit all three together.
 
+## The map: judge and questions
+
+`cargo run -p map -- check | count | freeze | ask | list | page | void | describe` works with `map/register.json`. How it judges and how far that can be trusted: [JUDGE.md](../docs/research/map/JUDGE.md);
+the order of work: [MAP-DESIGN.md](../docs/MAP-DESIGN.md). The studies are in `map-crypto` and `map-stocks`. `cargo run -r -p map-stocks -- H1` writes the comparison of all exchanges with IEX, `lab fetch iex` gets its bars.
+
+## The recorder
+
+`recorder` writes down liquidations, best prices, depth and IEX prices, which nobody archives. How to start, look at and stop it: the top of `crates/recorder/src/lib.rs`. It runs from a copy in
+`data/recorder-program/` and writes to `data/recorded/`.
+
 ## A new theory, without Node
 
 `crates/lab-stocks/src/rehearsal.rs` is the shortest example of a theory: made-up prices and one rule. A test takes it through all of this on a
