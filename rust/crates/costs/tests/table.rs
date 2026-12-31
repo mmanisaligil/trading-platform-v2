@@ -50,7 +50,7 @@ fn the_reported_change_is_never_the_default() {
     assert_eq!(reported(NOW).fee(), 4.0);
     assert_eq!(reported(NOW).entry.fee.standing, Standing::Reported);
     assert_eq!(reported(THEN).fee(), 7.0, "not before the day of the change");
-    assert!(!Account::OURS.believe_reports);
+    const { assert!(!Account::OURS.believe_reports) };
 }
 
 #[test]
