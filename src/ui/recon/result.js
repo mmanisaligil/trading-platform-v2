@@ -2,16 +2,16 @@
 // RECON · RESULT — what a scan says about one bar, in one line
 //
 // Pure. TradeRecon is opened to ask "is there a paper signal on this bar, and
-// will the book take it?", the Predictive Engine "is anything squeezed or
-// releasing?". Both answers rest on the same thing: how many pairs were read on
+// will the book take it?", or while no book runs "is there an S1 or S2 setup?".
+// The Predictive Engine is asked "is anything squeezed or releasing?". Both answers rest on the same thing: how many pairs were read on
 // this bar, how many still show an older one, and which failed.
 //
 // Only records of the newest closed bar count. A negative is claimed only when
 // every pair in the scope was read; until then it is "so far".
 // ══════════════════════════════════════════════════════════════════
 
-import { STATUS } from '../../scenarios/registry.js';
-import { PIP } from './pips.js';
+import { BOOK_RUNS } from '../../paper/book-end.js';
+import { isRefused, isSetup } from './pips.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -26,7 +26,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
  *   action     'reload' | 'retry' | null — the way out of a failed state
  *   blocked    { kind, head, detail } when nothing can be said about the bar yet, else null
  */
-export function readScope({ loaded, loadError = null, symbols, recOf, isFresh, failedOf, run = null, tf, bookTf, bar }) {
+export function readScope({ loaded, loadError = null, symbols, recOf, isFresh, failedOf, run = null, tf, bookTf, bookRuns = BOOK_RUNS, bar }) {
   const s = { fresh: [], scanned: 0, total: symbols.length, old: 0, failed: [], partial: true, read: '', action: null, blocked: null };
   if (!loaded) {
     return loadError
@@ -48,7 +48,7 @@ export function readScope({ loaded, loadError = null, symbols, recOf, isFresh, f
     s.old && `${s.old} still on an older bar`,
     s.failed.length && `${s.failed.length} failed: ${s.failed.slice(0, 3).join(', ')}${s.failed.length > 3 ? ` and ${s.failed.length - 3} more` : ''}`,
   ].filter(Boolean).join(' · ');
-  const untested = tf !== bookTf ? ` · untested: the paper book trades ${bookTf} only` : '';
+  const untested = tf !== bookTf ? ` · untested: ${bookRuns ? `the paper book trades ${bookTf} only` : `only ${bookTf} was ever on a paper book`}` : '';
   s.read = `${s.scanned} of ${plural(s.total, 'pair')} read on the ${bar} bar${missing ? ` · ${missing}` : ''}${untested}`;
 
   if (!s.scanned && !run) {
@@ -62,25 +62,35 @@ export function readScope({ loaded, loadError = null, symbols, recOf, isFresh, f
 /**
  * scanResult({ … readScope's input, inBook }) → { kind, head, detail, setups[], action, … }
  *   inBook     symbol → is it on the paper book?
- *   setups     { symbol, code, dir, kind: 'signal' | 'refused' | 'outside' | 'untested' }
+ *   bookRuns   is there a running paper book? If not, a setup is research, on every pair and timeframe
+ *   setups     { symbol, code, dir, kind: 'signal' | 'refused' | 'outside' | 'untested' | 'research' }
  */
 export function scanResult({ inBook, ...scope }) {
   const s = readScope(scope);
-  const { run = null, tf, bookTf } = scope;
+  const { run = null, tf, bookTf, bookRuns = BOOK_RUNS } = scope;
   if (s.blocked) return { ...s, ...s.blocked, setups: [] };
 
   const setups = [];
   for (const { symbol, rec } of s.fresh) {
     for (const p of rec.pips) {
       const at = { symbol, code: p.code, dir: p.dir };
-      if (p.pip === PIP.SIGNAL) setups.push({ ...at, kind: tf !== bookTf ? 'untested' : inBook(symbol) ? 'signal' : 'outside' });
-      // A refusal is only a fact about the book where the book actually trades.
-      else if (p.pip === PIP.LOWRISK && p.status === STATUS.PAPER && tf === bookTf && inBook(symbol)) setups.push({ ...at, kind: 'refused' });
+      if (isSetup(p)) setups.push({ ...at, kind: tf !== bookTf ? 'untested' : !bookRuns ? 'research' : inBook(symbol) ? 'signal' : 'outside' });
+      // While a book runs, a refusal is only a fact about it where it actually trades.
+      else if (isRefused(p) && (!bookRuns || (tf === bookTf && inBook(symbol)))) setups.push({ ...at, kind: 'refused' });
     }
   }
   const count = (k) => setups.filter(x => x.kind === k).length;
   const out = (kind, head, detail = s.read) => ({ ...s, kind, head, detail, setups });
 
+  function withoutBook() {
+    const found = setups.length - count('refused');
+    const detail = [s.read, count('refused') && `${plural(count('refused'), 'setup')} below the minimum risk`, 'no paper book is running'].filter(Boolean).join(' · ');
+    if (found) return out('untested', `${plural(found, 'SETUP', 'SETUPS')} · RESEARCH ONLY`, detail);
+    if (run && !s.scanned) return out('scanning', 'SCANNING');
+    return out(count('refused') ? 'refused' : s.partial ? 'partial' : 'none', `NO S1 OR S2 SETUP${s.partial ? ' SO FAR' : ''}`, detail);
+  }
+
+  if (!bookRuns) return withoutBook();
   if (tf !== bookTf) return out('untested', setups.length ? `${plural(setups.length, 'SETUP', 'SETUPS')} · RESEARCH ONLY` : 'NO SETUP · RESEARCH ONLY');
   if (count('signal')) return out('signal', plural(count('signal'), 'PAPER SIGNAL', 'PAPER SIGNALS'));
   const head = s.partial ? 'NO PAPER SIGNAL SO FAR' : 'NO PAPER SIGNAL';

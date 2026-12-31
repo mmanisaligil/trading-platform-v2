@@ -4,6 +4,7 @@ import { HUBS, modulesOf } from '../modules.js';
 import { sessionView } from '../stocks/session-view.js';
 import { appState } from '../app-state.js';
 import { barsBehind } from '../paper/book-model.js';
+import { BOOK_RUNS, endOf } from '../../paper/book-end.js';
 import { startLandingCanvas } from '../landing-canvas.js';
 import { ENGINE_VERSION } from '../version.js';
 
@@ -17,7 +18,7 @@ export function mountLanding(root, { go }) {
         <span class="title-welcome">WELCOME,</span>
         <span class="title-commander">COMMANDER</span>
       </h1>
-      <div class="landing-subtitle">Crypto · Forward Paper Test &nbsp;|&nbsp; Stocks · Research</div>
+      <div class="landing-subtitle">Crypto · ${BOOK_RUNS ? 'Forward Paper Test' : 'Research'} &nbsp;|&nbsp; Stocks · Research</div>
       <div class="landing-status-bar" data-status></div>
       <div class="module-grid hub-grid">
         ${HUBS.map(h => html`
@@ -31,7 +32,7 @@ export function mountLanding(root, { go }) {
           </button>`)}
       </div>
       <div class="landing-clock" data-clock></div>
-      <div class="landing-disclaimer">PAPER ONLY · NO ORDER PATH · NOT INVESTMENT ADVICE</div>
+      <div class="landing-disclaimer">${BOOK_RUNS ? 'PAPER' : 'RESEARCH'} ONLY · NO ORDER PATH · NOT INVESTMENT ADVICE</div>
     </div>`);
 
   const stopCanvas = startLandingCanvas(root.querySelector('.landing-canvas'));
@@ -50,6 +51,8 @@ export function mountLanding(root, { go }) {
 }
 
 const behind = (data) => {
+  const ended = endOf(data.book.id);
+  if (ended) return `ENDED ${ended}`;
   const n = barsBehind(data, Date.now());
   return n ? `${n} BAR${n === 1 ? '' : 'S'} BEHIND` : `TO ${utc(data.asOf).slice(5)}`;
 };
@@ -59,7 +62,7 @@ function statusBar({ exchange, ledger, market }) {
     ? ['dot-green', `ONLINE · ${exchange.rttMs}ms`]
     : exchange.status === 'offline' ? ['dot-red', 'OFFLINE'] : ['dot-yellow', 'CONNECTING'];
   const lg = ledger.status === 'ready' || ledger.status === 'stale'
-    ? [ledger.status === 'ready' && !barsBehind(ledger.data, Date.now()) ? 'dot-green' : 'dot-old', `${ledger.data.book.id} · ${behind(ledger.data)}`]
+    ? [ledger.status === 'stale' || barsBehind(ledger.data, Date.now()) ? 'dot-old' : endOf(ledger.data.book.id) ? '' : 'dot-green', `${ledger.data.book.id} · ${behind(ledger.data)}`]
     : ledger.status === 'error' ? ['dot-red', 'NOT FOUND'] : ['dot-yellow', 'LOADING'];
   return html`
     <div class="lsb-item"><div class="lsb-dot ${ex[0]}"></div><span class="lsb-label">BINANCE FAPI</span><span class="lsb-val">${ex[1]}</span></div>

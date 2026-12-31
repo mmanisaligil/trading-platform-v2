@@ -19,15 +19,16 @@ import { appState } from '../app-state.js';
 import { fetchSymbolSnapshot, fetchFormingKline, openSymbolStream } from '../../adapters/binance.js';
 import { getUniverse } from '../universe.js';
 import { deepScan } from '../watchdog/deep-scan.js';
-import { buildBoard, focusOf, verdictOf, paperReasons, REGIME_LENS, STAGE } from '../watchdog/board.js';
+import { buildBoard, focusOf, verdictOf, noSetupReasons, REGIME_LENS, STAGE } from '../watchdog/board.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT } from '../recon/pips.js';
 import { minRiskText } from '../recon/min-risk.js';
 import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
+import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 import { intervalMs } from '../../config/intervals.js';
 
 const TFS = ['15m', '1h', '4h', '1d'];
-const BOOK_TF = '4h';
+const BOOK_TF = BOOK.tf, BOOK_TF_TITLE = BOOK_RUNS ? 'The paper book’s timeframe' : 'The timeframe paper-v1 was tested on, until it ended';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
 const RETRY_MS = 20_000;                  // a scan that failed is tried again
 const store = createPrefs('ss.watchdog.prefs.v1');
@@ -73,7 +74,7 @@ export function mountWatchdog(root, { params = [] }) {
         <button class="btn-ghost" data-act="next" aria-disabled="true" title="Next pair, key ]">NEXT ▶</button>
       </div>
       <div class="tf-selector" role="group" aria-label="Timeframe"><span class="tf-label">TF</span>
-        ${TFS.map(t => html`<button class="tf-btn ${t === tf ? 'active' : ''}" data-tf="${t}" aria-pressed="${t === tf}" title="${t === BOOK_TF ? 'The paper book’s timeframe' : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
+        ${TFS.map(t => html`<button class="tf-btn ${t === tf ? 'active' : ''}" data-tf="${t}" aria-pressed="${t === tf}" title="${t === BOOK_TF ? BOOK_TF_TITLE : 'Untested: no forward evidence on this timeframe'}">${t.toUpperCase()}</button>`)}
       </div>
       <button class="btn-primary wd-scan" data-act="scan">SCAN AGAIN</button>
       <span class="toolbar-note neg" data-pairnote role="status"></span>
@@ -299,7 +300,7 @@ export function mountWatchdog(root, { params = [] }) {
         ${lv('REWARD : RISK', `${g.tp2R.toFixed(2)}R`, !g.viable ? 'below the floor → no trade' : lowRisk ? 'but below the minimum risk' : 'clears the floor', g.viable && !lowRisk ? 'wdlv-rr-good' : 'wdlv-rr-bad')}
         ${lv('RISK', `${((risk / g.entry) * 100).toFixed(2)}%`, 'of price, to the stop')}
       </div>
-      <div class="wdlv-note">Planned from the signal bar’s close by ${focus.code}’s own geometry, the function the backtest and the paper book use. Costs and funding are charged in the simulator, not shown here.</div>`);
+      <div class="wdlv-note">Planned from the signal bar’s close by ${focus.code}’s own geometry, the function the backtest uses. Costs and funding are charged in the simulator, not shown here.</div>`);
   }
 
   // ── verdict ──────────────────────────────────────────────────────
@@ -313,25 +314,29 @@ export function mountWatchdog(root, { params = [] }) {
     for (const s of v.signals) {
       const g = s.geo;
       add('●', html`<strong>${s.code} ${s.dir}</strong> · ${g.tp2R.toFixed(2)}R to target · ${s.code === 'S1' ? 'limit entry' : 'market entry'}`);
-      if (tf === BOOK_TF && inBook()) {
+      if (BOOK_RUNS && tf === BOOK_TF && inBook()) {
         const e = ledger?.entries?.[`${s.code}:${symbol}:${scan.barOpen}`];
-        add(e ? '✓' : '·', e ? html`in the paper ledger: <strong>${e.status}</strong>` : 'not in the ledger yet · run npm run paper after the close', e ? 'ok' : '');
+        add(e ? '✓' : '·', e ? html`in the paper ledger: <strong>${e.status}</strong>` : 'not in the ledger yet', e ? 'ok' : '');
       }
       const lens = REGIME_LENS[s.code]?.[scan.trend];
       if (lens) add('◇', lens.n ? `backtest lens · ${s.code} in ${scan.trend}: mean ${fmtR(lens.e, 3)}R over ${lens.n} trades · context, never a gate` : `backtest lens · ${s.code} never fired in ${scan.trend}`);
     }
-    for (const line of paperReasons(board)) add('✕', line, v.kind === 'lowrisk' ? '' : 'dim');
+    for (const line of noSetupReasons(board)) add('✕', line, v.kind === 'lowrisk' ? '' : 'dim');
     for (const b of board.filter(x => x.status === STATUS.PAPER && x.pip.pip === PIP.LOWRISK)) {
       const e = tf === BOOK_TF && ledger?.entries?.[`${b.code}:${symbol}:${scan.barOpen}`];
       if (e) add('◎', html`${b.code} in the paper ledger: <strong>${e.status}</strong>${e.note ? ` · ${e.note}` : ''}`);
     }
-    add(tf === BOOK_TF ? '✓' : '⚠', tf === BOOK_TF ? 'timeframe 4h: the paper book’s' : `timeframe ${tf}: untested, no forward evidence`, tf === BOOK_TF ? 'ok' : 'warn');
-    add(inBook() ? '✓' : '⚠', inBook() ? `${symbol} is on the paper book` : `${symbol} is outside the book (nine majors only)`, inBook() ? 'ok' : 'warn');
-    const mine = ledger ? Object.values(ledger.entries).filter(e => e.symbol === symbol && (e.status === 'OPEN' || e.status === 'PENDING')) : [];
-    add('◎', mine.length
-      ? `paper book on ${symbol}: ${mine.map(e => `${e.sleeve} ${e.dir} ${e.status}${e.trade ? ` ${fmtR(e.trade.netR ?? e.trade.R)}R` : ''}`).join(' · ')}`
-      : `paper book on ${symbol}: no open or pending position`);
-    if (ledger?.book) add('◷', `the book is collecting until ${utc(Date.parse(`${ledger.book.start}T00:00:00Z`) + ledger.book.windowDays * 86_400_000).slice(0, 10)} · nothing here is a verdict on the edge`, 'dim');
+    add(tf === BOOK_TF ? '✓' : '⚠', tf === BOOK_TF ? `timeframe ${BOOK_TF}: ${BOOK_RUNS ? 'the paper book’s' : `the one ${BOOK.id} was tested on`}` : `timeframe ${tf}: untested, no forward evidence`, tf === BOOK_TF ? 'ok' : 'warn');
+    if (!BOOK_RUNS) {
+      add('◷', `${BOOK.id} ended on ${BOOK.endedOn} without a verdict, and no paper book is running · nothing here is a verdict on the edge`, 'dim');
+    } else {
+      add(inBook() ? '✓' : '⚠', inBook() ? `${symbol} is on the paper book` : `${symbol} is outside the book (nine majors only)`, inBook() ? 'ok' : 'warn');
+      const mine = ledger ? Object.values(ledger.entries).filter(e => e.symbol === symbol && (e.status === 'OPEN' || e.status === 'PENDING')) : [];
+      add('◎', mine.length
+        ? `paper book on ${symbol}: ${mine.map(e => `${e.sleeve} ${e.dir} ${e.status}${e.trade ? ` ${fmtR(e.trade.netR ?? e.trade.R)}R` : ''}`).join(' · ')}`
+        : `paper book on ${symbol}: no open or pending position`);
+      if (ledger?.book) add('◷', `the book is collecting until ${utc(Date.parse(`${ledger.book.start}T00:00:00Z`) + ledger.book.windowDays * 86_400_000).slice(0, 10)} · nothing here is a verdict on the edge`, 'dim');
+    }
 
     repaint(panel('verdict'), html`<div class="wd-verdict-checklist">${lines}</div>`);
     $('[data-verdict]').className = `wdv2-panel wd-verdict-panel vs-${v.kind}`;
@@ -353,7 +358,9 @@ export function mountWatchdog(root, { params = [] }) {
     const logged = v.signals.length && tf === BOOK_TF && inBook()
       ? v.signals.map(s => appState.get().ledger.data?.entries?.[`${s.code}:${symbol}:${scan.barOpen}`]?.status).filter(Boolean) : [];
     const old = barIsOld();
-    const outside = [tf !== BOOK_TF && `untested: the paper book trades ${BOOK_TF} only`, !inBook() && `${symbol} is outside the paper book`];
+    const outside = BOOK_RUNS
+      ? [tf !== BOOK_TF && `untested: the paper book trades ${BOOK_TF} only`, !inBook() && `${symbol} is outside the paper book`]
+      : [tf !== BOOK_TF && `untested: only ${BOOK_TF} was ever on a paper book`];
     setAnswer(root, {
       kind: old ? 'stale' : outside.some(Boolean) && v.kind !== 'none' ? 'untested' : v.kind === 'lowrisk' ? 'refused' : v.kind,
       head: `${old ? 'OLD BAR · ' : ''}${parts.slice(0, lead).join(' · ')}`,
@@ -362,6 +369,7 @@ export function mountWatchdog(root, { params = [] }) {
         logged.length && `in the paper ledger: ${logged.join(', ').toLowerCase()}`,
         `${symbol} read on the ${utc(scan.barOpen).slice(5)} bar`,
         ...outside,
+        !BOOK_RUNS && 'no paper book is running',
         scanError ? `the last rescan failed: ${scanError}` : old && 'a newer bar has closed, rescanning',
       )}${scanError && retry}`,
     });

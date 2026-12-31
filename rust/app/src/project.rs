@@ -40,7 +40,7 @@ fn is_main_checkout(folder: &Path) -> bool {
 /// The paper ledger as it is on disk, once it is known to be whole.
 pub fn ledger(project: &Path) -> Result<String, String> {
     let text = fs::read_to_string(project.join("paper").join("ledger.json")).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => "no ledger yet — run `npm run paper` in v0.9",
+        std::io::ErrorKind::NotFound => "paper/ledger.json is missing from the project folder",
         std::io::ErrorKind::InvalidData => DAMAGED,
         _ => "the ledger file can't be read",
     })?;
@@ -96,7 +96,11 @@ mod tests {
     #[test]
     fn a_missing_or_damaged_ledger_says_so_and_a_good_one_is_untouched() {
         let project = folder("ledger");
-        assert!(ledger(&project).unwrap_err().starts_with("no ledger yet"));
+        assert!(
+            ledger(&project)
+                .unwrap_err()
+                .starts_with("paper/ledger.json is missing")
+        );
         fs::create_dir_all(project.join("paper")).unwrap();
         let file = project.join("paper/ledger.json");
         for bad in [&b""[..], b"{\"book\":", b"[]", b"\xff\xfe{}"] {

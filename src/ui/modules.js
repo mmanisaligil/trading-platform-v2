@@ -4,11 +4,13 @@
 // history, Binance TradFi perps as the venue, manual entry.
 // `ready: false` modules render a placeholder that states what they will be.
 
+import { BOOK, BOOK_RUNS } from '../paper/book-end.js';
+
 export const HUBS = [
   {
     id: 'crypto', icon: '₿', name: 'CRYPTO TRADING', color: 'var(--cyan)',
-    desc: 'Binance USDT-M majors · forward paper book paper-v1 · scenario scanner, deep view, compression watch',
-    tag: 'PAPER TEST · DAY-BY-DAY',
+    desc: `Binance USDT-M majors · ${BOOK_RUNS ? `forward paper book ${BOOK.id}` : `paper book ${BOOK.id} ended ${BOOK.endedOn}`} · scenario scanner, deep view, compression watch`,
+    tag: BOOK_RUNS ? 'PAPER TEST · DAY-BY-DAY' : 'RESEARCH · NO PAPER BOOK RUNNING',
   },
   {
     id: 'stocks', icon: '$', name: 'STOCK TRADING', color: 'var(--green)',
@@ -21,8 +23,8 @@ export const hubById = (id) => HUBS.find(h => h.id === id) ?? null;
 export const MODULES = [
   {
     hub: 'crypto', id: 'paper', icon: '◎', name: 'PAPER BOOK', color: 'var(--yellow)', ready: true,
-    desc: 'Forward test paper-v1 · S2 core + S1 overlay · sleeve states, positions, closed trades, drift',
-    tag: 'LIVE · READ-ONLY LEDGER',
+    desc: `Forward test ${BOOK.id}${BOOK_RUNS ? '' : `, ended ${BOOK.endedOn} without a verdict`} · S2 core + S1 overlay · sleeve states, positions, closed trades, drift`,
+    tag: `${BOOK_RUNS ? 'LIVE' : 'ENDED'} · READ-ONLY LEDGER`,
   },
   {
     hub: 'crypto', id: 'traderecon', icon: '◈', name: 'TRADERECON', color: 'var(--cyan)', ready: true, phase: 3,

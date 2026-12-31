@@ -26,11 +26,11 @@ const PARTS = {
     await page.press('refresh'); await sleep(1500);
     expect('dummy keys added while it runs are used, and Alpaca refuses them', await page.text(), 'Alpaca refused the keys or the request (HTTP 401)');
     await page.open('#/paper', 600);
-    expect('no ledger', await page.text(), 'no ledger yet', 'LEDGER NOT READ');
+    expect('no ledger', await page.text(), 'paper/ledger.json is missing', 'LEDGER NOT READ');
     const good = fs.readFileSync(path.join(REPO, 'paper/ledger.json')), DAMAGED = 'the ledger file is damaged or was being written';
     for (const [name, data, ...parts] of [
-      ['ledger cut off', good.subarray(0, 5000), DAMAGED, 'LEDGER NOT READ'], ['ledger empty', Buffer.alloc(0), DAMAGED], ['ledger of another kind', Buffer.from('{"a":1}'), 'ledger predates the panel'],
-      ['ledger whole: the book is back', good, 'Ledger holds bars to', 'COLLECTING'], ['damaged while shown: old data stays and says so', good.subarray(0, 9000), `Last reload failed (${DAMAGED})`, 'COLLECTING'],
+      ['ledger cut off', good.subarray(0, 5000), DAMAGED, 'LEDGER NOT READ'], ['ledger empty', Buffer.alloc(0), DAMAGED], ['ledger of another kind', Buffer.from('{"a":1}'), 'not a paper ledger'],
+      ['ledger whole: the book is back', good, 'Last bar in the ledger', 'NO VERDICT'], ['damaged while shown: old data stays and says so', good.subarray(0, 9000), `Last reload failed (${DAMAGED})`, 'NO VERDICT'],
     ]) { fs.writeFileSync(path.join(project, 'paper/ledger.json'), data); await page.press('reload'); await sleep(600); expect(name, await page.text(), ...parts); }
     fs.writeFileSync(path.join(project, 'paper/ledger.json'), good); await page.press('reload'); await sleep(600);
     expect('and whole again', (await page.text()).includes('Last reload failed') ? 'still failing' : 'recovered', 'recovered');

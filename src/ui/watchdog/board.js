@@ -11,8 +11,8 @@
 // ══════════════════════════════════════════════════════════════════
 
 import { INELIGIBLE } from '../../scenarios/contract.js';
-import { STATUS } from '../../scenarios/registry.js';
-import { classifyPip, summarizeGeo, PIP } from '../recon/pips.js';
+import { BOOK_RUNS } from '../../paper/book-end.js';
+import { classifyPip, followed, isRefused, isSetup, summarizeGeo, PIP } from '../recon/pips.js';
 
 /** Where a scenario's evaluation stopped. */
 export const STAGE = Object.freeze({ NA: 'na', NODIR: 'nodir', DIR_OFF: 'dir-off', EVALUATED: 'evaluated' });
@@ -60,15 +60,13 @@ export function buildBoard(results, entries) {
   });
 }
 
-const paperLowRisk = (b) => b.status === STATUS.PAPER && b.pip.pip === PIP.LOWRISK;
-
 /**
- * The scenario the structural map and levels follow: a paper signal first, then a
- * paper setup below the minimum risk (the verdict names it), then research, then sub-floor.
+ * The scenario the structural map and levels follow: a setup of S1 or S2 first, then one
+ * of theirs below the minimum risk (the verdict names it), then research, then sub-floor.
  */
 export function focusOf(board) {
   const is = (kind) => (b) => b.pip.pip === kind;
-  for (const match of [is(PIP.SIGNAL), paperLowRisk, is(PIP.RESEARCH), is(PIP.LOWRISK), is(PIP.SUBR)]) {
+  for (const match of [(b) => isSetup(b.pip), (b) => isRefused(b.pip), is(PIP.RESEARCH), is(PIP.LOWRISK), is(PIP.SUBR)]) {
     const hit = board.find(match);
     if (hit) return hit;
   }
@@ -76,17 +74,20 @@ export function focusOf(board) {
 }
 
 /**
- * verdictOf(board, { tf, bookTf, inBook }) → { kind, headline, signals[], research[] }
+ * verdictOf(board, { tf, bookTf, inBook, bookRuns }) → { kind, headline, signals[], research[] }
  *   kind: 'signal'    paper scenario eligible + viable, on the book's tf and universe
- *         'untested'  the same shape, but off the book's tf or universe
+ *         'untested'  the same shape, but off the book's tf or universe, or no book is running
  *         'lowrisk'   a paper scenario is eligible, but below the simulator's minimum risk
  *         'research'  only parked/retired scenarios eligible
  *         'none'      nothing eligible and viable on this bar
  */
-export function verdictOf(board, { tf, bookTf = '4h', inBook }) {
-  const signals = board.filter(b => b.pip.pip === PIP.SIGNAL);
-  const research = board.filter(b => b.pip.pip === PIP.RESEARCH);
+export function verdictOf(board, { tf, bookTf = '4h', inBook, bookRuns = BOOK_RUNS }) {
+  const signals = board.filter(b => isSetup(b.pip));
+  const research = board.filter(b => b.pip.pip === PIP.RESEARCH && !isSetup(b.pip));
   const name = (b) => `${b.code} ${b.dir}`;
+  if (signals.length && !bookRuns) {
+    return { kind: 'untested', headline: `SETUP, RESEARCH ONLY · ${signals.map(name).join(' + ')} · no paper book is running`, signals, research };
+  }
   if (signals.length) {
     const onBook = tf === bookTf && inBook;
     const where = [tf !== bookTf && `${tf} is untested`, !inBook && 'pair is outside the book'].filter(Boolean).join(' · ');
@@ -96,19 +97,19 @@ export function verdictOf(board, { tf, bookTf = '4h', inBook }) {
       signals, research,
     };
   }
-  const lowRisk = board.filter(paperLowRisk);
+  const lowRisk = board.filter(b => isRefused(b.pip));
   if (lowRisk.length) {
-    return { kind: 'lowrisk', headline: `BELOW THE MINIMUM RISK · ${lowRisk.map(name).join(' + ')} · the paper book refuses a fill this close to the stop`, signals, research };
+    return { kind: 'lowrisk', headline: `BELOW THE MINIMUM RISK · ${lowRisk.map(name).join(' + ')} · the ${bookRuns ? 'paper book' : 'simulator'} refuses a fill this close to the stop`, signals, research };
   }
   if (research.length) {
-    return { kind: 'research', headline: `NO PAPER SIGNAL · research-only eligible: ${research.map(name).join(', ')}`, signals, research };
+    return { kind: 'research', headline: `${bookRuns ? 'NO PAPER SIGNAL' : 'NO S1 OR S2 SETUP'} · research-only eligible: ${research.map(name).join(', ')}`, signals, research };
   }
-  return { kind: 'none', headline: 'NO PAPER SIGNAL ON THIS BAR', signals, research };
+  return { kind: 'none', headline: bookRuns ? 'NO PAPER SIGNAL ON THIS BAR' : 'NO S1 OR S2 SETUP ON THIS BAR', signals, research };
 }
 
-/** The paper scenarios' reason for not signalling, one line each. */
-export function paperReasons(board) {
-  return board.filter(b => b.status === STATUS.PAPER && b.pip.pip !== PIP.SIGNAL).map(b => {
+/** Why S1 and S2 have no setup, one line each. */
+export function noSetupReasons(board) {
+  return board.filter(b => followed(b) && !isSetup(b.pip)).map(b => {
     const fired = b.vetoes.filter(v => v.state === 'fired').map(v => v.label);
     return `${b.code}: ${b.pip.summary}${fired.length ? ` (${fired.join('; ')})` : ''}`;
   });

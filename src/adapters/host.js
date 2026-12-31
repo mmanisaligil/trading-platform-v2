@@ -69,7 +69,7 @@ export async function bars({ symbols, start, end, pageToken = null }) {
 export async function paperLedger() {
   if (app()) return command('paper_ledger');
   const res = await fetch('/paper/ledger.json', { cache: 'no-store' });
-  if (res.status === 404) throw new Error('no ledger yet — run `npm run paper` in v0.9');
+  if (res.status === 404) throw new Error('paper/ledger.json is missing from the project folder');
   if (!res.ok) throw new Error(`ledger HTTP ${res.status}`);
   return res.json();
 }

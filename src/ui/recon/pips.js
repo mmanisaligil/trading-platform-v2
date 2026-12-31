@@ -5,7 +5,8 @@
 // into the pip TradeRecon renders. The display rule is the research record:
 //
 //   signal    eligible, geometry viable, scenario on the PAPER book
-//   research  eligible, viable, but the scenario is parked or retired
+//   research  eligible, viable, but the scenario is parked or retired, or its
+//             paper book has ended
 //   subr      eligible but the geometry is below its reward floor → no trade
 //             (the backtest and the paper book skip these too)
 //   lowrisk   eligible and viable, but the entry sits closer to the stop than
@@ -21,6 +22,7 @@
 
 import { INELIGIBLE } from '../../scenarios/contract.js';
 import { STATUS } from '../../scenarios/registry.js';
+import { BOOK } from '../../paper/book-end.js';
 import { entryModeOf, minRiskCheck, minRiskText } from './min-risk.js';
 
 export const PIP = Object.freeze({
@@ -34,9 +36,17 @@ export const PIP_GLYPH = Object.freeze({
 
 export const STATUS_TEXT = Object.freeze({
   [STATUS.PAPER]: 'on the paper book',
+  [STATUS.ENDED]: `paper book ended ${BOOK.endedOn} · no verdict`,
   [STATUS.PARKED]: 'parked · research only',
   [STATUS.RETIRED]: 'retired · proven anti-edge',
 });
+
+/** S1 and S2: on the paper book, or on it until it ended. The panel names their setups, not those of the other scenarios. */
+export const followed = (p) => p.status === STATUS.PAPER || p.status === STATUS.ENDED;
+/** A setup of S1 or S2 that clears every rule: a signal while a book runs, research after its end. */
+export const isSetup = (p) => p.pip === PIP.SIGNAL || (p.pip === PIP.RESEARCH && p.status === STATUS.ENDED);
+/** The same, but too close to its stop: the simulator refuses it. */
+export const isRefused = (p) => p.pip === PIP.LOWRISK && followed(p);
 
 /** The trade geometry, trimmed to what the scanner shows. */
 export function summarizeGeo(geo) {

@@ -2,8 +2,8 @@
 // UI · APP STATE — the exchange link, the paper ledger, the US market calendar
 //
 // All are polled here once for the whole app, so every screen reads the same
-// snapshot. The ledger is READ-ONLY in the panel: it is written exclusively
-// by `npm run paper` (tools/paper-run.js), and handed over by src/adapters/host.js.
+// snapshot. The ledger is READ-ONLY in the panel: it is the finished record of
+// paper-v1, handed over by src/adapters/host.js.
 // ══════════════════════════════════════════════════════════════════
 
 import { createStore } from './lib/store.js';
@@ -36,7 +36,7 @@ export async function refreshExchange() {
 export async function refreshLedger() {
   try {
     const data = await paperLedger();
-    if (!data?.book?.sleeves) throw new Error('ledger predates the panel — run `npm run paper` once to add the book description');
+    if (!data?.book?.sleeves) throw new Error('the file is not a paper ledger with a book description');
     appState.set({ ledger: { status: 'ready', data, loadedAt: Date.now(), error: null } });
   } catch (e) {
     appState.set(s => ({ ledger: { ...s.ledger, status: s.ledger.data ? 'stale' : 'error', loadedAt: Date.now(), error: e.message } }));
