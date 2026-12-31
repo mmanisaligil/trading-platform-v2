@@ -22,8 +22,8 @@ Within a family the bar is Benjamini-Yekutieli over all its questions, void and 
 | Decision | At a full hour UTC, from facts known then. Daily questions: at midnight UTC. Entered at the first price after it, and the outcome lasts a full span from there. Below one hour: at the end of each span |
 | Busy coins | The 50 contracts with the largest sum of USDT trading in the 30 days before, chosen anew every midnight, dead ones included, things that aren't coins left out. "20 coins" are the first 20 without Bitcoin and Ether |
 | Usual | The plain average of the 30 days before, without the span that is measured |
-| In units | Divided by the standard deviation of the same measurement over the 30 days before, again without the span that is measured |
-| Rest | A coin's logarithmic hourly move minus an intercept and its shares of Bitcoin's and Ether's moves, by least squares over the 60 days before. The shares are fixed at the decision and used for the outcome too |
+| In units | Divided by the standard deviation of the same measurement over the 30 days before, again without the span that is measured. Moves are divided as they are. Levels that aren't near zero by themselves (funding, premium) have their average of the same 30 days taken off first, and are cut at ±5, because funding that hardly moves would otherwise count hundreds of units |
+| Rest | A coin's logarithmic hourly move minus an intercept and its shares of Bitcoin's and Ether's moves, by least squares over the 60 days before. The shares are fixed at the decision and used for the outcome too. Bitcoin has no rest, Ether's is after Bitcoin alone |
 | Demand | (2 × market buying − trading volume) ÷ usual trading volume, in USDT. Spot and futures apart. "In its top 30%" means against the 720 hours before, counted in the direction of the move |
 | Open interest | Number of contracts, never dollars: otherwise the price itself is in it. Around outages of Binance it is partly summed or frozen: the coins and days listed for that in [DATA](DATA.md) count as missing, for events and equal moves alike. That list is made from open interest alone, without looking at prices |
 | Large move | A rest of at least 2.5 units within an hour. After one, the same coin counts again only when the span is over |
@@ -75,9 +75,9 @@ Conditions, graded: distance of Bitcoin from its 20-day high, Bitcoin's volume, 
 | C05, C06 | Does the change of open interest add to those? From December 2021, learning until June 2022 and then on all earlier months, scored by half-years | 4 h, 1 day | + | M, **short** |
 | C07, C08 | Do the premium and its change add to the base? | 4 h, 1 day | + | M |
 | C09 | Demand added up over 1, 3 and 7 days: does it add to the base? | 1 day | + | M |
-| C10 | Bitcoin and Ether: does Coinbase's price against Binance's (US spot demand) add to the base? From 2021 | 4 h | + | M |
+| C10 | Bitcoin and Ether: does Coinbase's price against Binance's (US spot demand) add to the base? From 2021. It is dollars against USDT, so moves of USDT itself are in it; the page has to say how much | 4 h | + | M |
 | C11 | Depth within 1% on both sides, and its change over an hour. 2023, learning January to June, scored July to December; at least 150 dates | 1 h | + | M, **short** |
-| C12 | How much of the depth lost in the hour's largest minute was back 10 minutes later, both ended before the decision. Same months and dates as C11 | 1 h | + | M, **short** |
+| C12 | How much of the depth lost in the minute of the hour with the largest loss was back 10 minutes later, both ended before the decision. Same months and dates as C11 | 1 h | + | M, **short** |
 | C13 | Order-flow imbalance from orders added, orders taken back and trades, each by itself. Free first days without 2020-01-01, whose stream is incomplete, learning on earlier years; at least 24 scored days | 1 min | + | T |
 | C14 | Plain imbalance of the best five prices, the same days | 1 min | + | T |
 | C15 | After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days | 1 h | + | M, **short** |
@@ -107,6 +107,7 @@ added = the change of the same measurements over the last three days, and their 
 **Described, no bar:** how often a direction lasts after each change; the 7 days from 2018 to 2021 with a strong index and weak members.
 
 "All of these changes" in D13 to D17 are the changes for crypto that have full years: those of D01, D02 and D07 to D10. Open interest (D03 to D06) isn't among them, because it would silently take 2020 and 2021 away, and neither is the stock market of D11 and D12.
+D01 to D08 are about each of the 50 busy coins by its own state, averaged at each moment; D09, D10 and D14 are about the market.
 All in family R, side +. D03 to D06 start in December 2021, with folds as in C05; D04 and D06 need 60 dates, D02, D08, D10 and D12 100.
 
 ## E. What the market doesn't explain (gain)
@@ -116,7 +117,7 @@ All in family R, side +. D03 to D06 start in December 2021, with folds as in C05
 | E01, E02 | After a rest of −2.5 units within a day: does the rest recover? | 4 h, 1 day | + | M |
 | E03 | The same with spot demand in its lowest 30%: does it recover **less** than the others? | 1 day | + | M |
 | E04 | After a rest of +2.5 units within a day with rising open interest and spot demand in its top 30%: does it go on, compared with equal moves? From December 2021 | 1 day | + | M, **short** |
-| E05 | Does the rest behave differently in hours in which at least five coins fall by 2.5 units together? | 4 h | 0 | M |
+| E05 | Does the rest behave differently in hours in which at least five coins fall by 2.5 units together (their own moves, not their rests)? | 4 h | 0 | M |
 | E06 | Ether after Bitcoin, Nasdaq and the dollar, regular US hours (QQQ and UUP by the minute, shares fixed at the decision): does the rest of an hour come back in the next? | 1 h | + | M |
 | E07 | Stocks: rest after market, sector and size in the first half hour of the first session after results (time of filing at the SEC, sector and size as known the day before): does it go on until the close? Compared with equal first half hours of stocks without results. 2016 to 2021, SIP | to the close | + | M |
 
