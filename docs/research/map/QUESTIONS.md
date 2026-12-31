@@ -139,7 +139,7 @@ The gain of E01 to E05 is the gain of the **rest**, so a hedge is part of it. **
 |---|---|---|---|---|
 | G01 | After a large fall with a drop of open interest in its top 10%: does the price come back more than after equal falls without it? From December 2021 | 4 h | + | M, **short** |
 | G02 | After a large fall into thin depth (lowest third before the fall): does it come back more than after equal falls into normal depth? Depth of the hour before the fall. 2023, at least 100 dates | 1 h | + | M, **short** |
-| G03 | Option dealers who must follow the price (their position estimated from Deribit's trades): is tomorrow's volatility of Bitcoin and Ether higher than forecast? | 1 day | + | R |
+| G03 | Option dealers who must follow the price (their position estimated from Deribit's trades): is tomorrow's volatility of Bitcoin and Ether higher than forecast? **Can't be answered:** Deribit's free archive no longer has trades from before 2024, and no other free source names the side. It stays in the count | 1 day | + | R |
 | G04 | After a contract's first settlement that came sooner than its usual interval (that is when the change can be seen without the announcement): does the coin move against the side that now pays more often? All coins, at least 20 dates. Only 29 are known, so probably no answer | 1 day | + | M |
 
 **Described, no bar:** T29's waves by quarter (number, fills, funding, rebound); T33's extreme gaps and the sum for two legs; how T19 and T20 faded. No question is asked about index changes and fund closings: no list of forced dates with new data was found when this page was written.
