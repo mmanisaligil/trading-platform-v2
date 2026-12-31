@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 43 | 0 | 0 | 9 | 0.021% |
+| money | 52 | 44 | 0 | 0 | 8 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 17 | 0 | 1 | 1 | 0.037% |
 
@@ -100,6 +100,7 @@ Nothing.
 | [E05](E05.md) | Does the rest behave differently in hours in which at least five coins fall by 2.5 units together (their own moves, not their rests)? | +19.4 ± 23.4 bp | 43% | 8 of 12 | 47% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 28.9 bp |
 | [E06](E06.md) | Ether after Bitcoin, Nasdaq and the dollar, regular US hours (QQQ and UUP by the minute, shares fixed at the decision): does the rest of an hour come back in the next? | -0.86 ± 0.60 bp | 94% | 4 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 12.4 bp |
 | [E07](E07.md) | Stocks: rest after market, sector and size in the first half hour of the first session after results (time of filing at the SEC, sector and size as known the day before): does it go on until the close? Compared with equal first half hours of stocks without results. 2016 to 2021, SIP | +7.50 ± 6.58 bp | 13% | 10 of 16 | -6% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 32.0 bp |
+| [F01](F01.md) | Inflation above the Cleveland Fed's last forecast: do Bitcoin and Ether together fall from 5 minutes after the release on (and rise after a figure below it)? | +38.2 ± 29.1 bp | 9.9% | 9 of 16 | 179% | Not met: clears the bar of its family | 10.5 bp |
 
 ## Without an answer
 
