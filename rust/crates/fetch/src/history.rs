@@ -20,7 +20,7 @@ const DELAY: i64 = 16 * 60_000;
 
 /// The research list `us-eq-v1` of `src/stocks/universe.js`, frozen on 2026-10-11. It says there how it was chosen, and why it
 /// favours the winners of the decade.
-const UNIVERSE: &str = "SPCX MU SKHY MSTR CRCL NVDA INTC QQQ TSLA GOOGL DRAM AMD LITE SPY MRVL EWY AAOI NBIS AAPL META \
+pub(crate) const UNIVERSE: &str = "SPCX MU SKHY MSTR CRCL NVDA INTC QQQ TSLA GOOGL DRAM AMD LITE SPY MRVL EWY AAOI NBIS AAPL META \
     CBRS COIN AVGO HOOD ORCL AMZN BMNR WDC BE MSFT RKLB AXTI ARM DELL GLW PLTR CRWV QCOM COHR BABA \
     MRNA TSM NFLX IREN BNC ASTS CRDO AMAT NOK ALAB SMCI CRWD USAR FLNC HIMS LLY GME IBM CYPH PENG";
 
@@ -157,7 +157,7 @@ impl<O: Outside> Fetch<'_, O> {
 }
 
 /// The bars that open inside a regular session.
-fn regular_hours(bars: &[[f64; 6]], days: &[Session]) -> Vec<[f64; 6]> {
+pub(crate) fn regular_hours(bars: &[[f64; 6]], days: &[Session]) -> Vec<[f64; 6]> {
     let mut day = 0;
     let mut kept = Vec::new();
     for bar in bars {
@@ -176,7 +176,7 @@ fn regular_hours(bars: &[[f64; 6]], days: &[Session]) -> Vec<[f64; 6]> {
 }
 
 /// Nights and minutes without trades are normal. More than ten days without a bar is a halt, a hole or a reused ticker.
-fn integrity(bars: &[[f64; 6]]) -> Value {
+pub(crate) fn integrity(bars: &[[f64; 6]]) -> Value {
     let (mut twice, mut ordered, mut gaps) = (0, true, Vec::new());
     for pair in bars.windows(2) {
         let (from, to) = (pair[0][0] as i64, pair[1][0] as i64);
