@@ -110,8 +110,8 @@ QUESTIONS.md leaves these open. Each was read in the plainest way, before any re
 
 ## Good to know when the answers are read
 
-- **D17 can be "yes" without any change of regime.** Coins of different usual volatility return to different levels, and a line has one level for all. On made-up markets without any planted effect, trees beat the line by 0.002 (p 0.0002), and no longer when all coins were alike. A planted bend gave 0.014.
-- **C10:** the gap of Bitcoin and of Ether move together (correlation 0.88 in 2021, 0.97 in 2022, 0.98 in 2023; for the change over four hours 0.79, 0.87, 0.88). The shared part is mostly the price of USDT against the dollar, so 88% to 98% of the gap's variance and about 80% to 90% of its change's isn't about the coin.
+- **D17 can be "yes" without any change of regime.** A coin that is usually calmer returns to a lower level, and a line has one level for all. On two made-up markets without any planted effect, trees beat the line by 0.002 (p 0.0002), because Bitcoin is calmer there than the others. With an ordinary coin in Bitcoin's place the gain was gone (p 0.14 and 0.99); without the dead, halted and quiet coins it stayed. A planted bend gave 0.014. All other questions found nothing on a market without an effect. Of these, B05, C16, I01 and Z01 were asked there once by hand (p 0.11, 0.26, 0.29 and 0.14), because they take too long for the tests, and C03 wasn't.
+- **C10:** the gap of Bitcoin and of Ether move together (correlation 0.88 in 2021, 0.97 in 2022, 0.98 in 2023; for the change over four hours 0.79, 0.87, 0.88). What both share is USDT's price against the dollar and any US demand for both coins at once, which these data can't tell apart. So USDT makes up at most 88% to 98% of the gap's variance, and at most 79% to 88% of its change's.
 - **B's table** counts 68 breakouts, 44 and 31 from 2021 to 2023 when events are a day apart, just as QUESTIONS.md says (29, 12 and 27 breakouts by year; the step with crowded longs has 13). In 2022 only three breakouts are left at the third step.
 
 ## Run it again

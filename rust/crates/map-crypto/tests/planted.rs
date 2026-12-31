@@ -5,7 +5,7 @@ mod common;
 use common::{found, not_found, shelf, told};
 use facts::inputs::{Inputs, RawCoin};
 use map_crypto::models::{
-    made_up::{BACK, DEAD, Plant, QUIET, market, name},
+    made_up::{Plant, market, name},
     market::Shelf,
 };
 
@@ -106,21 +106,17 @@ fn nothing_is_found_where_nothing_is() {
     }
 }
 
-/// Coins of different usual volatility return to different levels, and a line has one level for all of them: trees beat it in D17
-/// though nothing was planted. With coins that are alike they don't.
+/// Bitcoin is calmer here than the others and returns to a lower level, and a line has one level for all coins: trees beat it in D17
+/// though nothing was planted. With a coin like the others in Bitcoin's place they don't.
 #[test]
-fn trees_beat_the_line_only_where_coins_differ() {
-    not_found(&Shelf::given(alike(market(Plant::Nothing, 2))), "D17");
+fn trees_beat_the_line_only_where_a_coin_is_calmer() {
+    not_found(&Shelf::given(without_a_calm_one(market(Plant::Nothing, 2))), "D17");
     let (differ, _) = told(&shelf(Plant::Nothing, 2), "D17");
     let (planted, _) = told(&shelf(Plant::VolumeBent(0.4), 1), "D17");
     assert!(differ.mean < planted.mean / 4.0, "{} and {}", differ.mean, planted.mean);
 }
 
-/// Without the dead, the halted and the quiet coin, and with a coin like the others as Bitcoin.
-fn alike(mut inputs: Inputs) -> Inputs {
-    inputs
-        .coins
-        .retain(|c| ![DEAD, BACK, QUIET].map(name).contains(&c.name));
+fn without_a_calm_one(mut inputs: Inputs) -> Inputs {
     let place = inputs.coins.iter().position(|c| c.name == name(8)).unwrap();
     let other = inputs.coins.remove(place);
     let bitcoin = inputs.coins.iter_mut().find(|c| c.name == name(0)).unwrap();
