@@ -15,7 +15,7 @@ const QUICK: Effort = Effort {
 };
 
 fn question(measure: Measure) -> Question {
-    let register = Register::parse(include_str!("register.json")).unwrap();
+    let register = Register::parse(include_str!("made-up/register.json")).unwrap();
     Question {
         measure,
         least: 20,

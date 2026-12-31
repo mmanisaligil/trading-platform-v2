@@ -217,14 +217,15 @@ answer. A study that doesn't send its values through `sees` is noticed too, beca
 
 ## What the second model found
 
-Codex read the statistics twice and tried to break them. It ran no market data. Both times it said "do not freeze yet".
+Codex read the statistics twice and tried to break them. It ran no market data. Both times it said "do not freeze yet". What it
+found the second time was repaired and checked with tests of our own; Codex hasn't seen those repairs.
 
 | Found | What was done |
 |---|---|
 | Strong effects that fail another check lowered the bar for the rest | Repaired: the other checks come before the bar |
 | Real ones that fail their bar still lowered the bar of promising ones | Repaired: each list counts only its own kind, and the promise is stated for each list |
 | Equal money looked at the whole year, December included | Repaired: only earlier forecasts count |
-| Equal money counted rows, not moments; then drifted apart when positions grow | Repaired: counted by moments, and a difference is carried over the folds and given back |
+| Equal money counted rows, not moments; then drifted apart when positions grow | Repaired: counted by moments, and a difference is carried over the folds and given back. In Codex's case (0.5 against 0.61, 21% apart) 1.6% is left in the first year and less later |
 | A copy of a base fact improves a ridge | Repaired: only the unexplained part counts |
 | The same for the tiny difference of two nearly equal base facts | Repaired, with Codex's example as a test |
 | Trees could pass without beating the line | Repaired: one more check in gate 2 |

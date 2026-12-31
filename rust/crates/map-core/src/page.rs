@@ -512,7 +512,7 @@ pub fn overview(results: &Results) -> String {
                 .collect();
             let what = match gate.becomes {
                 Some(use_) => becomes(use_).to_owned(),
-                None => format!("Fails: {}", failed.join("; ")),
+                None => format!("Not met: {}", failed.join("; ").to_lowercase()),
             };
             let measure = match q.measure {
                 Measure::Gain => "bp",

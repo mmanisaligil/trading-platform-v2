@@ -9,7 +9,7 @@ use map_core::{
 };
 
 fn question(id: &str) -> Question {
-    let register = Register::parse(include_str!("register.json")).unwrap();
+    let register = Register::parse(include_str!("made-up/register.json")).unwrap();
     Question {
         base: vec!["last".into()],
         new: vec!["new".into()],

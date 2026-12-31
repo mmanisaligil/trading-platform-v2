@@ -680,3 +680,34 @@ fn table(stated: &[(f64, f64)]) -> Vec<Stated> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The second model doubles its positions once the learning is over. Codex found 0.61 against 0.5 here.
+    #[test]
+    fn growing_positions_get_no_more_money() {
+        let says = |size: f64, money| Says {
+            values: vec![size; 365],
+            settings: Settings::Line(1.0),
+            money,
+        };
+        let rows: Vec<Row> = (0..365)
+            .map(|d| Row {
+                t: d * DAY,
+                end: (d + 1) * DAY,
+                key: 0,
+                base: &[],
+                new: &[],
+                y: 0.0,
+            })
+            .collect();
+        let score: Vec<&Row> = rows.iter().collect();
+        let mut same = SameMoney::default();
+        for learned in [0.5, 0.75, 0.83] {
+            let (a, b) = same.apply(&score, &mut says(0.5, 0.5), &mut says(1.0, learned));
+            assert!((b / a - 1.0).abs() < 0.02, "{a} and {b}");
+        }
+    }
+}

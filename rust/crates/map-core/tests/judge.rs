@@ -10,7 +10,7 @@ use map_core::{
 };
 
 fn question(id: &str) -> Question {
-    let register = Register::parse(include_str!("register.json")).unwrap();
+    let register = Register::parse(include_str!("made-up/register.json")).unwrap();
     Question {
         least: 20,
         least_days: 0,

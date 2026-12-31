@@ -3,7 +3,7 @@
 use lab_core::day::Day;
 use map_core::{Family, Fold, Market, Measure, Model, Register, Way, folds, register::freeze};
 
-const EXAMPLE: &str = include_str!("register.json");
+const EXAMPLE: &str = include_str!("made-up/register.json");
 
 fn refused(from: &str, to: &str) -> String {
     let changed = EXAMPLE.replacen(from, to, 1);
@@ -129,4 +129,32 @@ fn a_change_after_freezing_is_noticed() {
     );
     let note = frozen.replacen("An example", "Another example", 1);
     assert!(Register::parse(&note).is_ok(), "a note may change");
+}
+
+/// Without an answer the page still tells about outcomes that are missing.
+#[test]
+fn a_page_without_an_answer_shows_what_is_missing() {
+    use map_core::{Compared, answers::Record, page};
+    let register = Register::parse(EXAMPLE).unwrap();
+    let record = Record {
+        register: register.hash.clone(),
+        sources: String::new(),
+        data: String::new(),
+        data_words: "Made up".into(),
+        day: "2026-12-31".into(),
+        answer: None,
+        too_few: None,
+        compared: Some(Compared {
+            missing: 7,
+            no_outcome: 3,
+            ..Compared::default()
+        }),
+        cost: None,
+    };
+    let mut results = page::Results::new(&register, &map_core::answers::Log::default()).unwrap();
+    let state = results.states.iter_mut().find(|(q, _)| q.id == "A04").unwrap();
+    state.1 = page::State::NoAnswer("too few dates".into());
+    let page = page::question(&results, "A04", &[record]).unwrap();
+    assert!(page.contains("Can't be answered:** too few dates"), "{page}");
+    assert!(page.contains("**3 of them have every fact and no outcome.**"), "{page}");
 }
