@@ -8,6 +8,13 @@ fn main() {
             "snapshots",
             "bars",
             "paper_ledger",
+            "trading_days",
+            "stock_recon",
+            "stock_watch",
+            "ticket_contract",
+            "last_price",
+            "ticket_levels",
+            "ticket_plan",
         ])),
     )
     .expect("the window's settings are valid");

@@ -1,6 +1,6 @@
 //! The desktop window and its short list of commands.
 //!
-//! The page comes from inside the program. It can ask for the four things below and nothing else
+//! The page comes from inside the program. It can ask for the commands below and nothing else
 //! (`capabilities/main.json`), it can't leave, and it can't open another window. Nothing here places, changes or
 //! reads an order, a position or an account.
 
@@ -8,10 +8,14 @@
 #![cfg_attr(not(any(debug_assertions, test)), windows_subsystem = "windows")]
 
 mod project;
+mod stocks;
 
 use std::path::PathBuf;
 
-use feeds::alpaca::{Alpaca, Day, Moment, PageToken, Problem, Tickers};
+use feeds::{
+    alpaca::{Alpaca, Day, Moment, PageToken, Problem, Tickers},
+    binance::Binance,
+};
 use tauri::{
     AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder,
     ipc::Response,
@@ -73,7 +77,8 @@ fn is_the_panel(url: &Url) -> bool {
     url.as_str().split('#').next() == Some("http://tauri.localhost/")
 }
 
-/// The two hosts the page itself may use, until phase 4. The content policy in `tauri.conf.json` names them too.
+/// The two hosts the page itself may use, while the crypto screens still read prices there. The content policy in
+/// `tauri.conf.json` names them too.
 ///
 /// The policy isn't enough on its own: when the window refuses to leave, WebView2 has already sent the first
 /// request. With this list it can't find any other host. Calls between browsers (WebRTC) go past both, so they get
@@ -84,9 +89,21 @@ const BROWSER_ARGUMENTS: &str = concat!(
     "--host-resolver-rules=\"MAP * ~NOTFOUND, EXCLUDE fapi.binance.com, EXCLUDE fstream.binance.com\"",
 );
 
+/// Starts the panel with the stock hub's JavaScript answers instead of the ones from Rust: the way back while the two
+/// are compared. `src/adapters/host.js` reads the mark.
+const STOCKS_IN_JAVASCRIPT: &str = "--stocks-in-javascript";
+const THE_MARK: &str = "window.__STOCKS_IN_JAVASCRIPT__ = true;";
+
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("Trading Platform")
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
+    let window = if std::env::args_os().skip(1).any(|a| a == STOCKS_IN_JAVASCRIPT) {
+        window
+            .title("Trading Platform (stock hub in JavaScript)")
+            .initialization_script(THE_MARK)
+    } else {
+        window.title("Trading Platform")
+    };
+    window
         .inner_size(1440.0, 900.0)
         .min_inner_size(800.0, 600.0)
         .center()
@@ -111,7 +128,20 @@ fn main() {
             }
         }))
         .manage(Desk::open())
-        .invoke_handler(tauri::generate_handler![calendar, snapshots, bars, paper_ledger])
+        .manage(Binance::default())
+        .invoke_handler(tauri::generate_handler![
+            calendar,
+            snapshots,
+            bars,
+            paper_ledger,
+            stocks::trading_days,
+            stocks::stock_recon,
+            stocks::stock_watch,
+            stocks::ticket_contract,
+            stocks::last_price,
+            stocks::ticket_levels,
+            stocks::ticket_plan,
+        ])
         .setup(|app| Ok(open_window(app.handle())?))
         .run(tauri::generate_context!())
         .expect("the window opens");

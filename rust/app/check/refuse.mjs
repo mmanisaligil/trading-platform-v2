@@ -75,6 +75,13 @@ try {
     ['calendar', { start: '../orders', end: '2026-12-30' }], ['calendar', { start: '2026-12-01&x=1', end: '2026-12-30' }], ['calendar', { start: '2026-12-30', end: '2026-12-01' }], ['calendar', {}],
     ['snapshots', { symbols: ['../../v2/orders'] }], ['snapshots', { symbols: [`${OUT}/x`] }], ['snapshots', { symbols: ['NVDA&feed=sip'] }], ['snapshots', { symbols: [] }], ['snapshots', { symbols: 'NVDA' }],
     ['bars', { symbols: ['SPY'], start: '2026-12-29', end: 'now', pageToken: null }], ['bars', { symbols: ['SPY'], ...T, pageToken: 'a&b=c' }],
+    ['trading_days', { start: '../orders', end: '2026-12-30' }], ['trading_days', { start: '2026-12-30', end: '2026-12-01' }], ['trading_days', {}],
+    ['stock_watch', { ticker: '../../v2/orders' }], ['stock_watch', { ticker: 'NVDA,SPY' }], ['stock_watch', { ticker: 'NVDA&feed=sip' }], ['stock_watch', { ticker: 'ZZZZ' }], ['stock_watch', { ticker: ['NVDA'] }], ['stock_watch', {}],
+    ['ticket_contract', { symbol: 'BTCUSDT' }], ['ticket_contract', { symbol: `${OUT}/x` }], ['ticket_contract', { symbol: null }],
+    ['last_price', { symbol: 'BTCUSDT' }], ['last_price', { symbol: 'NVDAUSDT&x=1' }], ['last_price', { symbol: '../../v1/order' }], ['last_price', {}],
+    ['stock_recon', { days: 'all', tape: null }], ['stock_recon', { days: [{ date: '2026-12-30' }], tape: null }], ['stock_recon', { days: null, tape: { NVDA: { last: '1' } } }],
+    ['ticket_levels', { question: { side: 'BUY', entry: 1 } }], ['ticket_levels', {}],
+    ['ticket_plan', { question: { side: 'LONG' } }], ['ticket_plan', { question: { side: 'LONG', open: -1, contract: {}, now: 0 } }], ['ticket_plan', { question: null }],
   ]) { const said = await page.ask(name, args); check(`${name} ${JSON.stringify(args)}`, said.startsWith('no:') && !/https?:|alpaca\.markets/.test(said), said); }
   check('an address or path beside a good question is ignored', (await page.ask('paper_ledger', { url: OUT, method: 'POST', path: '../.env' })).startsWith('yes {"'));
 
