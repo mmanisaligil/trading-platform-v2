@@ -6,10 +6,14 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+use costs::{Order, Venue};
+use lab_core::day::Day;
 use map_core::{Cost, Description, Future, Study, Work};
 use store::Data;
 
 use crate::{breadth, market::Market, results};
+
+const TODAY: i64 = Day::of(2026, 12, 31).start();
 
 type Reader = fn() -> Result<Market, String>;
 
@@ -71,12 +75,15 @@ impl Study for Question {
             return None;
         }
         let market = self.source.market().ok()?;
+        // The stock and its hedge, each in and out. Fees as they are at the end of 2026: the contracts are younger than the years
+        // of the study.
+        let one = costs::round_trip(Venue::BinanceStocks, "a stock", TODAY, Order::Market, Order::Market);
         Some(Cost {
-            bp: 32.0,
-            source: "Own number until `costs` is joined: 16 bp for the stock and 16 bp for its hedge, each 5 bp fee (regular fee of \
-                     Binance's stock contracts, docs/STOCKS-P2-SPEC.md) and 3 bp half spread with slipping \
-                     (docs/STOCKS-P2-FINDINGS.md) in and out again. Such contracts exist for few of the 550 stocks"
-                .into(),
+            bp: 2.0 * one.total(),
+            source: format!(
+                "The stock and its hedge, each in and out at the market: {}. Such contracts exist for few of the 550 stocks",
+                one.sources().join("; ")
+            ),
             alone: Some(results::alone(&results::events(market).0)),
         })
     }

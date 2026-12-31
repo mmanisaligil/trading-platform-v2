@@ -105,7 +105,7 @@ added = the change of the same measurements over the last three days, and their 
 | D16 | Added to D13's facts: the probability of a break point, updated by Bayes' rule each day | Tomorrow's volatility | 1 day | line |
 | D17 | D13's facts | Tomorrow's volatility: do trees beat the line? | 1 day | both |
 
-**Described, no bar:** how often a direction lasts after each change; the 7 days from 2018 to 2021 with a strong index and weak members.
+**Described, no bar:** how often a direction lasts after each change; the few days from 2018 to 2021 with a strong index and weak members (8 by the program's definition; 7 were counted here at first).
 
 "All of these changes" in D13 to D17 are the changes for crypto that have full years: those of D01, D02 and D07 to D10. Open interest (D03 to D06) isn't among them, because it would silently take 2020 and 2021 away, and neither is the stock market of D11 and D12.
 D01 to D08 are about each of the 50 busy coins by its own state, averaged at each moment; D09, D10 and D14 are about the market.
