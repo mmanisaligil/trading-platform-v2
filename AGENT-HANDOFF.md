@@ -44,15 +44,16 @@ Archived logs:
     requests go through `sec-web.js`; its contact address never leaves `.env` except to sec.gov.
 - `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
   user-triggered.
-- **A changed `paper/` folder in the main checkout is normal:** the daily paper run
-  updates it and doesn't commit.
+- **`paper/` no longer changes.** The book ended on 2026-12-31 and its daily task is switched off.
 
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,
   `../docs/` and `../keys/` (never open). `C:\M` is no longer used.
 - `golden:verify` and `golden:capture` read from `../legacy/`, relative to the repo.
 
-### Crypto track: forward paper test (unchanged rules)
+### Crypto track: forward paper test (ended 2026-12-31)
+- **The user ended `paper-v1` early, without a verdict.** Protocol, Amendment 2. Never run `npm run paper` again and never edit the ledger.
+  The next book is a new one in Rust. The points below describe the ended book.
 - Book **`paper-v1`**: S2 core plus S1 overlay, 4h, nine majors, from 2026-09-04. See
   `tools/paper/book.js` and `docs/PAPER-TEST-PROTOCOL.md`.
 - **Reading at the 2026-12-28 12:00 UTC bar (day 115 of 180), from `paper/REPORT.md` at
@@ -61,10 +62,7 @@ Archived logs:
   - S2: 8 closed, all losses, E −1.083, CI [−1.108, −1.059], total −8.7R. One open (LINK
     SHORT).
   - Both sleeves are **COLLECTING**. The first decision is **2027-03-03**. No drift.
-- **Scheduled:** Windows task "Trading Platform paper book" runs `npm run paper` in the
-  main checkout daily at 15:10 local time (12:10 UTC). It logs to `results/paper-run.log`,
-  which each run overwrites. It doesn't commit. A missed run is harmless, because each run
-  recomputes from the start.
+- **Switched off:** the Windows task "Trading Platform paper book", which ran it daily at 15:10. It still exists.
 
 ### Stock track: P0 and P1 built 2026-10-11 (`docs/STOCKS-PLAN.md`)
 - **Decisions**, the user's and the agent's defaults: `docs/DECISIONS.md`.
@@ -126,7 +124,7 @@ Archived logs:
 
 ## Next actions and open questions
 
-In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: follow T27 on paper or not, approve each Rust phase, choose the next idea.
+In **`docs/ROADMAP.md`**, the only place they are kept. A new roadmap was proposed on 2026-12-31 and waits for the user's approval.
 
 ---
 

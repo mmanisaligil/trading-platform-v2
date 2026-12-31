@@ -73,7 +73,7 @@ page asks for it through a **Tauri command**, not through WebAssembly (Rust comp
 Each phase ends with a check that proves it's finished, and each can be undone. **Every phase also has to pass:** `npm test`, golden
 verify, and an unchanged paper book fingerprint (`5332affbd42d`).
 
-**Before phase 1:** you approve and merge the frontend rework, including its small test patch (`docs/ROADMAP.md`, section 1), and look
+**Before phase 1:** you approve and merge the frontend rework, including its small test patch (`docs/archive/ROADMAP-2026-12-31.md`, section 1), and look
 at it once in a browser.
 
 | Phase | You get | Files | Finished when | Way back | Session time |

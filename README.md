@@ -6,7 +6,7 @@ trade setups on closed price bars and records how they do on data that didn't ex
 **Paper only.** Nothing here places orders or trades real money, and nothing here is investment advice. No strategy in
 this repository is a confirmed edge.
 
-- **Crypto:** Binance USDT-M majors. A forward paper test of two setups is running.
+- **Crypto:** Binance USDT-M majors. A forward paper test of two setups was ended early on 2026-12-31, without a verdict.
 - **Stocks:** US equities, researched on Alpaca data. The panel plans an order; the user enters it by hand on Binance.
   No stock setup has passed its test.
 - **Research lab:** every idea is written down and locked before it is tested. 35 tests so far, no method for real money.
@@ -22,7 +22,7 @@ The project is moving from Node to Rust and Tauri 2, one part at a time ([plan](
 | Research lab: judge, leak check, data readers and five finished tests | Rust, checked against the JavaScript lab |
 | Screens | JavaScript, inside the desktop window |
 | Engine and scenarios S1 to S10, Binance data | JavaScript, inside the desktop window |
-| New lab tests, data downloads, backtests, paper book | JavaScript on Node |
+| New lab tests, data downloads, backtests | JavaScript on Node |
 
 The finished program needs no Node to run. Building it and everything in the last row do.
 
@@ -53,7 +53,6 @@ The same screens open at http://127.0.0.1:5190.
 | `npm test` | Runs the JavaScript tests |
 | `cargo test` in `rust/` | Runs the Rust tests. Needs the market data, which isn't in the repository |
 | `npm run golden:verify` | Checks that engine output hasn't changed. Needs the `../legacy/` folder |
-| `npm run paper` | Updates the forward paper book. On the author's PC a daily Windows task already does this |
 
 The full command list is in [CLAUDE.md](CLAUDE.md).
 
@@ -65,7 +64,7 @@ The full command list is in [CLAUDE.md](CLAUDE.md).
 | [src/](src/) | Engine, scenarios, data adapters and the screens |
 | [lab/](lab/) | The JavaScript research lab and the list of locked tests |
 | [tools/](tools/) | Backtests, data fetchers and the paper book |
-| [paper/REPORT.md](paper/REPORT.md) | Current paper results. Generated, never edited by hand |
+| [paper/REPORT.md](paper/REPORT.md) | Last results of the ended paper book. Never edited by hand |
 | [AGENT-HANDOFF.md](AGENT-HANDOFF.md) | Live state of the work |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | What is next |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What has been decided |

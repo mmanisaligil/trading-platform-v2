@@ -78,6 +78,7 @@ The protocol is the rulebook. These rows only point into it.
 | 2026-09-13 | No verdict before 180 days and 20 closed trades. | Same, A1.4 |
 | 2026-09-13 | The ledger is append-only, frozen sources are fingerprinted, and an accepted change needs a dated amendment. | Same, A1.5 |
 | 2026-09-03 | Moving to real capital is a separate human decision, outside the protocol. | Same, opening note |
+| 2026-12-31 | `paper-v1` is ended early, without a verdict. The next paper book is a new one, in Rust. | Chat; same, Amendment 2 |
 
 ### Stock track
 
