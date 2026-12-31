@@ -31,6 +31,21 @@ Written on 2026-12-31 for the state after both running branches are merged: the 
 
 **How this was checked.** `node rust/checks/uses.mjs` reads every import, every file name in a string and the npm scripts, and prints who uses a file. I ran it on a trial merge of both branches (`claude/tauri-app-5a0d9a` at `72b48d6`). Run it again before archiving. It can't see a name that is put together while a program runs. I looked those up by hand; only the scripts in `docs/research/` and `rust/oracle/` do that.
 
+## What the Rust tests still need as the reference
+
+**No file marked "Now" on this page is needed by a Rust test.** The Rust tests don't start Node. They compare Rust with answers that JavaScript gave once and that are saved in Git (`rust/crates/*/tests/*.json`).
+
+Each saved answer also holds a hash of the JavaScript files behind it. `rust/checks/tests/oracle.rs` turns red when one of those files changes or is missing. **These 52 files have to stay where they are until the comparison is closed:**
+
+| Saved answers | JavaScript files behind them | Until |
+|---|---|---|
+| The lab's maths, its known results and the replayed theories T14, T18b, T19, T27 and T29 | `lab/core/`: `account`, `clock`, `gbt`, `judge`, `learn`, `register`, `run`, `sealed`; `lab/proof.js`; `lab/crypto/`: `archive`, `dips`, `not-coins`, `panel`, `rollout`; `lab/stocks/`: `bonds`, `index`, `model`, `not-stocks`, `panel`, `weekly`; `tools/lib/significance.js`, `tools/harness/simulator.js`, `src/config/costs.js`; `docs/research/2026-12-30-lab/t27-calendar.mjs` | The JavaScript lab goes |
+| Macro data and US sessions | `lab/macro/`: `data`, `fomc`, `sessions`; `src/markets/us-session.js`, `tools/lib/equity-rth.js` | The same, and the stock trial is over |
+| The downloads | `lab/crypto/`: `fetch-archive`, `fill-holes`; `lab/stocks/`: `fetch-cboe`, `fetch-daily`, `fetch-funds`, `fetch-splits`, `find-tickers`; `lab/macro/`: `fetch`, `fetch-long`; `tools/equity-history.js`, `tools/lib/alpaca.js`, `tools/lib/equity-rth.js`, `src/stocks/universe.js` | The JavaScript lab goes |
+| The stock screens | `src/stocks/`: `days`, `instruments`, `sizing`, `strategies`, `universe`, `verdicts`; `src/ui/stocks/`: `in-js`, `session-view`, `ticket-format`, `watch-view`; `src/adapters/`: `alpaca`, `binance`; `src/markets/us-session.js` | The stock trial is over |
+
+To make the answers again, a script in `rust/oracle/` also loads seven files that have no hash: `tools/lib/`: `args`, `binance`, `env`; `lab/stocks/sec-web.js`; `src/adapters/host.js`, `src/config/intervals.js`, `src/paper/summary.js`.
+
 ## npm scripts
 
 | Script | What uses it | What must happen first | When |
