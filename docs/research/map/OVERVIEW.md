@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 29 | 0 | 0 | 23 | 0.021% |
+| money | 52 | 30 | 0 | 0 | 22 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -67,6 +67,7 @@ Nothing.
 | [C06](C06.md) | Does the change of open interest add to those? From December 2021, learning until June 2022 and then on all earlier months, scored by half-years | +0.025 ± 0.15 bp | 46% | 4 of 6 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.6 bp |
 | [C07](C07.md) | Do the premium and its change add to the base? | -0.12 ± 0.45 bp | 62% | 7 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 | [C08](C08.md) | Do the premium and its change add to the base? | +1.34 ± 1.19 bp | 13% | 8 of 12 | -18% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.4 bp |
+| [C09](C09.md) | Demand added up over 1, 3 and 7 days: does it add to the base? | +0.35 ± 1.10 bp | 38% | 6 of 12 | -118% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 
 ## Without an answer
 
