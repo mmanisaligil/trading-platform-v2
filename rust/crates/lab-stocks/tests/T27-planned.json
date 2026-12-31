@@ -1,0 +1,27 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "docs/research/2026-12-30-lab/t27-calendar.mjs": "fce449d2a6f2d175",
+  "lab/core/judge.js": "eae95906356e14b7",
+  "lab/macro/data.js": "a513261398811f9e",
+  "lab/stocks/bonds.js": "df127f677254051e"
+ },
+ "lines": [
+  "as locked              1976-2015 480 net 13.00 p 0.00287 skill 9.80 p 0.01279",
+  "as locked              2016-2024 108 net 22.11 p 0.00521 skill 20.93 p 0.00617",
+  "as locked              1976-2024 588 net 14.67 p 0.00020 skill 11.85 p 0.00142",
+  "calendar corrected     1976-2015 480 net 12.77 p 0.00311 skill 9.57 p 0.01403",
+  "calendar corrected     2016-2024 108 net 22.11 p 0.00521 skill 20.93 p 0.00617",
+  "calendar corrected     1976-2024 588 net 14.48 p 0.00023 skill 11.66 p 0.00161",
+  "two months dropped     1976-2015 478 net 12.75 p 0.00372 skill 9.57 p 0.01561",
+  "two months dropped     2016-2024 108 net 22.11 p 0.00521 skill 20.93 p 0.00617",
+  "two months dropped     1976-2024 586 net 14.47 p 0.00031 skill 11.66 p 0.00171",
+  "1985-09 -22.4, 2012-10 55.1",
+  "corrected, cost 3      1976-2024 588 net 13.48 p 0.00053 skill 10.66 p 0.00324",
+  "corrected, cost 4      1976-2024 588 net 12.48 p 0.00122 skill 9.66 p 0.00620",
+  "1978-05 -19.0, 1979-05 -3.6, 1985-09 15.4, 1994-04 -140.7, 2012-10 128.5",
+  "five months dropped    1976-2015 475 net 13.17 p 0.00248 skill 9.98 p 0.01178",
+  "five months dropped    1976-2024 583 net 14.83 p 0.00017 skill 12.01 p 0.00121",
+  "two fixed, three out   1976-2024 585 net 14.83 p 0.00015 skill 12.01 p 0.00118"
+ ]
+}

@@ -59,9 +59,23 @@ tauri-plugin-single-instance = "2.5"
 tokio = { version = "1.55", features = ["macros", "rt-multi-thread", "sync", "time"] }
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 
-# The number tests compare tens of millions of values.
+# The tests compare tens of millions of numbers and run whole theories. Speed changes no result: Rust computes with the
+# same exact rules at every level.
 [profile.dev.package]
 jsnum = { opt-level = 3 }
+us-session = { opt-level = 3 }
+lab-core = { opt-level = 3 }
+store = { opt-level = 3 }
+macro-data = { opt-level = 3 }
+lab-stocks = { opt-level = 3 }
+lab-crypto = { opt-level = 3 }
+crossbeam-deque = { opt-level = 3 }
+crossbeam-epoch = { opt-level = 3 }
+crossbeam-utils = { opt-level = 3 }
+jiff = { opt-level = 3 }
 libm = { opt-level = 3 }
+rayon = { opt-level = 3 }
+rayon-core = { opt-level = 3 }
 ryu-js = { opt-level = 3 }
+serde_json = { opt-level = 3 }
 sha2 = { opt-level = 3 }

@@ -1,0 +1,57 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "lab/core/account.js": "82adc88215bb7d65",
+  "lab/core/clock.js": "99729fabf25e27e1",
+  "lab/core/gbt.js": "c029cac6fbcd0049",
+  "lab/core/judge.js": "4754ec19ed2e02ed",
+  "lab/core/learn.js": "03e58d2981ad8516",
+  "lab/core/register.js": "6dd3dadae6ea448f",
+  "lab/core/run.js": "a50db97958c1a7c1",
+  "lab/core/sealed.js": "9b86a136796f7067",
+  "lab/macro/data.js": "a513261398811f9e",
+  "lab/macro/fetch.js": "53baeecccce0b3a6",
+  "lab/macro/fomc.js": "f1b175b6ceb68c26",
+  "lab/macro/sessions.js": "53b985b392966f9b",
+  "lab/stocks/model.js": "6b9ae4538b97ebc9",
+  "lab/stocks/not-stocks.js": "fa25285e1dcddeab",
+  "lab/stocks/panel.js": "2f6371afee7a874a",
+  "lab/stocks/weekly.js": "0f468f9180eab6b9",
+  "src/markets/us-session.js": "023cc06de6ca15ab",
+  "tools/lib/significance.js": "955fc8391074a0b6"
+ },
+ "id": "T14",
+ "moments": 452,
+ "leaks": 0,
+ "data": {
+  "days": 2264,
+  "names": 2539,
+  "hash": "adddca83594c52d4"
+ },
+ "stages": {
+  "find": {
+   "line": 48,
+   "tests": 21,
+   "confirms": 3,
+   "asRecorded": true,
+   "last": 1640961000000,
+   "pass": false,
+   "result": "{\"flip\":1,\"bets\":139,\"dates\":139,\"grossBp\":10.18,\"netBp\":2.01,\"errorBp\":19.72,\"pGross\":0.371,\"p\":0.493,\"mark\":0.05,\"pass\":false,\"years\":{\"2019\":{\"dates\":39,\"netBp\":-0.5},\"2020\":{\"dates\":50,\"netBp\":17.1},\"2021\":{\"dates\":50,\"netBp\":-11.1}}}",
+   "terms": {
+    "2019": "a128999c3e00cd75",
+    "2020": "8baa57a7b8c883a5",
+    "2021": "87be98ee7b59506b"
+   },
+   "bets": {
+    "2019": "3511e074f9a79f65",
+    "2020": "2351bf0b29884b33",
+    "2021": "12c85f63347e2d37"
+   },
+   "days": {
+    "2019": "4792fa9203cdd5d2",
+    "2020": "daa320c39f068aee",
+    "2021": "f62cdee69b2ed39c"
+   }
+  }
+ }
+}

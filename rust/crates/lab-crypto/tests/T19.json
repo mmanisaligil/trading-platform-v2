@@ -1,0 +1,82 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "lab/core/account.js": "82adc88215bb7d65",
+  "lab/core/clock.js": "99729fabf25e27e1",
+  "lab/core/gbt.js": "c029cac6fbcd0049",
+  "lab/core/judge.js": "4754ec19ed2e02ed",
+  "lab/core/learn.js": "03e58d2981ad8516",
+  "lab/core/register.js": "6dd3dadae6ea448f",
+  "lab/core/run.js": "a50db97958c1a7c1",
+  "lab/core/sealed.js": "9b86a136796f7067",
+  "lab/crypto/not-coins.js": "9e5ba523c4f18fa4",
+  "lab/crypto/panel.js": "27ceed6779a04400",
+  "lab/crypto/rollout.js": "b3a03d555a34131b",
+  "lab/macro/data.js": "a513261398811f9e",
+  "lab/macro/fetch.js": "53baeecccce0b3a6",
+  "lab/macro/fomc.js": "f1b175b6ceb68c26",
+  "lab/macro/sessions.js": "53b985b392966f9b",
+  "src/markets/us-session.js": "023cc06de6ca15ab",
+  "tools/lib/significance.js": "955fc8391074a0b6"
+ },
+ "id": "T19",
+ "moments": 10072,
+ "leaks": 0,
+ "data": {
+  "coins": 678,
+  "hash": "9e8bb643c496a429"
+ },
+ "stages": {
+  "find": {
+   "line": 51,
+   "tests": 23,
+   "confirms": 3,
+   "asRecorded": true,
+   "last": 1703941200000,
+   "pass": true,
+   "result": "{\"flip\":1,\"bets\":1786,\"dates\":1292,\"grossBp\":58.77,\"netBp\":42.77,\"errorBp\":8.33,\"pGross\":0.00005,\"p\":0.00005,\"mark\":0.05,\"pass\":true,\"years\":{\"2020\":{\"dates\":38,\"netBp\":64.7},\"2021\":{\"dates\":560,\"netBp\":51.6},\"2022\":{\"dates\":316,\"netBp\":42.8},\"2023\":{\"dates\":378,\"netBp\":27.6}}}",
+   "terms": {
+    "2020": "468061bb2ce9800e",
+    "2021": "cee25980cd41c8b6",
+    "2022": "5e71c02c0bea6aa0",
+    "2023": "9d5721c64c75cbd7"
+   },
+   "bets": {
+    "2020": "a005292ecdec2083",
+    "2021": "fc4eccbb549c2e92",
+    "2022": "08341752de8087cb",
+    "2023": "170e07044c5a58b5"
+   },
+   "days": {
+    "2020": "c54ccbd54bcaac94",
+    "2021": "e9a53421a0ef6c4d",
+    "2022": "1b8db468329f5264",
+    "2023": "cef15e0beebe9ddb"
+   }
+  },
+  "confirm": {
+   "line": 53,
+   "tests": 23,
+   "confirms": 5,
+   "asRecorded": true,
+   "last": 1788188400000,
+   "pass": false,
+   "result": "{\"confirm\":{\"bets\":3624,\"dates\":3071,\"grossBp\":19.87,\"netBp\":3.87,\"errorBp\":9.9,\"pGross\":0.0203,\"p\":0.339,\"mark\":0.01,\"pass\":false},\"pooled\":{\"bets\":5410,\"dates\":4363,\"grossBp\":31.39,\"netBp\":15.39,\"errorBp\":7.56,\"pGross\":0.00005,\"p\":0.0201,\"mark\":0.00217,\"pass\":false},\"years\":{\"2024\":{\"dates\":605,\"netBp\":2.5},\"2025\":{\"dates\":1298,\"netBp\":-15.5},\"2026\":{\"dates\":1168,\"netBp\":26.2}}}",
+   "terms": {
+    "2024": "33d9824575f12968",
+    "2025": "cd726447fda276d2",
+    "2026": "477064192bb3f3c1"
+   },
+   "bets": {
+    "2024": "3901bf8fc22fc1f1",
+    "2025": "2ae06b2be0054029",
+    "2026": "1c40b180befd244c"
+   },
+   "days": {
+    "2024": "2c829640b616b465",
+    "2025": "7f610f8c05a7cb4b",
+    "2026": "471e996406a79cbc"
+   }
+  }
+ }
+}

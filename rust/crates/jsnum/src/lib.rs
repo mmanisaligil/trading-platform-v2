@@ -14,7 +14,7 @@ mod order;
 mod random;
 mod text;
 
-pub use math::{exp, log, max, min, or, round, sum};
+pub use math::{exp, log, max, min, nearly_pow, or, round, sum};
 pub use order::{ascending, ranks, slice};
 pub use random::Seeded;
 pub use text::{fixed, json, precise, to_fixed, to_precision, to_text};

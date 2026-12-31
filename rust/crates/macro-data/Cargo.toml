@@ -10,7 +10,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+lab-core.workspace = true
 store.workspace = true
 us-session.workspace = true
-serde.workspace = true
+
+[dev-dependencies]
 serde_json.workspace = true
+sha2.workspace = true

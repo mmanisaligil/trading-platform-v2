@@ -1,7 +1,8 @@
 # Plan: Trading Platform in Rust, as a Windows desktop app
 
-**Status: approved by the user on 2026-12-30.** Phase 0 is built (`rust/README.md`). Phase 1 waits for the frontend rework to be merged, and phase 2
-for the research session's report. Written on commit `33d4635`, reviewed by Codex, and corrected.
+**Status: approved by the user on 2026-12-30.** Phases 0 and 2 are built on this branch (`rust/README.md`), and phase 2 passed its gate
+(section 5). **Rust now has the repaired judge of 30 December as well,** so new theories can move there when you say so (section 10).
+Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
 go wrong. **Read sections 1, 4 and 11 for the ten-minute version.** The other sections give the
@@ -13,8 +14,8 @@ reasons, and the appendix has the measurements and technical details.
   things from its server, so Rust can take those over at once and the app needs no Node inside it.
 - **First useful result: the panel as a normal Windows program.** Double-click it: no terminal, no dev server, and the Alpaca keys
   are out of the web page's reach.
-- **Second useful result: the research lab in Rust.** This is where speed matters. T14 took 20 to 30 seconds in my
-  test version, against about two minutes now.
+- **Second useful result: the research lab in Rust.** This is where speed matters. T14 with its leak check takes
+  45 to 48 seconds there, against 173 to 177 in JavaScript (section 8).
 - **The same results are achievable, and I tested it.** In throwaway code, a Rust copy of the engine core matched all 245 golden
   records (the old score was left out). A Rust copy of T14 reproduced its recorded result to every recorded digit.
 - **The running paper book is not touched.** `paper-v1` stays on Node until you decide it has ended. There is no date for that yet
@@ -136,7 +137,19 @@ when the price files are missing. The Rust version must show signals for every s
 5. Both languages go through the same made-up test histories on a copy of the list: a pass, a fail, a withdrawal, a changed file, a
    repeated result, and a run that was interrupted. They must accept and refuse the same steps.
 
-I have already done T14's first period. It matched the recorded row: 139 dates, 10.18 bp before costs, 2.01 after.
+**The gate was passed on 2026-12-30.** `cargo test` repeats all of it, in about four minutes on four processors.
+
+| Test | Bets, first and second period | Tests on the list then | Compared with JavaScript |
+|---|---|---:|---|
+| T14, stocks | 139, second period never opened | 21 | Every bet and day, equal to the last bit |
+| T19, crypto | 1,786 and 3,624 | 23 | The same |
+| T18b, index | 432 and 107 | 19 | The same |
+| T27, Treasuries | 480 and 108 | 31 | Every bet and day, at most 4.5e-16 apart |
+| T29, crypto, under the repaired judge | 1,387 and 972 days, 5,185 orders filled | 32 | Every list, order and day, equal to the last bit |
+
+The recorded rows came out word for word. The leak check with moved dates found T27's calendar fault, and the same fault in T18b, which
+`docs/LAB-FINDINGS.md` doesn't mention yet. T18b had failed anyway. T27 with the corrected calendar passes the leak check and gives the numbers in round 9 of
+`docs/LAB-FINDINGS.md`.
 
 **Sealed data gets a stronger lock than today.** Stocks are sealed from 2025-01-01 and crypto from 2026-09-04. Prices are cut while
 loading. Macro data isn't: `lab/macro/fetch.js` downloads everything up to today, including the Nasdaq index, and each theory relies on
@@ -197,7 +210,17 @@ as rough. The finished code does more, for example the check that changing the f
 | T14, loading | 47 s | 9–18 s | about the same |
 | Loading 100 stocks once Windows has the files in memory | 10–13 s | 0.8 s | 0.3 s |
 
-In plain terms:
+**Measured again with the finished lab,** T14's first period with its leak check, all files already in memory, two runs each. Rust's leak check
+does more than twice the work, because it tries two altered futures and one more cut.
+
+| T14 | Loading | Calculation | Leak check | Total |
+|---|---:|---:|---:|---:|
+| Node, as it was | 36–38 s | 58–63 s | 114–116 s | 212–214 s |
+| Node, with the faster date handling | 14–16 s | 53 s | 106–109 s | 173–177 s |
+| Rust, 8 threads | 6–7 s | 7–8 s | 32–34 s | 45–48 s |
+| Rust, 1 thread | 3 s | 20 s | 76 s | 99 s |
+
+In plain terms, from the first measurements:
 
 - **Rust alone is about 2 to 4 times faster. Using all cores brings some work to 7 times and simple repeated work to 15.** T14 as a
   whole would be about 4 to 6 times faster. The T14 comparison is not perfect: the Node times are the ones given to me, and my copy
@@ -205,7 +228,9 @@ In plain terms:
 - **Loading is limited by 18,000 small files and by memory,** not by the language. Packing them into a few large files would help more
   than extra threads.
 - **Part of today's slowness is not JavaScript's fault.** Loading turns every date into text and back. Changing three lines made the
-  100-stock load about 4 times faster in Node with identical data. The lab could have that this week.
+  100-stock load about 4 times faster in Node with identical data. The lab has that now.
+- **The leak check is now most of a big test.** It compares with 21 other futures instead of 8. On four processors, T14 takes 2 minutes 11 seconds in Rust, 1:56 of it for the
+  leak check. Node takes 4 minutes 41 with the old, smaller check. T29 takes 9 seconds in Rust and 22 in Node.
 - **Where you won't notice much:** a crypto test already takes 6 seconds, and all 364 tests take 9. Rust also has to compile: the first
   app build took 5 minutes and later ones 51 seconds.
 
@@ -215,8 +240,10 @@ The times in section 4 are Claude's working time, including building and testing
 
 **They are my judgement, with two anchors from this session.** The test window took about 10 minutes, half of it building. Copying T14
 also took about 10 minutes and covers roughly a quarter of the lab's code. Both were throwaway code without tests, error messages or
-review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me. After
-phase 1 there will be a real measurement to replace these guesses.
+review, which usually take several times longer than the first version. Being wrong by a factor of two wouldn't surprise me.
+
+**Phase 2 took about 1 hour 35 minutes,** against the estimate of 1.5 to 2.5 hours, with the review and its fixes included. The repaired judge and T29 took
+about 45 minutes more.
 
 **Your part** is trying the app after phases 1 and 4, and approving each merge. That will probably set the pace, not the coding.
 
@@ -225,7 +252,7 @@ phase 1 there will be a real measurement to replace these guesses.
 **Frontend branch.** Merge `claude/frontend-rework-648864` before phase 1. It changes 42 files, and one of them conflicts (Order Ticket);
 the roadmap says how to resolve it. It also stores the fonts locally, which the app needs because it blocks outside addresses.
 
-**Research on `feat/lab` doesn't stop.** Until phase 2 passes its gate, new theories are written in JavaScript as now. After that:
+**Research on `feat/lab` doesn't stop.** New theories are written in JavaScript until you decide to move them. Rust is ready for that. After the move:
 
 - **A test finishes in the language it was locked in.** Nothing is translated between locking and confirming.
 - **T27 stays in JavaScript, and it isn't proven.** It passed both periods as locked. The attack then found that its calendar knew two
@@ -237,7 +264,15 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
   Only the few needed for the gate are ported.
 - **The Rust lab's rules are frozen the same way.** Each lock also covers the libraries and the compiler, and the program refuses to run
   if it was built from different code.
-- `lab/core` should stay unchanged while phase 2 copies it, which is a few hours.
+- **The lab changed the evening phase 2 was built** (`f488772`), and Rust followed the same night. Near a mark the judge now draws up to 1.6 million
+  resamples, and what is still too close is a tie, which is no pass. The leak check now also removes and moves dates.
+- **T1 to T27 keep their old judge in both languages.** Rust has both and refuses to lock a new test with the old one.
+- **T29 never comes near a mark, so it doesn't test the new part of the judge.** That was compared with Node on 49 made-up results at and near their marks,
+  and on T27's real days. T27 needs up to 1,587,200 resamples there and still passes, as locked and with its calendar fault.
+- **Rust's leak check is stricter than JavaScript's in four places:** it also checks the last decision of the period (JavaScript leaves out the last twelfth), the rule a
+  theory is compared with, other dates in the two big price tables, and the decision moments even when a theory gives a reason in words. So Rust can refuse a rule
+  that JavaScript lets through, but not the other way round: both compare with the same changed prices, which `cargo test` checks for the big tables too.
+- **When the JavaScript lab changes again, `cargo test` turns red on purpose.** The change has to be copied before the next lock in Rust.
 
 **The biggest risks:**
 
@@ -257,7 +292,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 | 1 | Port the old crypto engine (S1–S10) to Rust? | **No, not now.** Leave it in JavaScript inside the window. Look again when `paper-v1` ends, and port only a sleeve that passed. Otherwise the three crypto screens are archived with it |
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
-| 4 | When do new theories move to Rust? | **When phase 2 passes its gate.** Until then research goes on in JavaScript |
+| 4 | When do new theories move to Rust? | **Now, between two rounds.** Both conditions are met: the gate is passed and Rust has the repaired judge. Until you say yes, research goes on in JavaScript |
 | 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decide before 3 March 2027,** together with the open question about the GO threshold. I'd keep the book running unchanged until then |
 | 6 | An installer, or just the program file? | **Just the program file.** An installer needs the Tauri command-line tool, which isn't installed. I'd install it only with your yes |
 | 7 | Use the faster three-line loading in the JavaScript lab now? | **Yes, between two theories,** because it changes a file that locks depend on |
@@ -296,8 +331,8 @@ read by the experiments.
 | Paper book, ledger of 2026-12-30 | S1 28 closed trades, S2 9 closed trades. 20 trades at 9 per 116 days is day 258; 180 days give 14 |
 | Data | Daily stocks 18,453 files, 940 MB; stock dollars 8,271 files; hourly crypto 930 files, 978 MB; 6.4 GB in total |
 
-**Not tested:** the old score, scenarios, geometry, simulator and paper engine in Rust; the crypto,
-index and bond lab tests; T14's leak check; blocking navigation and new windows; live Alpaca calls from Rust; installers; whether Windows warns about an unsigned program on another PC.
+**Not tested when this was written:** the old score, scenarios, geometry, simulator and paper engine in Rust; the crypto,
+index and bond lab tests and T14's leak check (both done since, section 5); blocking navigation and new windows; live Alpaca calls from Rust; installers; whether Windows warns about an unsigned program on another PC.
 
 ## B. JavaScript behaviour the Rust code must copy
 
@@ -414,8 +449,16 @@ Exact versions are in `rust/Cargo.lock`. Encrypted connections use Windows' own 
 
 ## D. Existing issues noticed, not changed
 
-- `lab/stocks/panel.js` turns dates into text and back while loading. Using whole day numbers gives the same data about 4 times faster.
+- `lab/stocks/panel.js` turned dates into text and back while loading. Changed after phase 2's gate, with identical data.
 - `tools/golden-verify.js` is described as a byte comparison but accepts relative differences below one in a billion.
 - S2 trades too rarely for the paper book's rule: about 14 trades per 180 days against the 20 it needs. No document says so yet.
 - `lab/macro/fetch.js` stores macro series past the sealed dates. No test I checked used them.
 - `test/live-parity.test.js` passes with a single signal across all scenarios.
+
+Found while building phase 2, in the JavaScript lab of `0b1165a`. Rust copies the first two, so that its results stay the same, and avoids the others:
+
+- T14 can leave a position late when a stock has no price on the planned day. It never happened in the first period (0 of 13,897 positions).
+- The crypto lab knows a trading halt before it happens. Without that, T19 would have 5,418 bets instead of 5,410.
+- JavaScript runs a Rust lock without a warning. Only Rust refuses the other language's locks.
+- A second run of a finished test computes the second period again before it is refused.
+- The test list isn't locked while JavaScript writes to it, and a last line without its line break would swallow the next one.

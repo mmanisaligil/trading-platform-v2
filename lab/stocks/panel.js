@@ -30,7 +30,7 @@ export class StockPanel {
 
   /** Keeps the names that were among the `top` by 60-session dollar volume on at least one day. */
   static load({ top = 500, funds = false } = {}) {
-    const days = usCalendar(), at = new Map(days.map((d, i) => [d.date, i])), D = days.length;
+    const days = usCalendar(), at = new Map(days.map((d, i) => [Date.parse(d.date) / 864e5, i])), D = days.length;   // by day number: a date text per row took most of the loading time
     const names = new Map(JSON.parse(fs.readFileSync('data/equity/all-assets.json', 'utf8')).map(a => [a.symbol, a.name ?? '']));
     const all = [];
     for (const f of fs.readdirSync(DIR)) {
@@ -39,12 +39,12 @@ export class StockPanel {
       const raw = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), n = { sym, title: names.get(sym) ?? '' };
       for (const k of FIELDS) n[k] = new Float64Array(D).fill(NaN);
       for (let r = 0; r < raw.length; r += 6) {
-        const i = at.get(new Date(raw[r] + 12 * 36e5).toISOString().slice(0, 10));
+        const i = at.get(Math.floor((raw[r] + 12 * 36e5) / 864e5));
         if (i !== undefined) FIELDS.forEach((k, j) => { n[k][i] = raw[r + 1 + j]; });
       }
       if (!fs.existsSync(`data/equity/dollars/${f}`)) continue;             // never averaged $5 million a day
       const db = fs.readFileSync(`data/equity/dollars/${f}`), dollars = new Float64Array(db.buffer.slice(db.byteOffset, db.byteOffset + db.byteLength)), day = new Float64Array(D).fill(NaN);
-      for (let r = 0; r < dollars.length; r += 2) { const i = at.get(new Date(dollars[r] + 12 * 36e5).toISOString().slice(0, 10)); if (i !== undefined) day[i] = dollars[r + 1]; }
+      for (let r = 0; r < dollars.length; r += 2) { const i = at.get(Math.floor((dollars[r] + 12 * 36e5) / 864e5)); if (i !== undefined) day[i] = dollars[r + 1]; }
       n.dv = new Float64Array(D).fill(NaN);                // average dollar volume of the last 60 sessions, all of them present
       let sum = 0, have = 0;
       for (let i = 0; i < D; i++) {

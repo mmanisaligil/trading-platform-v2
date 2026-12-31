@@ -1,0 +1,89 @@
+{
+ "node": "v22.14.0",
+ "sources": {
+  "lab/macro/data.js": "a513261398811f9e",
+  "lab/macro/fomc.js": "f1b175b6ceb68c26",
+  "lab/macro/sessions.js": "53b985b392966f9b",
+  "src/markets/us-session.js": "023cc06de6ca15ab",
+  "tools/lib/equity-rth.js": "10c79817767f937e"
+ },
+ "series": {
+  "BAA10Y": {
+   "last": "2024-12-31",
+   "count": 9751,
+   "hash": "0589119856d7225f"
+  },
+  "DFII10": {
+   "last": "2024-12-31",
+   "count": 5504,
+   "hash": "51a1aeeb0dfa3310"
+  },
+  "DGS10": {
+   "last": "2024-12-31",
+   "count": 15735,
+   "hash": "f0b557729a3a84ff"
+  },
+  "DGS2": {
+   "last": "2024-12-31",
+   "count": 12143,
+   "hash": "6ad349c17a2258b6"
+  },
+  "DGS3MO": {
+   "last": "2024-12-31",
+   "count": 10833,
+   "hash": "b7fc72d501615c94"
+  },
+  "DTB3": {
+   "last": "2024-12-31",
+   "count": 16234,
+   "hash": "da425147ca8ba0b2"
+  },
+  "DTWEXBGS": {
+   "last": "2024-12-27",
+   "count": 1475,
+   "hash": "1d4f70bc79129f3d"
+  },
+  "NASDAQCOM": {
+   "last": "2024-12-31",
+   "count": 13594,
+   "hash": "241db1b35638e515"
+  },
+  "T10YIE": {
+   "last": "2024-12-31",
+   "count": 5504,
+   "hash": "30bc633483efb55b"
+  },
+  "VIXCLS": {
+   "last": "2024-12-31",
+   "count": 8834,
+   "hash": "56b87cf7e05adf8c"
+  }
+ },
+ "releases": {
+  "last": "2024-12-18",
+  "count": 797,
+  "hash": "1840325529b61939"
+ },
+ "calendar": {
+  "last": "2024-12-31",
+  "count": 2264,
+  "hash": "362ade90e4c58de4"
+ },
+ "sessions": {
+  "SPY": {
+   "last": "2024-12-31",
+   "count": 2264,
+   "hash": "0e2eb9aa75a33274"
+  },
+  "QQQ": {
+   "last": "2024-12-31",
+   "count": 2264,
+   "hash": "cc540337a6dbf15d"
+  },
+  "NOSUCHTICKER": {
+   "last": null,
+   "count": 0,
+   "hash": "e3b0c44298fc1c14"
+  }
+ }
+}
