@@ -80,7 +80,7 @@ fn the_leak_check_is_silent_and_notices_facts_of_the_next_session() {
                 ahead,
             };
             let work = study.work(None).unwrap();
-            let found = leaks(&study, &question(id), &work).unwrap();
+            let found = leaks(&study, &work).unwrap();
             assert_eq!(!found.is_empty(), leaking, "{id} {ahead}: {found:?}");
         }
     }

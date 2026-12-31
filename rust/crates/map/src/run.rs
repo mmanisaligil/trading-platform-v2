@@ -155,7 +155,7 @@ impl Place {
             .ok_or_else(|| format!("no study answers {} yet", question.id))?;
         let work = study.work(None)?;
         study::fits(study, question, &work)?;
-        let leaks = study::leaks(study, question, &work)?;
+        let leaks = study::leaks(study, &work)?;
         Ok(Ready { study, work, leaks })
     }
 
@@ -167,7 +167,7 @@ impl Place {
         let ready = self.ready(question)?;
         let mut text = format!("{id}: {}\n", question.asks);
         let points = match &ready.work {
-            Work::Points(points) => points.clone(),
+            Work::Trades(trades) => study::points(trades),
             Work::Rows(rows) => {
                 missing(&mut text, question, rows);
                 scored(&rows.view(), &question.folds, question)
@@ -228,7 +228,7 @@ impl Place {
             return Err(format!("{id} looks into the future, so it gets no answer: {leak}"));
         }
         let (points, compared) = match &ready.work {
-            Work::Points(points) => (points.clone(), None),
+            Work::Trades(trades) => (study::points(trades), None),
             Work::Rows(rows) => {
                 let model = question.model().expect("rows belong to a model");
                 let all = compare_fully(&rows.view(), &question.folds, model, question);

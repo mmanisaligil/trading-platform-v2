@@ -75,7 +75,7 @@ fn points(study: &Events) -> Vec<Point> {
     let work = study.work(None).expect("work");
     fits(study, &study.asked.question(), &work).expect("the work fits its question");
     match work {
-        Work::Points(points) => points,
+        Work::Trades(trades) => map_core::study::points(&trades),
         Work::Rows(_) => unreachable!("events hand over points"),
     }
 }
@@ -197,14 +197,10 @@ fn no_decision_knows_the_future_and_a_fact_from_the_next_hour_is_caught() {
         let found = |ahead: usize| {
             let study = study(id, given(id, effect, 3), Trick { ahead });
             let work = study.work(None).expect("work");
-            leaks(&study, &study.asked.question(), &work).expect("the check runs")
+            leaks(&study, &work).expect("the check runs")
         };
         assert_eq!(found(0), Vec::<String>::new(), "{id}");
-        // The check sees E06's position only through its gain, and that only when it is over. The next test looks at the position.
-        assert!(
-            id == "E06" || !found(1).is_empty(),
-            "{id}: a fact from the next hour isn't noticed"
-        );
+        assert!(!found(1).is_empty(), "{id}: a fact from the next hour isn't noticed");
     }
 }
 

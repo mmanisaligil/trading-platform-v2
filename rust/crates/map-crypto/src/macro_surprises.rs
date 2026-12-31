@@ -23,7 +23,7 @@ use lab_core::{
     sealed::Market,
 };
 use macro_data::new_york;
-use map_core::{Cost, Description, Future, Point, Row, Rows, Study, Work};
+use map_core::{Cost, Description, Future, Point, Row, Rows, Study, Trade, Work};
 use store::map::Inflation;
 
 use crate::near::{
@@ -310,34 +310,30 @@ impl Fall {
             .collect()
     }
 
-    /// Each point, and whether it belongs to the releases that are asked about.
-    fn points(&self, future: Option<&Future>) -> Result<Vec<(Point, bool)>, String> {
+    /// Each trade, and whether it belongs to the releases that are asked about.
+    fn trades(&self, future: Option<&Future>) -> Result<Vec<(Trade, bool)>, String> {
         let world = self.source.world()?;
         let eye = Eye(future);
-        let mut points = Vec::new();
+        let mut trades = Vec::new();
         for (event, counts) in self.chosen(eye, &world) {
             let t = event.at + self.wait;
             for (coin, minutes) in world.minutes.iter().enumerate() {
                 let bars = minutes.bars(eye, coin, t, t + SPAN + 2 * HOUR);
                 if let Some(trade) = trade(&bars, t, SPAN, HOUR) {
+                    let side = counts * event.direction();
                     let point = Point {
                         t,
                         end: trade.end,
-                        key: key(coin, counts * event.direction()),
-                        better: counts * event.direction() * trade.gain,
+                        key: coin as u32,
+                        better: side * trade.gain,
                     };
-                    points.push((point, counts > 0.0));
+                    let decided = vec![side];
+                    trades.push((Trade { point, decided }, counts > 0.0));
                 }
             }
         }
-        Ok(points)
+        Ok(trades)
     }
-}
-
-/// Coin and side of the bet. The leak check compares the moments and keys of finished points and nothing else of them, so a side that was
-/// chosen with a later figure would go unnoticed if it weren't in the key.
-pub fn key(coin: usize, side: f64) -> u32 {
-    coin as u32 * 2 + u32::from(side < 0.0)
 }
 
 impl Study for Fall {
@@ -346,14 +342,14 @@ impl Study for Fall {
     }
 
     fn work(&self, future: Option<&Future>) -> Result<Work, String> {
-        let points = self.points(future)?;
-        Ok(Work::Points(points.into_iter().map(|p| p.0).collect()))
+        let trades = self.trades(future)?;
+        Ok(Work::Trades(trades.into_iter().map(|t| t.0).collect()))
     }
 
     fn cost(&self) -> Option<Cost> {
         // The bet itself, without the comparison. Both coins are always there, so the average over points is the one over releases.
-        let points = self.points(None).ok()?;
-        let asked: Vec<f64> = points.iter().filter(|p| p.1).map(|p| p.0.better).collect();
+        let trades = self.trades(None).ok()?;
+        let asked: Vec<f64> = trades.iter().filter(|t| t.1).map(|t| t.0.point.better).collect();
         let alone = (!asked.is_empty()).then(|| asked.iter().sum::<f64>() / asked.len() as f64);
         Some(at_market(COINS[0], None, alone))
     }

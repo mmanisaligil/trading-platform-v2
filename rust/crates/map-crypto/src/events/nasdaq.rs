@@ -209,7 +209,7 @@ pub(super) fn judged(all: &[Hour], eye: Eye, scored: impl Fn(i64) -> bool, count
                 // Without the intercept, as in E01 to E05.
                 better: position * (rest(next, by) + by[0]),
             },
-            position,
+            decided: vec![position, by[1], by[2]],
             own: position * (next[0] - by[1] * next[1] - by[2] * next[2]),
             cost: position.abs() * cost,
         });

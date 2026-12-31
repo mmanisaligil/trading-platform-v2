@@ -189,12 +189,12 @@ fn nothing_is_found_where_nothing_is_and_no_leak() {
         let q = question(PART, study.id());
         let judged = judge(&study, &q);
         assert!(judged.answer.p > 0.01, "{}: {}", study.id(), judged.answer.p);
-        assert_eq!(found_leaks(&study, &q), Vec::<String>::new());
+        assert_eq!(found_leaks(&study), Vec::<String>::new());
     }
     let q = question(PART, "F03");
     let study = Rest::new(source(&world));
     assert!(judge(&study, &q).answer.p > 0.01);
-    assert_eq!(found_leaks(&study, &q), Vec::<String>::new());
+    assert_eq!(found_leaks(&study), Vec::<String>::new());
     let cuts: Vec<i64> = world.releases.iter().map(|r| r.at + WAIT).collect();
     let all: [Box<dyn Study>; 3] = [
         Box::new(study),
@@ -216,8 +216,8 @@ fn a_decision_before_the_figure_is_noticed() {
     let world = made(Effects::default());
     let mut fall = Fall::all(source(&world));
     fall.wait = -WAIT;
-    let found = found_leaks(&fall, &question(PART, "F01"));
-    assert!(found.iter().any(|l| l.contains("a decision")), "{found:?}");
+    let found = found_leaks(&fall);
+    assert!(found.iter().any(|l| l.contains("a fact")), "{found:?}");
     let mut rest = Rest::new(source(&world));
     rest.wait = -WAIT;
     // Most of the judge's ten cuts fall on ordinary days, so this one needs its own.
@@ -326,11 +326,11 @@ fn entry_is_five_minutes_after_the_release_and_the_last_forecast_counts() {
         };
         let i = ((world.releases[20].at + at - FROM) / MINUTE) as usize;
         other.minutes[0].open[i] *= factor;
-        let Work::Points(points) = Fall::all(source(&Arc::new(other))).work(None).unwrap() else {
+        let Work::Trades(trades) = Fall::all(source(&Arc::new(other))).work(None).unwrap() else {
             panic!()
         };
         let t = world.releases[20].at + WAIT;
-        let p = points.iter().find(|p| p.t == t && p.key / 2 == 0).unwrap();
+        let p = trades.iter().map(|t| t.point).find(|p| p.t == t && p.key == 0).unwrap();
         (p.end - t, p.better)
     };
     let usual = change(0, 1.0);

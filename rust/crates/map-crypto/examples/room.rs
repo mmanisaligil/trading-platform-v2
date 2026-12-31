@@ -79,7 +79,7 @@ fn main() {
         said("work");
         fits(&study, &question, &work).expect("fits");
         said("fits");
-        let found = leaks(&study, &question, &work).expect("leaks");
+        let found = leaks(&study, &work).expect("leaks");
         said(&format!("leaks ({})", found.len()));
         let Work::Rows(rows) = &work else { unreachable!() };
         let all = compare_fully(

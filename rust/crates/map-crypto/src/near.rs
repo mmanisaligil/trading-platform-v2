@@ -274,7 +274,12 @@ pub fn leaks_at(study: &dyn Study, cuts: &[i64]) -> Result<Vec<String>, String> 
                     )
                 })
                 .collect(),
-            Work::Points(points) => points.iter().map(|p| ((p.t, p.key), (p.end, Vec::new()))).collect(),
+            Work::Trades(trades) => (trades.iter())
+                .map(|map_core::Trade { point: p, decided }| {
+                    let halves = |v: &f64| [(v.to_bits() >> 32) as u32, v.to_bits() as u32];
+                    ((p.t, p.key), (p.end, decided.iter().flat_map(halves).collect()))
+                })
+                .collect(),
         }
     };
     let now = decisions(study.work(None)?);

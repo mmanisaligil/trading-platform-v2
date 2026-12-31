@@ -297,9 +297,9 @@ pub fn hedged(source: &Arc<dyn Source>) -> Result<Vec<Sheet>, String> {
             let coin = &all.coins[row.key as usize];
             let span = (after.entered, after.entered + study.asked.span);
             let bill = |name: &str| bills.get(name).map_or(0.0, |b| 1e4 * paid(b, true, span.0, span.1));
-            let funding = j.position * (bill(contract(coin)) - bitcoin * bill(BITCOIN) - ether * bill(ETHER));
+            let funding = j.position() * (bill(contract(coin)) - bitcoin * bill(BITCOIN) - ether * bill(ETHER));
             let numbers = [
-                j.position * f64::from(after.coin.x),
+                j.position() * f64::from(after.coin.x),
                 j.own,
                 funding,
                 j.cost,

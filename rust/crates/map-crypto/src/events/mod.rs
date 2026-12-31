@@ -27,7 +27,7 @@ use std::{
 
 use costs::{Account, Order, Venue};
 use lab_core::day::Day;
-use map_core::{Cost, Description, Future, Point, Study, Work};
+use map_core::{Cost, Description, Future, Point, Study, Trade, Work};
 
 use crate::equals::{Candidate, EQUALS, Kind, Limit, Tally, choose};
 pub use asked::{ASKED, Asked, CAPPED_FROM, Condition, Gain, LARGE, LIMIT, LIMIT_FREE_DAYS, Large, NEAR, Plan, Rule};
@@ -49,13 +49,20 @@ struct Loaded {
 }
 
 /// An event that counts: its point, what it earned itself before costs, and what trading it costs.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct Judged {
     point: Point,
-    /// 1: the coin is bought. −1: it is sold. E06 takes anything between.
-    position: f64,
+    /// First the position: 1 is a coin that is bought, −1 one that is sold, and E06 takes anything between. Then the shares of the
+    /// hedge, and of each equal move its moment, its coin and its result, which was over by then.
+    decided: Vec<f64>,
     own: f64,
     cost: f64,
+}
+
+impl Judged {
+    fn position(&self) -> f64 {
+        self.decided[0]
+    }
 }
 
 /// Places of the five equal moves, and whether the limit changed them.
@@ -217,11 +224,11 @@ impl Events {
                     limited,
                 });
             }
-            let theirs = equals.map_or(Some(0.0), |(equals, _)| {
-                let one = |&k: &usize| Some(sign(k) * self.gain(all, &all.rows[rows[k]], eye)?);
-                Some(equals.iter().map(one).sum::<Option<f64>>()? / EQUALS as f64)
-            });
-            let (Some(gain), Some(theirs)) = (self.gain(all, row, eye), theirs) else {
+            let equals = equals.map_or(Vec::new(), |(equals, _)| equals.to_vec());
+            let one = |&k: &usize| Some(sign(k) * self.gain(all, &all.rows[rows[k]], eye)?);
+            let theirs: Option<Vec<f64>> = equals.iter().map(one).collect();
+            let found = (self.gain(all, row, eye), theirs, self.shares(all, row, eye));
+            let (Some(gain), Some(theirs), Some((bitcoin, ether))) = found else {
                 counts.add(t, "left out: no price within an hour, no share, or over after 2023");
                 continue;
             };
@@ -230,14 +237,18 @@ impl Events {
             if after.stopped {
                 counts.add(t, "of them the contract stopped trading within the span");
             }
+            let mut decided = vec![sign(i), bitcoin, ether];
+            for (&k, &gain) in equals.iter().zip(&theirs) {
+                decided.extend([moves[k].t as f64, f64::from(moves[k].key), gain]);
+            }
             judged.push(Judged {
                 point: Point {
                     t,
                     end: after.over(),
                     key: row.key,
-                    better: sign(i) * gain - theirs,
+                    better: sign(i) * gain - theirs.iter().sum::<f64>() / EQUALS as f64,
                 },
-                position: sign(i),
+                decided,
                 own: sign(i) * gain,
                 cost: self.trade(all, row),
             });
@@ -250,11 +261,10 @@ impl Events {
         Ok(self.judged(future)?.1)
     }
 
-    /// Moment, coin and position of everything that is judged. The leak check sees a position only through its gain, and that only once
-    /// it is over: it would miss an hourly question that knows the next hour. So the tests compare these.
+    /// Moment, coin and position of everything that is judged.
     pub fn positions(&self, future: Option<&Future>) -> Result<Vec<(i64, u32, f64)>, String> {
         let (judged, ..) = self.judged(future)?;
-        Ok(judged.iter().map(|j| (j.point.t, j.point.key, j.position)).collect())
+        Ok(judged.iter().map(|j| (j.point.t, j.point.key, j.position())).collect())
     }
 
     /// Counts only.
@@ -289,7 +299,11 @@ impl Study for Events {
 
     fn work(&self, future: Option<&Future>) -> Result<Work, String> {
         let (judged, ..) = self.judged(future)?;
-        Ok(Work::Points(judged.into_iter().map(|j| j.point).collect()))
+        let trade = |j: Judged| Trade {
+            point: j.point,
+            decided: j.decided,
+        };
+        Ok(Work::Trades(judged.into_iter().map(trade).collect()))
     }
 
     /// **Holds a result** (`alone`). `map ask` calls it, and nothing may before the register is frozen.

@@ -171,9 +171,9 @@ fn nothing_is_found_where_nothing_is_and_no_leak() {
         let judged = judge(&study, &q);
         assert!(judged.answer.p > 0.01, "{id}: {}", judged.answer.p);
         assert_eq!(judged.answer.days, 80);
-        assert_eq!(found_leaks(&study, &q), Vec::<String>::new());
+        assert_eq!(found_leaks(&study), Vec::<String>::new());
         study.trick = Trick::NextMinute;
-        assert!(found_leaks(&study, &q).iter().any(|l| l.contains("a fact")), "{id}");
+        assert!(found_leaks(&study).iter().any(|l| l.contains("a fact")), "{id}");
     }
 }
 

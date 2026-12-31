@@ -4,7 +4,7 @@
 use std::{fs, path::Path};
 
 use lab_core::day::{DAY, Day};
-use map_core::{Cost, Description, Future, Point, Row, Rows, Study, Work, numbers::Rng, sees};
+use map_core::{Cost, Description, Future, Point, Row, Rows, Study, Trade, Work, numbers::Rng, sees};
 
 use crate::run::Place;
 
@@ -144,19 +144,22 @@ impl Study for Events {
     }
 
     fn work(&self, future: Option<&Future>) -> Result<Work, String> {
-        let mut points = Vec::new();
+        let mut trades = Vec::new();
         for d in (1..DAYS - 1).step_by(self.every as usize) {
             let t = start() + d * DAY;
             if let Some(next) = sees(future, t + DAY, 0, day(0, d).0) {
-                points.push(Point {
-                    t,
-                    end: t + DAY,
-                    key: 0,
-                    better: next + 60.0,
+                trades.push(Trade {
+                    point: Point {
+                        t,
+                        end: t + DAY,
+                        key: 0,
+                        better: next + 60.0,
+                    },
+                    decided: vec![1.0],
                 });
             }
         }
-        Ok(Work::Points(points))
+        Ok(Work::Trades(trades))
     }
 
     fn data(&self) -> String {

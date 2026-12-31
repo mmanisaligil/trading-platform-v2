@@ -102,7 +102,7 @@ fn main() -> Result<(), String> {
         );
         fits(&**study, question, &work)?;
         match &work {
-            Work::Points(points) => count(points, question, mark),
+            Work::Trades(trades) => count(&map_core::study::points(trades), question, mark),
             Work::Rows(rows) => {
                 let view = rows.view();
                 facts(question, &view);
@@ -125,11 +125,11 @@ fn main() -> Result<(), String> {
             }
         }
         let now = Instant::now();
-        let mut found = leaks(&**study, question, &work)?;
+        let mut found = leaks(&**study, &work)?;
         if id.starts_with('F') {
             let mut cuts: Vec<i64> = match &work {
                 Work::Rows(rows) => rows.view().iter().filter(|r| r.new[0] > 0.0).map(|r| r.t).collect(),
-                Work::Points(points) => points.iter().map(|p| p.t).collect(),
+                Work::Trades(trades) => trades.iter().map(|t| t.point.t).collect(),
             };
             cuts.sort_unstable();
             cuts.dedup();

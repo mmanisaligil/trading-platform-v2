@@ -2,7 +2,7 @@
 
 use lab_core::day::{DAY, Day, HOUR};
 use map_core::{
-    Future, Point, Question, Register, Row, Rows, Study, Work,
+    Future, Point, Question, Register, Row, Rows, Study, Trade, Work,
     numbers::Rng,
     sees,
     study::{fingerprint, fits, leaks},
@@ -84,7 +84,6 @@ impl Study for Made {
 
 #[test]
 fn every_kind_of_leak_is_noticed() {
-    let q = question("A04");
     for (fault, words) in [
         (Fault::SecondLate, "a fact"),
         (Fault::WholePeriod, "a fact"),
@@ -92,14 +91,55 @@ fn every_kind_of_leak_is_noticed() {
         (Fault::Deaf, "nothing at all"),
     ] {
         let study = Made(fault);
-        let found = leaks(&study, &q, &study.work(None).unwrap()).unwrap();
+        let found = leaks(&study, &study.work(None).unwrap()).unwrap();
         assert!(found.iter().any(|f| f.contains(words)), "{words}: {found:?}");
     }
     let clean = Made(Fault::None);
-    assert_eq!(
-        leaks(&clean, &q, &clean.work(None).unwrap()).unwrap(),
-        Vec::<String>::new()
-    );
+    assert_eq!(leaks(&clean, &clean.work(None).unwrap()).unwrap(), Vec::<String>::new());
+}
+
+/// Buys or sells for three hours by a fact that becomes known `late` milliseconds after the decision.
+struct Sided {
+    late: i64,
+}
+
+impl Study for Sided {
+    fn id(&self) -> &str {
+        "F01"
+    }
+
+    fn work(&self, future: Option<&Future>) -> Result<Work, String> {
+        let start = Day::of(2020, 1, 1).start();
+        let trade = |i: i64| {
+            let t = start + i * 3 * HOUR;
+            let side = sees(future, t + self.late, 0, Rng::new(i as u64).normal())?.signum();
+            let gain = sees(future, t + 3 * HOUR, 1, Rng::new(!i as u64).normal())?;
+            let point = Point {
+                t,
+                end: t + 3 * HOUR,
+                key: 0,
+                better: side * gain,
+            };
+            let decided = vec![side];
+            Some(Trade { point, decided })
+        };
+        Ok(Work::Trades((0..1460 * 8).filter_map(trade).collect()))
+    }
+
+    fn data(&self) -> String {
+        "made up".into()
+    }
+}
+
+/// Its result shows a late fact only when the trade is over, and the fact is known by then. What it decided shows it at once.
+#[test]
+fn a_trade_that_knows_its_side_too_late_is_noticed() {
+    let found = |late: i64| {
+        let study = Sided { late };
+        leaks(&study, &study.work(None).unwrap()).unwrap()
+    };
+    assert_eq!(found(0), Vec::<String>::new());
+    assert!(found(1000).iter().any(|f| f.contains("a fact")), "{:?}", found(1000));
 }
 
 #[test]
@@ -121,16 +161,24 @@ fn work_that_does_not_fit_is_refused() {
     assert!(fits(&study, &swapped, &work).is_err(), "the order counts too");
 
     let events = question("F01");
-    let at = |t: i64, better: f64| Point {
-        t,
-        end: t + DAY,
-        key: 0,
-        better,
+    let at = |t: i64, better: f64| Trade {
+        point: Point {
+            t,
+            end: t + DAY,
+            key: 0,
+            better,
+        },
+        decided: vec![1.0],
     };
     let day = |y, m, d| Day::of(y, m, d).start();
-    let check = |points: Vec<Point>| fits(&study, &events, &Work::Points(points));
+    let check = |trades: Vec<Trade>| fits(&study, &events, &Work::Trades(trades));
     check(vec![at(day(2020, 5, 5), 1.0)]).unwrap();
-    for (points, why) in [
+    let silent = Trade {
+        decided: Vec::new(),
+        ..at(day(2020, 5, 5), 1.0)
+    };
+    for (trades, why) in [
+        (vec![silent], "what was decided"),
         (vec![at(day(2024, 1, 1), 1.0)], "outside"),
         (vec![at(day(2019, 12, 31), 1.0)], "outside"),
         (vec![at(day(2023, 12, 31) + 1, 1.0)], "after the years"),
@@ -138,27 +186,25 @@ fn work_that_does_not_fit_is_refused() {
         (vec![at(day(2020, 5, 5), f64::NAN)], "number"),
         (vec![], "no moments"),
     ] {
-        assert!(check(points).unwrap_err().contains(why), "{why}");
+        assert!(check(trades).unwrap_err().contains(why), "{why}");
     }
     assert!(fits(&study, &events, &work).unwrap_err().contains("wrong kind"));
-    assert!(fits(&study, &q, &Work::Points(vec![at(day(2020, 5, 5), 1.0)])).is_err());
+    assert!(fits(&study, &q, &Work::Trades(vec![at(day(2020, 5, 5), 1.0)])).is_err());
 }
 
 #[test]
 fn the_fingerprint_sees_every_number() {
-    let a = vec![Point {
-        t: 0,
-        end: 1,
-        key: 0,
-        better: 1.0,
-    }];
-    let b = vec![Point {
-        better: 1.0 + f64::EPSILON,
-        ..a[0]
-    }];
-    assert_eq!(
-        fingerprint(&Work::Points(a.clone())),
-        fingerprint(&Work::Points(a.clone()))
-    );
-    assert_ne!(fingerprint(&Work::Points(a)), fingerprint(&Work::Points(b)));
+    let print = |better: f64, side: f64| {
+        let point = Point {
+            t: 0,
+            end: 1,
+            key: 0,
+            better,
+        };
+        let decided = vec![side];
+        fingerprint(&Work::Trades(vec![Trade { point, decided }]))
+    };
+    assert_eq!(print(1.0, 1.0), print(1.0, 1.0));
+    assert_ne!(print(1.0, 1.0), print(1.0 + f64::EPSILON, 1.0));
+    assert_ne!(print(1.0, 1.0), print(1.0, -1.0));
 }

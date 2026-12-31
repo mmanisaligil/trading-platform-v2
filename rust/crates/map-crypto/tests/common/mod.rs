@@ -24,7 +24,7 @@ pub fn judge(study: &dyn Study, question: &Question) -> Judged {
     let work = study.work(None).expect("made-up data is always there");
     fits(study, question, &work).unwrap();
     let (points, compared) = match &work {
-        Work::Points(points) => (points.clone(), None),
+        Work::Trades(trades) => (map_core::study::points(trades), None),
         Work::Rows(rows) => {
             let model = question.model().expect("rows belong to a model");
             let all = compare_fully(&rows.view(), &question.folds, model, question);
@@ -35,9 +35,9 @@ pub fn judge(study: &dyn Study, question: &Question) -> Judged {
     Judged { answer, compared }
 }
 
-pub fn found_leaks(study: &dyn Study, question: &Question) -> Vec<String> {
+pub fn found_leaks(study: &dyn Study) -> Vec<String> {
     let work = study.work(None).unwrap();
-    leaks(study, question, &work).unwrap()
+    leaks(study, &work).unwrap()
 }
 
 pub fn with_folds(question: Question, folds: Vec<Fold>, least: usize) -> Question {

@@ -333,7 +333,7 @@ fn sound(study: &Leads) -> Rows {
     let work = study.work(None).unwrap();
     fits(study, &question, &work).unwrap();
     // After the made-up data ends nothing can change, and the check says so. In front of its end it has to be silent.
-    let mut found = leaks(study, &question, &work).unwrap();
+    let mut found = leaks(study, &work).unwrap();
     let cut = |l: &str| l.split_whitespace().find_map(|w| w.parse::<i64>().ok());
     found.retain(|l| !(l.starts_with("nothing at all") && cut(l).is_some_and(|t| t >= ENDS)));
     assert_eq!(found, Vec::<String>::new());
@@ -435,7 +435,7 @@ fn a_fact_one_step_later_is_a_leak() {
         ..Trick::default()
     };
     let work = study.work(None).unwrap();
-    let found = leaks(&study, &study.asked.question(), &work).unwrap();
+    let found = leaks(&study, &work).unwrap();
     assert!(found.iter().any(|l| l.starts_with("a fact")), "{found:?}");
 }
 

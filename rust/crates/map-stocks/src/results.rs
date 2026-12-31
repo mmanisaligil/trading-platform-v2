@@ -21,7 +21,7 @@ use std::{
 };
 
 use lab_core::day::{DAY, HOUR};
-use map_core::Point;
+use map_core::{Point, Trade};
 use rayon::prelude::*;
 
 use crate::market::{HALF_HOUR, Listed, Market, moved, scatter};
@@ -561,13 +561,19 @@ fn shifted(market: &Market, ahead: usize) -> (Vec<Event>, Left) {
     (events, left)
 }
 
-pub fn points(events: &[Event]) -> Vec<Point> {
+/// What was decided: the side, and of each equal its session, its share and its result, which was over by then.
+pub fn trades(events: &[Event]) -> Vec<Trade> {
     (events.iter())
-        .map(|e| Point {
-            t: e.t,
-            end: e.end,
-            key: e.half.company,
-            better: e.better(),
+        .map(|e| Trade {
+            point: Point {
+                t: e.t,
+                end: e.end,
+                key: e.half.company,
+                better: e.better(),
+            },
+            decided: std::iter::once(e.half.rest.signum())
+                .chain((e.equals.iter()).flat_map(|q| [q.session as f64, f64::from(q.stock), q.went_on]))
+                .collect(),
         })
         .collect()
 }

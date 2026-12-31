@@ -64,7 +64,7 @@ impl Study for Question {
     fn work(&self, future: Option<&Future>) -> Result<Work, String> {
         let market = self.source.market()?.after(future);
         Ok(match self.asks {
-            Asks::Results => Work::Points(results::points(&results::events(&market).0)),
+            Asks::Results => Work::Trades(results::trades(&results::events(&market).0)),
             Asks::Fall(span) => Work::Rows(breadth::rows(&market, span)),
         })
     }

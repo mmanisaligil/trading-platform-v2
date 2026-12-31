@@ -17,5 +17,5 @@ pub use gate::{Check, Cost, Gate, Standing, Use, gate};
 pub use judge::{Answer, Point, TooFew, answer, bar};
 pub use model::{Compared, Learner, Model, Row, compare, compare_fully};
 pub use register::{Family, Measure, Question, Register, Way};
-pub use study::{Description, Future, Rows, Study, Work, sees};
+pub use study::{Description, Future, Rows, Study, Trade, Work, sees};
 pub use years::{Fold, Market, folds, years};

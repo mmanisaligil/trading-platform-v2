@@ -13,7 +13,10 @@ fn question() -> map_core::Question {
 
 fn asked(plan: Plan) -> (Answer, Vec<Event>) {
     let (events, _) = events(&plan.market());
-    (answer(&points(&events), &question()).unwrap(), events)
+    (
+        answer(&map_core::study::points(&trades(&events)), &question()).unwrap(),
+        events,
+    )
 }
 
 /// The average size of the first half hour's own move after results, in bp.
@@ -168,7 +171,7 @@ impl Study for Shifted {
     }
 
     fn work(&self, future: Option<&Future>) -> Result<map_core::Work, String> {
-        Ok(map_core::Work::Points(points(
+        Ok(map_core::Work::Trades(trades(
             &shifted(&self.0.after(future), self.1).0,
         )))
     }
@@ -183,7 +186,7 @@ fn the_leak_check_is_silent_and_notices_filings_seen_a_session_early() {
     for (ahead, leaking) in [(0, false), (1, true)] {
         let study = Shifted(Plan::default().market(), ahead);
         let work = study.work(None).unwrap();
-        let found = leaks(&study, &question(), &work).unwrap();
+        let found = leaks(&study, &work).unwrap();
         assert_eq!(!found.is_empty(), leaking, "{ahead}: {found:?}");
     }
 }

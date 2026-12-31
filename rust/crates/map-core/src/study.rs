@@ -9,7 +9,7 @@ use crate::{
     judge::Point,
     model::Row,
     numbers::Rng,
-    register::{Question, Way, hex},
+    register::{Question, hex},
     years::years,
 };
 
@@ -42,11 +42,24 @@ pub trait Description: Sync {
     fn text(&self) -> Result<String, String>;
 }
 
-/// Rows for a comparison of models, or finished points.
+/// Rows for a comparison of models, or finished trades.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Work {
     Rows(Rows),
-    Points(Vec<Point>),
+    Trades(Vec<Trade>),
+}
+
+/// A finished point and everything that was chosen for it at its moment: side, size, hedge, and which others it is compared with and
+/// what became of them. The judge only sees whether these numbers change with the future, so what is left out here isn't checked.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Trade {
+    pub point: Point,
+    pub decided: Vec<f64>,
+}
+
+/// The points alone, for the judge.
+pub fn points(trades: &[Trade]) -> Vec<Point> {
+    trades.iter().map(|trade| trade.point).collect()
 }
 
 /// Many [`Row`]s in one piece of memory.
@@ -113,6 +126,9 @@ impl Future {
     }
 
     /// A value as it is in this future. `known` is the moment it became known; `which` tells values of one moment apart.
+    ///
+    /// A price has to stay a price, so a positive value stays positive. A negative one is no price and turns: otherwise a side that was
+    /// chosen by the sign of a later number would never change.
     pub fn value(&self, known: i64, which: u64, value: f64) -> Option<f64> {
         if known <= self.cut {
             Some(value)
@@ -120,7 +136,7 @@ impl Future {
             None
         } else {
             let mut rng = Rng::new(self.seed ^ (known as u64).rotate_left(20) ^ which.wrapping_mul(0x9e37_79b9));
-            Some(value * jsnum::exp(2.0 * rng.draw() - 1.0) + 1e-3 * rng.normal())
+            Some(value.abs() * jsnum::exp(2.0 * rng.draw() - 1.0) + 1e-3 * rng.normal())
         }
     }
 }
@@ -170,8 +186,11 @@ pub fn fits(study: &dyn Study, question: &Question, work: &Work) -> Result<(), S
     if seen.is_empty() {
         return Err(format!("{id}: no moments at all"));
     }
-    if let Work::Points(points) = work {
-        for p in points {
+    if let Work::Trades(trades) = work {
+        for Trade { point: p, decided } in trades {
+            if decided.is_empty() {
+                return Err(format!("{id}: a trade that doesn't say what was decided ({})", p.t));
+            }
             if !p.better.is_finite() {
                 return Err(format!("{id}: a result that isn't a number ({})", p.t));
             }
@@ -186,7 +205,10 @@ pub fn fits(study: &dyn Study, question: &Question, work: &Work) -> Result<(), S
 fn moments(work: &Work) -> Vec<(i64, i64, u32)> {
     match work {
         Work::Rows(rows) => rows.moments.clone(),
-        Work::Points(points) => points.iter().map(|p| (p.t, p.end, p.key)).collect(),
+        Work::Trades(trades) => trades
+            .iter()
+            .map(|Trade { point: p, .. }| (p.t, p.end, p.key))
+            .collect(),
     }
 }
 
@@ -204,9 +226,11 @@ pub fn fingerprint(work: &Work) -> String {
                 sha.update(v.to_bits().to_le_bytes());
             }
         }
-        Work::Points(points) => {
-            for p in points {
-                sha.update(p.better.to_bits().to_le_bytes());
+        Work::Trades(trades) => {
+            for trade in trades {
+                for v in std::iter::once(&trade.point.better).chain(&trade.decided) {
+                    sha.update(v.to_bits().to_le_bytes());
+                }
             }
         }
     }
@@ -220,8 +244,8 @@ pub const CUTS: usize = 10;
 /// decision moments themselves, so a fact that is known only a second too late is caught there. A leak in a few rows only
 /// can slip through.
 ///
-/// The gains of events aren't compared: their matched equals may lie later, and nothing is decided with them.
-pub fn leaks(study: &dyn Study, question: &Question, now: &Work) -> Result<Vec<String>, String> {
+/// A trade's own result is compared once it is over. Until then only what the study says it decided can show a leak.
+pub fn leaks(study: &dyn Study, now: &Work) -> Result<Vec<String>, String> {
     let known: BTreeMap<(i64, u32), Seen> = seen(now);
     let mut times: Vec<i64> = known.keys().map(|k| k.0).collect();
     times.dedup();
@@ -249,7 +273,7 @@ pub fn leaks(study: &dyn Study, question: &Question, now: &Work) -> Result<Vec<S
                 None if over || !future.gone => wrong("a decision", at.0),
                 None => {}
                 Some(is) if is.facts != was.facts => wrong("a fact", at.0),
-                Some(is) if over && question.way != Way::Events && (is.end, is.result) != (was.end, was.result) => {
+                Some(is) if over && (is.end, is.result) != (was.end, was.result) => {
                     wrong("an outcome that was over", at.0);
                 }
                 Some(_) => {}
@@ -294,15 +318,15 @@ fn seen(work: &Work) -> BTreeMap<(i64, u32), Seen> {
                 )
             })
             .collect(),
-        Work::Points(points) => (points.iter())
-            .map(|p| {
-                let result = p.better.to_bits();
+        Work::Trades(trades) => (trades.iter())
+            .map(|Trade { point: p, decided }| {
+                let halves = |v: &f64| [(v.to_bits() >> 32) as u32, v.to_bits() as u32];
                 (
                     (p.t, p.key),
                     Seen {
                         end: p.end,
-                        facts: Vec::new(),
-                        result,
+                        facts: decided.iter().flat_map(halves).collect(),
+                        result: p.better.to_bits(),
                     },
                 )
             })
