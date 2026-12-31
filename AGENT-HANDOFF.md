@@ -11,6 +11,26 @@ Archived logs:
 
 ---
 
+## Design questions
+
+### rust-port, step-back review of 2026-12-31 (six fixes, blind review, then checked against the code; nothing refactored)
+
+**Rules behind the faults:** (1) numbers equal JavaScript's, special inputs first; (2) answers copy JavaScript, guards serve their purpose even
+where JavaScript's don't; (3) a guard has a planted fault it always catches and a clean case it always passes; (4) outside data becomes a typed value or a
+refusal with a reason, once, at the edge; (5) a saved answer or fingerprint names everything it depends on.
+
+| Predicted fault | Found | Where |
+|---|---|---|
+| Other special numbers differ | HANDLED for `exp`, `log`, `round`, `min`, `max`. Small gap: `nearly_pow(1, NaN)` is 1, in JavaScript NaN; only T27 uses it, with whole growth numbers | `jsnum/tests/node.rs:155`, `jsnum/src/math.rs:8` |
+| Other damaged lines of the test list crash | **GAP.** A line without `event`, `id` or `pass` stops the program with a panic instead of a refusal. No wrong result can come of it | `lab-core/src/list.rs:63`, `:67`, `:77`, `:85`, `:98`, `:107` |
+| Leaks further ahead or by publication date | HANDLED in Rust (four days ahead, figures by the moment they were known). **GAP** in JavaScript, left alone: its check still misses the last cut. A figure revised later can't be noticed by any such check; first-published files are the answer there | `lab-core/tests/leaks.rs:175`, `lab-core/src/run.rs:200`; `lab/core/clock.js` |
+| Two branches each lock a test | **GAP** by custom only: nothing refuses it, and marks given on each branch would be too easy after the merge. Git does show a conflict | `lab-core/src/list.rs:155` |
+| Line endings, flags, dependencies | HANDLED: line endings, lock file, settings, compiler and target. Small gap: `RUSTFLAGS` from the environment isn't recorded | `lab-core/src/rules.rs:17`, `:77`, `list.rs:190` |
+| Ties and missing values sort differently | HANDLED: stable sorting, ties by name, missing values left out before | `jsnum/src/order.rs:4`, `lab-stocks/src/model.rs:214`, `panel.rs:287` |
+
+**Recommendation: defer.** Check the fields once in `Rows::parse` and record `RUSTFLAGS` when `lab-core` is next opened for another reason: its files are in the
+fingerprints of locked tests, and none of the gaps can give a wrong answer today. Until then: **lock tests only in the main checkout, never on a branch.**
+
 ## Current state (keep this block accurate)
 
 ### Git
