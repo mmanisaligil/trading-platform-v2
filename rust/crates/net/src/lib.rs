@@ -7,8 +7,10 @@ mod alpaca;
 mod binance;
 mod downloads;
 mod keys;
+mod streams;
 mod web;
 
 pub use alpaca::{Alpaca, AlpacaPath, Failure};
 pub use binance::{Binance, BinanceAnswer, BinanceFailure, BinancePath};
 pub use downloads::{Answer, Downloads, Source, Trouble};
+pub use streams::{Cut, Heard, Route, Stream, Streams};
