@@ -5,7 +5,7 @@
 //! compiler and target are written beside the fingerprint in the lock.
 
 use std::{
-    fs, io,
+    fmt, fs, io,
     path::{Path, PathBuf},
 };
 
@@ -30,10 +30,22 @@ pub fn files(root: &Path, market: Market) -> io::Result<Vec<String>> {
         Market::Stocks => "lab-stocks",
         Market::Crypto => "lab-crypto",
     };
+    parts(root, SHARED.iter().chain([&engine]))
+}
+
+/// Every file that the command line can be built from. A paper book is tied to the whole program, not to one engine.
+pub fn everything(root: &Path) -> io::Result<Vec<String>> {
+    let names =
+        fs::read_dir(root.join("rust/crates"))?.map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()));
+    parts(root, names.collect::<io::Result<Vec<_>>>()?)
+}
+
+fn parts(root: &Path, names: impl IntoIterator<Item = impl fmt::Display>) -> io::Result<Vec<String>> {
     let mut found: Vec<String> = SETTINGS.iter().map(|&s| s.to_owned()).collect();
-    for part in SHARED.iter().chain([&engine]) {
-        let part = format!("rust/crates/{part}");
+    for name in names {
+        let part = format!("rust/crates/{name}");
         found.push(format!("{part}/Cargo.toml"));
+        found.extend(Some(format!("{part}/build.rs")).filter(|file| root.join(file).is_file()));
         collect(root, &format!("{part}/src"), &mut found)?;
     }
     found.sort();

@@ -1,6 +1,6 @@
 [package]
 name = "cli"
-description = "The commands we type: lock, find, confirm and fetch."
+description = "The commands we type: lock, find, confirm, fetch and paper."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -26,5 +26,6 @@ lab-stocks.workspace = true
 lab-crypto.workspace = true
 fetch.workspace = true
 net.workspace = true
+paper.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

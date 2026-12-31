@@ -485,6 +485,7 @@ dependencies = [
  "lab-stocks",
  "macro-data",
  "net",
+ "paper",
  "rayon",
  "serde_json",
  "store",
