@@ -96,3 +96,11 @@ pass of at least about one in three. Written before any average return of the ru
 **Outcome, 2026-12-31: failed the first period.** +17.5 ± 10.7 bp a moment after costs, p 6.9% against 5%. The second period was not opened, so there is no figure for 2025 on. My 25% stood for all three marks; I had given the first one 75%.
 The other side figures: 2.8 bp of the account a moment with at most a fifth of the money in one coin; 1.8 ± 10.1 without the ten best moments; 19.0 in 2023 and 15.7 in 2024; the contract closed its gap to the coin by 55 ± 8 bp, as in training (and by 30 ± 6 in the hour before, against 3 ± 12 in training),
 while the coin itself moved −8 ± 14.
+
+**Correction, later the same night.** The gap did close as in training, but that alone doesn't show that the payment caused it. Codex compared with hours of the same coin and gap without a payment
+([report](attack-T33-result-codex.md)): about 14 of the 55 bp can be tied to the payment, 5 came without one too, and 37 come from extreme gaps that have no comparison.
+
+## Round 24: nothing reached a lock
+
+Four directions were measured on training years only; none came under the 40% limit, so there was no rule to send to the second critic (a fresh Opus 5.6 agent of the main session, standing in for Grok, which is out of its weekly limit).
+Numbers in `docs/LAB-FINDINGS.md`, round 24.

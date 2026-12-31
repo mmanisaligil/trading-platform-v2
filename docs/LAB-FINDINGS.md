@@ -428,3 +428,35 @@ Three crypto rules earned money before costs in years they weren't built on: T19
 - **T33 is the only one Codex would follow on new data.** At 6 bp of cost its gain would show in 1.4 years, or 8 years if half of it is left. No venue was found where it costs 6 bp, and by the lab's marks it failed. Whether to follow a failed rule on
   new data is Melih's decision; it isn't on the list in `FORWARD.md`.
 - Grok's part is missing: its weekly limit ran out during the round.
+
+## Round 24: four new directions (measured on training years, nothing locked)
+
+The bar is the one of round 22: with 60% of its training gain gone, a rule must still pay its costs and clear the second period's mark.
+
+**1. US stocks that fall suddenly inside the session.** This is T29's reason in another market: whoever has a buy order waiting when someone must sell fast is paid for it. Measured on 2016 to 2018, on the 1,500 busiest stocks,
+leaving out those that opened 5% or more away from the last close, because their news was already out.
+
+- **The reason holds in stocks too.** Where the price fell 7% under its level of the last half hour, it stood about 90 bp higher ten minutes later (995 cases on 458 days). After news it kept falling.
+- **The trade does not hold.** All figures are averages per day:
+
+| How it is bought, sold about ten minutes later | Before the spread | At real quotes | Would have to keep |
+|---|---|---|---|
+| At market, the minute after the level is crossed | 81 | +37 ± 11 | about 70% |
+| Order sent once the price is within 4% of the level | 74 | +56 ± 12 | about 55% |
+| Order always resting under all 1,500 stocks | 95 | +78 ± 13 | about 48% |
+| At market after a fall of 3% within one minute | 89 | not fetched; the spread would take about 45 | about 80% |
+
+- Our limit is 40%. The spread is why: at the purchase it was 34 bp in the middle case and 50 on average. The third row would also tie up about 75 times the account in waiting orders, so nobody could trade it.
+- **Where the gain sits:** in falls that come without warning. If the price sinks slowly towards the level, little comes back; if it gets there from 3% or more above within a minute, about 230 bp do. A person at a screen can't have an order there in time.
+- No return from 2019 on was looked at. Scripts: `falls-training.mjs`, `falls-path.mjs`, `falls-quotes.mjs`, `falls-spreads.mjs`, `falls-near.mjs`, `falls-sudden.mjs`; data: `lab/stocks/fetch-falls.js`.
+
+**2. Shares bought before the day results are due.** Codex measured four versions it had written down first ([report](research/2026-12-31-lab/round24-codex.md)). The best earned 0.4 ± 1.4 bp a day before costs of 1.7. The same stocks did better three weeks earlier.
+Dropped.
+
+**3. Things that must be worth the same, on Binance spot** (dollar coins against each other, coins against their wrapped or staked twins). Apart from one coin that has only the name in common with a dollar coin (FRAX in 2026), a low of 1% or more under the
+usual price came about a hundred times in eight years, bunched in a few crises, and some of those were real failures (UST in 2022). Too few and too bunched to test, and the losses are of the kind that takes everything. Dropped.
+
+**4. Korea.** Upbit says that all data from its interface belongs to it and may not be used without permission, and we found nothing that clearly allows this use. As agreed, nothing was downloaded. Bithumb's terms couldn't be found. Dropped.
+
+Also weighed and not measured: coins bought and their dated futures sold until delivery. That gain is locked in at the purchase, but it has been roughly one point a year over Treasury bills lately, with four deliveries a year. It can't be tested here and isn't
+what we are looking for.
