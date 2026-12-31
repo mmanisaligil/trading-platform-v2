@@ -10,7 +10,7 @@ import { fetchClosedKlines } from '../../adapters/binance.js';
 import { analyzeBar, evaluateScenarios, barsNeeded, htfBarsNeeded } from '../../live/evaluate.js';
 import { htfIntervalFor } from '../../core/htf.js';
 import { SCENARIOS } from '../../scenarios/registry.js';
-import { regimeAt } from '../../../tools/harness/regime-layer.js';
+import { regimeAt } from '../../live/regime-tag.js';
 
 export async function deepScan(symbol, tf) {
   const htfTf = htfIntervalFor(tf);

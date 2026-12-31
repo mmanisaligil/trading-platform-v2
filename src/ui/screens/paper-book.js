@@ -2,7 +2,7 @@
 // SCREEN · PAPER BOOK — the forward test, read from paper/ledger.json
 //
 // Read-only. Every number here is computed by the SAME code the CLI uses
-// (tools/paper/ledger.js → bookState, through src/ui/paper/book-model.js), from the ledger `npm run paper` wrote —
+// (src/paper/book-state.js, through src/ui/paper/book-model.js), from the ledger `npm run paper` wrote —
 // the panel never recomputes trades, so it cannot disagree with the record.
 //
 // What this screen will not do: rank, recommend, or size. The sleeve STATE is
@@ -14,7 +14,7 @@ import { html, render } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { utc, utcDate, r, signCls, px, pct, ago } from '../lib/format.js';
 import { appState, refreshLedger } from '../app-state.js';
-import { STATUS } from '../../../tools/paper/ledger.js';
+import { STATUS } from '../../paper/book-state.js';
 import { bookModel, bookAnswer } from '../paper/book-model.js';
 import { mountCumulativeChart } from '../charts/cumulative-r.js';
 

@@ -14,7 +14,7 @@
 //           entry, the signal bar's close, so it can only speak of planned risk.
 // ══════════════════════════════════════════════════════════════════
 
-import { COST_DEFAULTS } from '../../../tools/harness/simulator.js';
+import { COST_DEFAULTS } from '../../config/costs.js';
 
 export const MIN_RISK_ATR = COST_DEFAULTS.minRiskAtr;
 

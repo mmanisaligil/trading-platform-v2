@@ -66,13 +66,13 @@ export function frozenSources() {
     .filter(f => f.endsWith('.js')).sort().map(f => `src/core/${f}`);
   return [
     ...core,
-    'src/config/opts.js', 'src/config/tfc.js',
+    'src/config/opts.js', 'src/config/tfc.js', 'src/config/costs.js',
     'src/scenarios/contract.js',
     'src/scenarios/s1-trend-continuation.js', 'src/scenarios/s1-geometry.js',
     'src/scenarios/s2-compression-breakout.js', 'src/scenarios/s2-geometry.js',
     'tools/harness/replay.js', 'tools/harness/simulator.js',
     'tools/harness/htf-align.js', 'tools/harness/regime-layer.js',
-    'tools/lib/funding.js',
+    'tools/lib/funding.js', 'src/live/regime-tag.js', 'src/paper/book-state.js', 'src/paper/summary.js',
     'tools/paper/book.js', 'tools/paper/engine.js', 'tools/paper/ledger.js',
   ];
 }

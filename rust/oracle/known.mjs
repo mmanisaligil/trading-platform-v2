@@ -53,4 +53,4 @@ for (const [wait, wantN, wantR] of [[5, 1002, 0.0414], [6, 987, 0.0329]]) {
 }
 
 const url = new URL('../crates/lab-core/tests/known.json', import.meta.url);
-save(url, { node: NODE, sources: sources(['lab/core/account.js', 'lab/proof.js', 'tools/harness/simulator.js']), last, stocks, waits, orders: Object.fromEntries(Object.entries(orders).map(([c, o]) => [c, JSON.stringify(o)])) });
+save(url, { node: NODE, sources: sources(['lab/core/account.js', 'lab/proof.js', 'src/config/costs.js', 'tools/harness/simulator.js']), last, stocks, waits, orders: Object.fromEntries(Object.entries(orders).map(([c, o]) => [c, JSON.stringify(o)])) });

@@ -2,13 +2,13 @@
 // PAPER · BOOK MODEL — the ledger as the panel reads it (pure)
 //
 // The sleeve states come from the same code the CLI uses
-// (tools/paper/ledger.js → bookState), so the panel cannot disagree with the
+// (src/paper/book-state.js), so the panel cannot disagree with the
 // record. bookAnswer() turns them into the one line that the Paper Book and the
 // crypto hub open with: the verdict so far, what it still waits for, and which
 // bar the ledger was written to.
 // ══════════════════════════════════════════════════════════════════
 
-import { bookState, STATUS } from '../../../tools/paper/ledger.js';
+import { bookState, STATUS } from '../../paper/book-state.js';
 import { INTERVAL_MS } from '../../config/intervals.js';
 import { utc, utcDate } from '../lib/format.js';
 

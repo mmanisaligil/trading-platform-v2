@@ -12,7 +12,7 @@ import { analyzeBar, evaluateScenarios, barsNeeded, htfBarsNeeded } from '../../
 import { htfIntervalFor } from '../../core/htf.js';
 import { intervalMs } from '../../config/intervals.js';
 import { SCENARIOS } from '../../scenarios/registry.js';
-import { regimeAt } from '../../../tools/harness/regime-layer.js';
+import { regimeAt } from '../../live/regime-tag.js';
 import { classifyPip } from './pips.js';
 import { compressionView } from '../predictive/compression.js';
 
@@ -57,7 +57,7 @@ export function createScanner({ queue }) {
       close: parseFloat(state.bar[4]),
       scannedAt: Date.now(),
       // vol = the engine regime that resolved cfg; trend = the harness 50/200
-      // stack the paper book tags trades with (tools/harness/regime-layer.js).
+      // stack the paper book tags trades with (src/live/regime-tag.js).
       regime: { vol: state.regime, trend: regimeAt(klines, klines.length - 1).trend },
       pips: SCENARIOS.map((entry, i) => classifyPip(results[i], entry)),
       // S2's precondition on this bar — the Predictive Engine's watch list.
