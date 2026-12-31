@@ -14,8 +14,12 @@ pub enum Reason {
     Zero,
     /// The same number of contracts again and again.
     Frozen,
-    /// After an outage, before all positions were counted again.
+    /// After an outage, before all positions were counted again: far below the number before it, and back later.
     PartlySummed,
+    /// The same, but far above it.
+    TooHigh,
+    /// The same outage put so many other contracts wrong that this one isn't believed either.
+    Miscounted,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,10 +39,7 @@ impl std::str::FromStr for Fault {
         let [contract, first, last, reason] = line.split(',').collect::<Vec<_>>()[..] else {
             return Err(bad());
         };
-        let reason = [Reason::Zero, Reason::Frozen, Reason::PartlySummed]
-            .into_iter()
-            .find(|r| r.name() == reason)
-            .ok_or_else(bad)?;
+        let reason = Reason::ALL.into_iter().find(|r| r.name() == reason).ok_or_else(bad)?;
         let fault = Self {
             contract: contract.to_owned(),
             first: stamp(first).ok_or_else(bad)?,
@@ -65,11 +66,21 @@ impl std::fmt::Display for Fault {
 }
 
 impl Reason {
-    fn name(self) -> &'static str {
+    const ALL: [Self; 5] = [
+        Self::Zero,
+        Self::Frozen,
+        Self::PartlySummed,
+        Self::TooHigh,
+        Self::Miscounted,
+    ];
+
+    pub fn name(self) -> &'static str {
         match self {
             Self::Zero => "zero",
             Self::Frozen => "frozen",
             Self::PartlySummed => "partly summed",
+            Self::TooHigh => "too high",
+            Self::Miscounted => "miscounted",
         }
     }
 }

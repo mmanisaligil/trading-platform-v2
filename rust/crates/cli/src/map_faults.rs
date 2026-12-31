@@ -4,10 +4,12 @@
 //! A row is a **hole** when it is missing, zero or frozen.
 //! - **Zero:** the archive says zero contracts or zero dollars.
 //! - **Frozen:** the same number of contracts in at least three rows on end. The first of them is sound.
-//! - **Partly summed:** the number is more than 20% below the last sound one, which is at most a day old, and an outage was at most half
-//!   an hour before: a hole of the contract itself, or one that began at the same stamp for at least three contracts. It ends with
-//!   the first row that is back within 20%. When that takes more than a day, the lower number is taken as true and nothing is
-//!   marked.
+//! - **Partly summed, too high:** the number is less than 0.8 or more than 1.25 times the last sound one, which is at most a day old,
+//!   and an outage was at most half an hour before: a hole of the contract itself, or one that began at the same stamp for at
+//!   least three contracts. It ends with the first row that is back inside. When that takes more than a day, the new number is
+//!   taken as true and nothing is marked.
+//! - **Miscounted:** after an outage of at least three contracts, at least a tenth of all contracts jumped out of that range within one
+//!   row. Then no contract's number is believed until the last one that jumped is back.
 
 use std::{collections::BTreeMap, io::Write};
 
@@ -19,9 +21,13 @@ use store::{
 const STEP: i64 = 5 * 60_000;
 const SAME: usize = 3;
 const BELOW: f32 = 0.8;
+const ABOVE: f32 = 1.25;
 const AFTER: i64 = 6;
 const DAY: i64 = 288;
 const TOGETHER: usize = 3;
+/// One contract in ten, among at least 20.
+const MANY: usize = 10;
+const ENOUGH: usize = 20;
 /// Changes from one row to the next that are worth counting: by a factor of 1.65 and more.
 const LARGE: f32 = 0.5;
 
@@ -57,7 +63,7 @@ pub fn run(data: &Data, out: &mut impl Write) -> Result<(), String> {
                 reason,
             };
             writeln!(out, "{fault}").map_err(|e| e.to_string())?;
-            let count = rows.entry(name(reason)).or_default();
+            let count = rows.entry(reason.name()).or_default();
             *count = (count.0 + 1, count.1 + to - from + 1);
         }
     }
@@ -84,14 +90,6 @@ pub fn run(data: &Data, out: &mut impl Write) -> Result<(), String> {
     Ok(())
 }
 
-fn name(reason: Reason) -> &'static str {
-    match reason {
-        Reason::Zero => "zero",
-        Reason::Frozen => "frozen",
-        Reason::PartlySummed => "partly summed",
-    }
-}
-
 fn mark(tables: &[Table]) -> Vec<Vec<Option<Reason>>> {
     let mut marks: Vec<_> = tables.iter().map(|t| zero_or_frozen(&t.rows)).collect();
     // Stamps at which a hole began, and for how many contracts.
@@ -104,14 +102,45 @@ fn mark(tables: &[Table]) -> Vec<Vec<Option<Reason>>> {
         }
     }
     began.retain(|_, contracts| *contracts >= TOGETHER);
+    // Where stretches of miscounted numbers begin, and where the longest of them ends.
+    let mut ends: BTreeMap<i64, i64> = BTreeMap::new();
     for (table, marks) in tables.iter().zip(&mut marks) {
-        for (from, to) in partly_summed(table, marks, &began) {
+        for (reason, from, to) in miscounted(table, marks, &began) {
             for mark in marks[from..to].iter_mut().filter(|m| m.is_none()) {
-                *mark = Some(Reason::PartlySummed);
+                *mark = Some(reason);
+            }
+            let end = ends.entry(table.first + from as i64).or_insert(0);
+            *end = (*end).max(table.first + to as i64);
+        }
+    }
+    for (&stamp, &end) in &ends {
+        if began.range(stamp - AFTER..=stamp).next().is_none() || !many_jumped(tables, stamp) {
+            continue;
+        }
+        for (table, marks) in tables.iter().zip(&mut marks) {
+            let row = |stamp: i64| (stamp - table.first).clamp(0, table.rows.len() as i64) as usize;
+            for i in row(stamp)..row(end) {
+                if !hole(table, marks, i) {
+                    marks[i] = Some(Reason::Miscounted);
+                }
             }
         }
     }
     marks
+}
+
+fn many_jumped(tables: &[Table], stamp: i64) -> bool {
+    let changes = tables.iter().filter_map(|t| {
+        let i = usize::try_from(stamp - t.first)
+            .ok()
+            .filter(|i| (1..t.rows.len()).contains(i))?;
+        let (before, now) = (t.rows[i - 1].0, t.rows[i].0);
+        (before > 0.0 && now > 0.0).then_some(now / before)
+    });
+    let (all, jumped) = changes.fold((0, 0), |(all, jumped), times| {
+        (all + 1, jumped + usize::from(!(BELOW..=ABOVE).contains(&times)))
+    });
+    all >= ENOUGH && MANY * jumped >= all
 }
 
 fn zero_or_frozen(rows: &[(f32, f32)]) -> Vec<Option<Reason>> {
@@ -136,7 +165,7 @@ fn hole(table: &Table, marks: &[Option<Reason>], i: usize) -> bool {
 }
 
 /// From and to (not included). Holes in between keep their own reason.
-fn partly_summed(table: &Table, marks: &[Option<Reason>], outages: &BTreeMap<i64, usize>) -> Vec<(usize, usize)> {
+fn miscounted(table: &Table, marks: &[Option<Reason>], outages: &BTreeMap<i64, usize>) -> Vec<(Reason, usize, usize)> {
     let mut found = Vec::new();
     let (mut sound, mut last_hole): (Option<usize>, Option<usize>) = (None, None);
     let mut i = 0;
@@ -150,12 +179,21 @@ fn partly_summed(table: &Table, marks: &[Option<Reason>], outages: &BTreeMap<i64
         let outage =
             last_hole.is_some_and(|h| (i - h) as i64 <= AFTER) || outages.range(now - AFTER..=now).next().is_some();
         if let Some(before) = sound.filter(|&s| (i - s) as i64 <= DAY) {
-            let enough = BELOW * table.rows[before].0;
-            if outage && table.rows[i].0 < enough {
+            let times = |j: usize| table.rows[j].0 / table.rows[before].0;
+            let reason = match times(i) {
+                t if t < BELOW => Some(Reason::PartlySummed),
+                t if t > ABOVE => Some(Reason::TooHigh),
+                _ => None,
+            };
+            if let Some(reason) = reason.filter(|_| outage) {
+                let inside = |j: usize| match reason {
+                    Reason::TooHigh => times(j) <= ABOVE,
+                    _ => times(j) >= BELOW,
+                };
                 let end = (i + DAY as usize + 1).min(table.rows.len());
-                let back = (i..end).find(|&j| !hole(table, marks, j) && table.rows[j].0 >= enough);
+                let back = (i..end).find(|&j| !hole(table, marks, j) && inside(j));
                 if let Some(back) = back {
-                    found.push((i, back));
+                    found.push((reason, i, back));
                     i = back;
                 }
             }
@@ -206,6 +244,8 @@ mod tests {
             Some(Reason::Zero) => 'z',
             Some(Reason::Frozen) => 'f',
             Some(Reason::PartlySummed) => 'p',
+            Some(Reason::TooHigh) => 'h',
+            Some(Reason::Miscounted) => 'm',
         };
         mark(tables)
             .iter()
@@ -231,6 +271,15 @@ mod tests {
     }
 
     #[test]
+    fn a_number_too_high_lasts_until_it_is_back() {
+        let a = table("A", &[100.0, 0.0, 200.0, 150.0, 120.0, 130.0]);
+        assert_eq!(letters(&[a]), [".zhh.."]);
+        // A new contract grows and never comes back.
+        let b = table("B", &[1.0, 0.0, 3.0, 9.0, 20.0]);
+        assert_eq!(letters(&[b]), [".z..."]);
+    }
+
+    #[test]
     fn an_outage_of_three_contracts_counts_for_all() {
         let hole = [100.0, 0.0, 101.0, 102.0];
         let other = [100.0, 50.0, 60.0, 99.0];
@@ -243,6 +292,27 @@ mod tests {
             table("D", &other),
         ];
         assert_eq!(letters(&three)[3], ".pp.");
+    }
+
+    #[test]
+    fn when_many_jump_after_an_outage_no_contract_is_believed() {
+        let mut all: Vec<Table> = ["A", "B", "C"]
+            .map(|c| table(c, &[100.0, 0.0, 100.0, 100.5, 101.0]))
+            .into();
+        all.extend((0..25).map(|_| table("D", &[100.0, 101.0, 108.0, 107.0, 106.0])));
+        let jump = [100.0, 101.0, 50.0, 60.0, 99.0];
+        all.push(table("E", &jump));
+        let few = letters(&all);
+        assert_eq!(
+            (few[0].as_str(), few[3].as_str(), few[28].as_str()),
+            (".z...", ".....", "..pp.")
+        );
+        all.extend(["F", "G"].map(|c| table(c, &jump)));
+        let many = letters(&all);
+        assert_eq!(
+            (many[0].as_str(), many[3].as_str(), many[28].as_str()),
+            (".zmm.", "..mm.", "..pp.")
+        );
     }
 
     #[test]
