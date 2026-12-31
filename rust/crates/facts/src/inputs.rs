@@ -42,6 +42,24 @@ pub struct Held {
     pub ratio: f32,
 }
 
+/// Open orders within 1% of the price, from the snapshots of an hour (`disk::deepen`). In dollars.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Deep {
+    pub hour: i32,
+    /// At the newest snapshot that could be used at the end of the hour.
+    pub below: f32,
+    pub above: f32,
+    /// Share of the hour's largest loss within a minute that was back ten minutes later.
+    pub back: f32,
+}
+
+/// One number about an hour, known when it is over.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Single {
+    pub hour: i32,
+    pub x: f32,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RawCoin {
     pub name: String,
@@ -50,6 +68,12 @@ pub struct RawCoin {
     pub premium: Vec<Gap>,
     pub funding: Vec<Settled>,
     pub held: Vec<Held>,
+    pub depth: Vec<Deep>,
+    /// Coinbase's last price of the hour, in US dollars. Bitcoin and Ether only.
+    pub coinbase: Vec<Single>,
+    /// Dollars of long positions that Binance closed by force, by their arrival. Only on the free first days of a month, and
+    /// there for every hour: none is zero.
+    pub forced: Vec<Single>,
 }
 
 /// Every contract that isn't something else than a coin, dead ones included, in the order of their names.
@@ -78,6 +102,9 @@ impl Inputs {
             premium: c.premium.iter().filter(|b| bar(b.hour)).copied().collect(),
             funding: c.funding.iter().filter(|s| from <= s.t && s.t < to).copied().collect(),
             held: c.held.iter().filter(|b| bar(b.hour)).copied().collect(),
+            depth: c.depth.iter().filter(|b| bar(b.hour)).copied().collect(),
+            coinbase: c.coinbase.iter().filter(|b| bar(b.hour)).copied().collect(),
+            forced: c.forced.iter().filter(|b| bar(b.hour)).copied().collect(),
         });
         Self {
             from,

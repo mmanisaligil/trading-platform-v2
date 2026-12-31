@@ -8,12 +8,13 @@ use std::{collections::BTreeSet, path::Path, sync::LazyLock};
 use common::{CHANGES, Change, DAY, HOUR, Rand, made_up, other};
 use facts::{
     Table,
-    coin::{At, Coin},
+    coin::{At, Coin, Orders},
     columns::{self, Fact, Known},
     disk,
     inputs::Inputs,
     leaks::compare,
 };
+use lab_core::day::Day;
 
 static REAL: LazyLock<Inputs> =
     LazyLock::new(|| disk::read(Path::new(env!("CARGO_MANIFEST_DIR"))).expect("the market data is there"));
@@ -36,11 +37,11 @@ fn check(all: &Inputs, cut: i64, changes: &[Change], seed: u64) -> BTreeSet<Stri
     moved
 }
 
-/// Every fact but the clock's must answer to another future, or the check has looked at nothing.
-fn all_moved(moved: &BTreeSet<String>) {
+/// Every fact but the clock's must answer to another future, or the check has looked at nothing. `but` has its own moments.
+fn all_moved(moved: &BTreeSet<String>, but: &[&str]) {
     let still: Vec<String> = columns::all()
         .into_iter()
-        .filter(|f| f.known != Known::Clock && !moved.contains(&f.name))
+        .filter(|f| f.known != Known::Clock && !moved.contains(&f.name) && !but.contains(&f.name.as_str()))
         .map(|f| f.name)
         .collect();
     assert_eq!(still, Vec::<String>::new(), "never changed after the cut");
@@ -57,7 +58,7 @@ fn made_up_coins_in_every_future() {
     {
         moved.extend(check(&inputs, inputs.from + hours * HOUR, &CHANGES, i as u64));
     }
-    all_moved(&moved);
+    all_moved(&moved, &[]);
 }
 
 /// A random hour in each of eight stretches of the real years.
@@ -75,7 +76,8 @@ fn random_moments(part: u64) {
             part * 100 + i,
         ));
     }
-    all_moved(&moved);
+    // Known on the first day of each month only: `real_coins_at_settlements_midnight_and_on_a_free_day`.
+    all_moved(&moved, &["forced-sales-1h"]);
 }
 
 #[test]
@@ -88,10 +90,9 @@ fn real_coins_at_other_random_moments() {
     random_moments(1);
 }
 
-/// The hours at which a reader could know too much: just before a coin dies, inside a halt, when it comes back in new units, at a
-/// settlement, at midnight when the busy coins are chosen anew, and an hour before that.
+/// Hours at which a reader could know too much: just before a coin dies, inside a halt, and when it comes back in new units.
 #[test]
-fn real_coins_at_awkward_moments() {
+fn real_coins_that_die_or_come_back() {
     let table = Table::build(&REAL);
     let last_trade = |name: &str| {
         let coin = REAL.coins.iter().find(|c| c.name == name).unwrap();
@@ -110,19 +111,27 @@ fn real_coins_at_awkward_moments() {
         table.hours[first] - HOUR
     };
     let relisted = back("BNXUSDT#2");
-    let settlement = disk::FROM + 700 * DAY + 8 * HOUR;
-    let changes = [Change::Values, Change::Halts];
     for cut in [
         last_trade("LUNAUSDT") - 5 * HOUR,
         last_trade("LUNAUSDT") + 12 * HOUR,
         relisted - 20 * HOUR,
         relisted,
-        settlement,
-        settlement + 16 * HOUR,
-        settlement + 15 * HOUR,
     ] {
-        check(&REAL, cut, &changes, cut as u64);
+        check(&REAL, cut, &[Change::Values, Change::Halts], cut as u64);
     }
+}
+
+/// The same at a settlement, at midnight when the busy coins are chosen anew, an hour before that, and within one of the days
+/// for which forced sales are known.
+#[test]
+fn real_coins_at_settlements_midnight_and_on_a_free_day() {
+    let settlement = disk::FROM + 700 * DAY + 8 * HOUR;
+    let mut moved = BTreeSet::new();
+    let free_day = Day::of(2021, 5, 1).start() + 10 * HOUR;
+    for cut in [settlement, settlement + 16 * HOUR, settlement + 15 * HOUR, free_day] {
+        moved.extend(check(&REAL, cut, &[Change::Values, Change::Halts], cut as u64));
+    }
+    assert!(moved.contains("forced-sales-1h"));
 }
 
 /// All years at once, with every third coin: a mean over all years would show in 2020 already.
@@ -163,6 +172,10 @@ fn planted_leaks_are_found() {
             Fact::planted("next premium", |_, c| tomorrow(c.premium(1), 1)),
             Fact::planted("next open interest", |_, c| tomorrow(c.open_interest_change(1), 1)),
             Fact::planted("next long/short ratio", |_, c| tomorrow(c.long_short(), 1)),
+            Fact::planted("next depth", |_, c| tomorrow(c.depth(Orders::Below), 1)),
+            Fact::planted("next return of depth", |_, c| tomorrow(c.depth_back(), 1)),
+            Fact::planted("next price at Coinbase", |_, c| tomorrow(c.coinbase_moves(1), 1)),
+            Fact::planted("next forced sales", |_, c| tomorrow(c.forced_sales(), 1)),
             Fact::planted("next settlement", |w, c| tomorrow(c.funding(w.start), 1)),
             Fact::planted("still trades in ten hours", |_, c| {
                 let later = tomorrow(c.trade_count(1), 10);

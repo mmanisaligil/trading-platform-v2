@@ -2,14 +2,18 @@
 
 mod common;
 
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{
+    collections::{BTreeSet, HashMap},
+    fs,
+    path::Path,
+};
 
 use common::{HOUR, made_up};
 use facts::{
     Table,
     columns::{self, Known},
     disk,
-    inputs::Hourly,
+    inputs::{Hourly, Single},
     not_coins::{WERE_COINS, was_coin},
 };
 use lab_core::day::Day;
@@ -128,7 +132,35 @@ fn open_interest_is_the_newest_that_was_known() {
             holes += 1;
         }
     }
-    assert!((1..300).contains(&holes), "{holes}");
+    assert!(holes > 0 && holes < held.len() / 25, "{holes}");
+}
+
+/// Depth the slow way: the last minute before the hour, and what came back after the worst minute, all within the hour.
+#[test]
+fn depth_is_made_of_the_hour_that_is_over() {
+    let map = Data::find(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap().open_map();
+    let series = map.depth("BTCUSDT").unwrap().unwrap();
+    let deep = disk::deepen(&series);
+    assert!(deep.len() > 8000, "{}", deep.len());
+    let (mut backs, mut same) = (0, 0);
+    for d in deep.iter().filter(|d| !d.back.is_nan()) {
+        let over = (i64::from(d.hour) + 1) * HOUR;
+        let first = ((over - HOUR - series.time(0)) / 60_000) as usize;
+        let hour = &series.rows()[first..first + 60];
+        assert!(series.time(first) == over - HOUR && series.known(first + 59) == over);
+        let both = |k: usize| hour[k].dollars_below[0] + hour[k].dollars_above[0];
+        let (mut worst, mut back) = (0.0, f32::NAN);
+        for k in 1..50 {
+            let loss = both(k - 1) - both(k);
+            if loss >= worst && loss > 0.0 {
+                (worst, back) = (loss, (both(k + 10) - both(k)) / loss);
+            }
+        }
+        backs += 1;
+        same += usize::from(back == d.back);
+        assert!(hour[59].dollars_below[0] == d.below || d.below.is_nan());
+    }
+    assert!(backs > 7000 && same == backs, "{same} of {backs}");
 }
 
 /// Facts that don't cover the years stay out of the questions about all facts with full years (C16, C17, I and Z).
@@ -139,11 +171,9 @@ fn full_years() {
         .filter(|f| !f.full_years())
         .map(|f| f.name)
         .collect();
-    assert_eq!(part.len(), 10, "{part:?}");
-    assert!(
-        part.iter()
-            .all(|n| n.starts_with("open-interest") || n.starts_with("long-short"))
-    );
+    assert_eq!(part.len(), 22, "{part:?}");
+    let short = ["open-interest", "long-short", "coinbase", "depth", "forced-sales"];
+    assert!(part.iter().all(|n| short.iter().any(|s| n.starts_with(s))), "{part:?}");
 }
 
 /// The real files: the years end where they have to, dead coins are there, and the busiest is who it was.
@@ -157,6 +187,20 @@ fn the_real_table() {
         assert!(coin.premium.iter().all(|g| g.hour < last) && coin.funding.iter().all(|s| s.t < disk::TO));
         assert!(coin.futures.windows(2).all(|w| w[0].hour < w[1].hour), "{}", coin.name);
         assert!(coin.funding.windows(2).all(|w| w[0].t < w[1].t), "{}", coin.name);
+        assert!(coin.depth.windows(2).all(|w| w[0].hour < w[1].hour) && coin.depth.iter().all(|d| d.hour < last));
+        for list in [&coin.coinbase, &coin.forced] {
+            assert!(list.windows(2).all(|w| w[0].hour < w[1].hour) && list.iter().all(|x| x.hour < last));
+        }
+        // Coinbase and Binance have the same price at the same hour: another hour would be further away.
+        let spot: HashMap<i32, f32> = coin.spot.iter().map(|b| (b.hour, b.c)).collect();
+        let apart = |by: i32| -> f64 {
+            let one = |c: &Single| Some(f64::from((c.x / spot.get(&(c.hour + by))?).ln().abs()));
+            let all: Vec<f64> = coin.coinbase.iter().filter_map(one).collect();
+            all.iter().sum::<f64>() / all.len() as f64
+        };
+        if !coin.coinbase.is_empty() {
+            assert!(apart(0) < 0.002 && apart(1) > 1.5 * apart(0) && apart(-1) > 1.5 * apart(0));
+        }
     }
     for (name, _, first, last) in WERE_COINS {
         let coin = inputs.coins.iter().find(|c| c.name == *name).unwrap();

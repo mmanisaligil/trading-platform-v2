@@ -9,7 +9,7 @@ One row for each coin contract and each full hour of 2020 to 2023, UTC. Built by
 | Word in the column "Known" | The newest number in the value |
 |---|---|
 | close | The hourly bar that ended at H |
-| snapshot | The five-minute snapshot stamped H − 5 minutes. Binance takes it up to a minute after its stamp |
+| snapshot | Open interest: the five-minute snapshot stamped H − 5 minutes, which Binance takes up to a minute after its stamp. Depth: the last snapshot of the minute that ended at H |
 | settlement | The last funding settlement stamped **before** H. One stamped at H itself is in the next row |
 | clock | Known long before |
 
@@ -28,6 +28,8 @@ Stocks, metals, indexes and stablecoins are left out by the list of `lab/crypto/
 The percentages say in how many rows of busy coins the value is known. Written by `cargo run --locked -p facts --example table`.
 
 <!-- columns: written by facts/examples/table.rs -->
+
+262 coins, 204 of them busy at some time. Files below `data/map` when this was written: open interest of 214 contracts, depth of 2, 23 months of Coinbase.
 
 | Column | Meaning | From | Known | 2020 | 2021 | 2022 | 2023 |
 |---|---|---|---|---:|---:|---:|---:|
@@ -119,15 +121,27 @@ The percentages say in how many rows of busy coins the value is known. Written b
 | `funding-hours` | Hours between the last two settlements. | funding | settlement | 100% | 98% | 99% | 100% |
 | `funding-hours-usual` | The middle distance of settlements in the 30 days before the last one, hours. | funding | settlement | 100% | 98% | 99% | 100% |
 | `funding-age` | Hours since the last settlement. | funding | settlement | 100% | 98% | 99% | 100% |
-| `open-interest-change-1h` | Logarithmic change of the number of open contracts over the last hour, bp. Not full years. | map/open-interest | snapshot | 1% | 7% | 57% | 63% |
-| `open-interest-change-1h-place` | Share of the 720 hours before in which that change over hour was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 3% | 56% | 60% |
-| `open-interest-change-4h` | Logarithmic change of the number of open contracts over the last 4 hours, bp. Not full years. | map/open-interest | snapshot | 1% | 7% | 57% | 62% |
-| `open-interest-change-4h-place` | Share of the 720 hours before in which that change over 4 hours was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 2% | 56% | 60% |
-| `open-interest-change-1d` | Logarithmic change of the number of open contracts over the last day, bp. Not full years. | map/open-interest | snapshot | 1% | 6% | 57% | 61% |
-| `open-interest-change-1d-place` | Share of the 720 hours before in which that change over day was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 1% | 51% | 53% |
-| `long-short` | Accounts that are long ÷ accounts that are short, over all accounts. Not full years. | map/open-interest | snapshot | 1% | 7% | 57% | 63% |
-| `long-short-units` | The same in units. Not full years. | map/open-interest | snapshot | 1% | 2% | 56% | 60% |
+| `open-interest-change-1h` | Logarithmic change of the number of open contracts over the last hour, bp. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 100% |
+| `open-interest-change-1h-place` | Share of the 720 hours before in which that change over hour was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 3% | 98% | 95% |
+| `open-interest-change-4h` | Logarithmic change of the number of open contracts over the last 4 hours, bp. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 99% |
+| `open-interest-change-4h-place` | Share of the 720 hours before in which that change over 4 hours was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 2% | 97% | 95% |
+| `open-interest-change-1d` | Logarithmic change of the number of open contracts over the last day, bp. Not full years. | map/open-interest | snapshot | 1% | 8% | 99% | 96% |
+| `open-interest-change-1d-place` | Share of the 720 hours before in which that change over day was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 1% | 90% | 84% |
+| `long-short` | Accounts that are long ÷ accounts that are short, over all accounts. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 100% |
+| `long-short-units` | The same in units. Not full years. | map/open-interest | snapshot | 1% | 3% | 97% | 96% |
 | `crowded-longs` | Average of funding and premium, each in units. | funding, premium-1h | close | 85% | 88% | 97% | 95% |
+| `coinbase-gap` | Coinbase's last price in US dollars over Binance's spot price in USDT, bp. The price of USDT itself is in it. Bitcoin and Ether only. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `coinbase-gap-change-1h` | The same gap minus the one a hour earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `coinbase-gap-change-4h` | The same gap minus the one a 4 hours earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `coinbase-gap-change-1d` | The same gap minus the one a day earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `coinbase-move-1h-units` | Move of Coinbase's price over the last hour, in units. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `depth-below` | Logarithm of the dollars of open orders within 1% below the price over the usual. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 3% |
+| `depth-below-change-1h` | Logarithm of those dollars below the price over the ones an hour earlier. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 4% |
+| `depth-above` | Logarithm of the dollars of open orders within 1% above the price over the usual. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 3% |
+| `depth-above-change-1h` | Logarithm of those dollars above the price over the ones an hour earlier. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 4% |
+| `depth-before-1h-place` | Share of the 720 hours before in which the depth on both sides was lower than an hour ago. Up to a third is thin. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 3% |
+| `depth-back-10m` | Share of the depth lost in the last hour's largest loss from one minute to the next that was back ten minutes later. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 4% |
+| `forced-sales-1h` | Dollars of longs closed by force in the last hour over the usual trading of an hour. On the first day of each month only. Not full years. | map/first-days, 1h | close | 3% | 3% | 3% | 3% |
 | `bitcoin-move-1h` | Bitcoin's move over the last hour, bp. Market. | 1h | close | 100% | 100% | 100% | 100% |
 | `bitcoin-move-4h` | Bitcoin's move over the last 4 hours, bp. Market. | 1h | close | 100% | 100% | 100% | 100% |
 | `bitcoin-move-1d` | Bitcoin's move over the last day, bp. Market. | 1h | close | 100% | 100% | 100% | 100% |
@@ -177,8 +191,8 @@ The percentages say in how many rows of busy coins the value is known. Written b
 | `move-per-dollar-1d-change-3d` | The same place minus the one three days earlier (the move for each dollar over a day). | 1h | close | 56% | 92% | 95% | 89% |
 | `price-place-90d` | Share of the 90 days before the last day in which the price was lower. | 1h | close | 57% | 93% | 95% | 89% |
 | `price-change-3d` | The same place minus the one three days earlier (the price). | 1h | close | 56% | 92% | 95% | 89% |
-| `open-interest-place-90d` | Share of the 90 days before the last day in which the number of open contracts was lower. Not full years. | map/open-interest | snapshot | 0% | 2% | 46% | 56% |
-| `open-interest-change-3d` | The same place minus the one three days earlier. Not known when a hole lies between. Not full years. | map/open-interest | snapshot | 0% | 1% | 45% | 52% |
+| `open-interest-place-90d` | Share of the 90 days before the last day in which the number of open contracts was lower. Not full years. | map/open-interest | snapshot | 0% | 2% | 81% | 89% |
+| `open-interest-change-3d` | The same place minus the one three days earlier. Not known when a hole lies between. Not full years. | map/open-interest | snapshot | 0% | 1% | 80% | 81% |
 | `bitcoin-price-place-90d` | Share of the 90 days before the last day in which Bitcoin's price was lower. Market. | 1h | close | 87% | 100% | 100% | 100% |
 | `bitcoin-price-change-3d` | The same place minus the one three days earlier (Bitcoin's price). Market. | 1h | close | 87% | 100% | 100% | 100% |
 | `coins-rising-1d-place-90d` | Share of the 90 days before the last day in which the share of rising coins over a day was lower. Market. | 1h | close | 82% | 100% | 100% | 100% |
@@ -201,7 +215,8 @@ The base facts of the design page are `move-1h`, `move-4h`, `move-1d`, `move-7d`
 | A04 to A07, A11 to A14 | `bitcoin-move-1h-units`, `bitcoin-move-4h-units`, `bitcoin-move-1d-units`, `bitcoin-move-7d-units`, the same of Ether (`ether-move-1h-units` and so on) | |
 | A18 | `futures-ahead-1h-units` in the rows of Bitcoin and Ether | |
 | A21 to A24 | Average of Bitcoin's and Ether's columns above | |
-| A27, A30 | | QQQ, Coinbase. All spans below an hour are left out |
+| A30 | `coinbase-move-1h-units` | |
+| A27 | | QQQ. All spans below an hour are left out |
 | B01 to B04 | `bitcoin-from-high-20d`, `bitcoin-volume-1h`, `bitcoin-volume-1d`, `ether-bitcoin-7d`, `ether-spot-demand-1d`, `ether-crowded-longs` | |
 | B05, B06 | `from-high-20d`, `volume-1h`, `volume-1d`, `against-bitcoin-7d`, `spot-demand-1d`, `crowded-longs`; liquidity: `move-per-dollar-7d`, `dollars-30d` | |
 | B, described | `bitcoin-from-high-20d` above 0, `bitcoin-volume-1h-place` from 0.7, `ether-bitcoin-7d` below 0; in Ether's rows `spot-demand-1d-change-1d` above 0 | |
@@ -210,9 +225,11 @@ The base facts of the design page are `move-1h`, `move-4h`, `move-1d`, `move-7d`
 | C05, C06 | `open-interest-change-4h`, `open-interest-change-1d` | |
 | C07, C08 | `premium`, `premium-change-4h`, `premium-change-1d`, `premium-units` | |
 | C09 | `spot-demand-1d`, `spot-demand-3d`, `spot-demand-7d`, `futures-demand-1d`, `futures-demand-3d`, `futures-demand-7d` | |
-| C10 | | Coinbase |
-| C11, C12 | | Depth |
-| C13 to C15 | `rest-1h-units`, `move-1h-units` for the equal falls of C15 | Orders, trades and forced sales of the free days |
+| C10 | `coinbase-gap`, `coinbase-gap-change-4h`, `coinbase-gap-change-1h`, `coinbase-gap-change-1d` | |
+| C11 | `depth-below`, `depth-above`, `depth-below-change-1h`, `depth-above-change-1h` | |
+| C12 | `depth-back-10m` | |
+| C13, C14 | | Orders and trades of the free days: below one hour |
+| C15 | `forced-sales-1h`; equal falls: `rest-1h-units` or `move-1h-units` | |
 | C16, C17 | All of C above with full years | |
 | D01, D02 | `volatility-1d-place-90d`, `volume-1d-place-90d`, `volatility-1d-change-3d`, `volume-1d-change-3d` | |
 | D03 to D06 | `price-place-90d`, `open-interest-place-90d`, `price-change-3d`, `open-interest-change-3d`; one unit of the outcome: `unit-1d`, `unit-7d` | |
@@ -226,7 +243,7 @@ The base facts of the design page are `move-1h`, `move-4h`, `move-1d`, `move-7d`
 | E05 | `moves-down-together`, `rests-down-together` from 5 | |
 | F01 to F03, described | `crowded-longs` | Everything else comes from the crate macro-data |
 | G01 | `rest-1h-units`, `open-interest-change-1h-place` up to 0.1; equal falls as in C01 | |
-| G02 | `rest-1h-units`, equal falls as in C01 | Depth |
+| G02 | `rest-1h-units`, `depth-before-1h-place` up to a third; equal falls as in C01 | |
 | G03 | `volatility-1d`, `volatility-7d`, `volatility-30d` | Deribit's trades |
 | G04 | `funding-hours` below `funding-hours-usual`, `funding-age`, `funding` for the side that pays | |
 | I01, I02 | All with full years; one unit: `unit-4h`, `unit-1d` | |
@@ -236,21 +253,25 @@ D11, D12, E06 and E07 need stocks or funds and use nothing from here.
 
 ## Waiting for data
 
-Coinbase's gap, depth and its return after a loss, forced sales, the position of the option dealers. The list is `facts::waiting`; the readers for the first three stand in `store::map`.
+The position of the option dealers for G03: nobody downloads Deribit's trades yet. The list is `facts::waiting`.
+
+The files below `data/map` were still being downloaded when the coverage above was written; it says how many were there. New ones are used by themselves. Run the program again to renew this page and [KINDS](KINDS.md).
 
 ## How a look into the future is excluded
 
 `rust/crates/facts/tests/leaks.rs` changes everything after a moment, builds the table again and compares every row up to that moment, bit by bit, for every column and for the list of busy coins.
 
 - **Four other futures:** every number is another one; nothing comes any more; everything comes an hour later; a third of the coins die within two days and a third are halted and come back at a tenth of the price.
-- **Where:** made-up coins at four moments; the real coins at eight random moments, one in each half-year; just before and after LUNA's end, inside BNX's halt and at its return, at a settlement, at midnight and an hour before it; and all years at once, every third coin, with another last one.
-- **The check is checked:** twelve facts that know too much are planted, one for each kind of input, among them "still trades in ten hours" and "average of all years". It has to find all of them. And every column must answer to a changed future, or it wasn't tested.
+- **Where:** made-up coins at four moments; the real coins at eight random moments, one in each half-year; just before and after LUNA's end, inside BNX's halt and at its return, at a settlement, at midnight and an hour before it, within a free day with forced sales; and all years at once, every third coin, with another last one.
+- **The check is checked:** 16 facts that know too much are planted, one for each kind of input, among them "still trades in ten hours" and "average of all years". It has to find all of them. And every column must answer to a changed future, or it wasn't tested.
 - `tests/definitions.rs` computes the definitions a second time, the slow way.
 
 ## What to know before using it
 
 - **"In units" doesn't take the average off,** as QUESTIONS defines it. For moves that makes no difference. Funding often stands still for weeks: then its unit isn't known, or a small change becomes hundreds of units, also in `crowded-longs`. The long/short ratio is always far from zero, so in units it is a large positive number.
-- **Open interest and the long/short ratio begin on 2021-12-01,** for Bitcoin on 2020-09-01. They are marked "Not full years" and `Fact::full_years` is false for them, so they stay out of C16, C17, I and Z.
+- **Not full years:** open interest and the long/short ratio begin on 2021-12-01, for Bitcoin on 2020-09-01; Coinbase in 2021, for Bitcoin and Ether only; depth in 2023; forced sales are there on the first day of each month. `Fact::full_years` is false for them, so they stay out of C16, C17, I and Z.
+- **Coinbase's price is in dollars, Binance's in USDT.** When USDT itself moves, `coinbase-gap` moves with it.
+- **"The hour's largest minute" of C12** is taken as the largest loss of depth from one minute to the next, both sides together.
 - **Open interest has holes.** Around Binance's outages the number was partly summed or frozen; for ANCUSDT it fell to a twentieth within five minutes on 2022-03-10 and 2022-03-15 while the price stood. What the reader marks as missing is missing here: an hour with one missing snapshot isn't known, and neither is a change with such an hour at either end or between. The list of faulty stretches was made with hindsight, from open interest alone: that a number was frozen shows only after a while. It takes rows away and never adds a number, but the leak check can't see it.
 - **Bitcoin has no rest** and Ether's is after Bitcoin alone; the design says neither. The 60 days of the shares include the measured span.
 - **A week in units** rests on about four independent weeks.

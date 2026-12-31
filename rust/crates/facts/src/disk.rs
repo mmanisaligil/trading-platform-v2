@@ -13,12 +13,12 @@ use std::{
 use lab_core::day::{Day, HOUR};
 use rayon::prelude::*;
 use store::{
-    Data,
-    map::{Interest, Series},
+    Data, Map,
+    map::{Depth, Interest, Series},
 };
 
 use crate::{
-    inputs::{Gap, Held, Hourly, Inputs, RawCoin, Settled, over},
+    inputs::{Deep, Gap, Held, Hourly, Inputs, RawCoin, Settled, Single, over},
     not_coins::was_coin,
 };
 
@@ -105,6 +105,73 @@ pub fn hold(series: &Series<Interest>) -> Vec<Held> {
     hours.filter_map(one).filter(known).collect()
 }
 
+/// Depth at the end of every hour, and how it came back after the hour's largest loss from one minute to the next. For that nine
+/// tenths of the hour's snapshots have to be there.
+pub fn deepen(series: &Series<Depth>) -> Vec<Deep> {
+    const LATER: usize = 10;
+    let hours = (FROM / HOUR) as i32..(TO / HOUR) as i32;
+    let in_an_hour = (HOUR / series.step()) as usize;
+    let one = |hour: i32| {
+        let newest = series.newest(over(hour))?;
+        let last = series.rows()[newest];
+        let rows = &series.rows()[(newest + 1).checked_sub(in_an_hour)?..=newest];
+        let both: Vec<f32> = rows.iter().map(|r| r.dollars_below[0] + r.dollars_above[0]).collect();
+        let losses = (1..in_an_hour - LATER).map(|k| (both[k - 1] - both[k], k));
+        let largest = losses.filter(|l| l.0 > 0.0).max_by(|a, b| a.0.total_cmp(&b.0));
+        let known = both.iter().filter(|x| !x.is_nan()).count();
+        let back = largest.filter(|_| known * 10 >= in_an_hour * 9);
+        Some(Deep {
+            hour,
+            below: last.dollars_below[0],
+            above: last.dollars_above[0],
+            back: back.map_or(f32::NAN, |(loss, k)| (both[k + LATER] - both[k]) / loss),
+        })
+    };
+    let known = |d: &Deep| !(d.below.is_nan() && d.above.is_nan() && d.back.is_nan());
+    hours.filter_map(one).filter(known).collect()
+}
+
+/// Coinbase's close of the last minute before each full hour. A minute without a bar leaves the hour out.
+fn coinbase(map: &Map, contract: &str) -> Result<Vec<Single>, String> {
+    let market = match contract {
+        "BTCUSDT" => "BTC-USD",
+        "ETHUSDT" => "ETH-USD",
+        _ => return Ok(Vec::new()),
+    };
+    let mut all = Vec::new();
+    for month in map.free_days() {
+        let Some(series) = map.coinbase_minutes(market, month)? else {
+            continue;
+        };
+        let rows = series.rows().iter().enumerate();
+        let full = rows.filter(|(i, r)| series.known(*i) % HOUR == 0 && !r.close.is_nan());
+        all.extend(full.map(|(i, r)| Single {
+            hour: (series.known(i) / HOUR) as i32 - 1,
+            x: r.close,
+        }));
+    }
+    Ok(all)
+}
+
+/// Dollars of longs closed by force, by contract and by the hour in which the report arrived.
+type Sold = HashMap<(String, i32), f64>;
+
+/// The free days that are there, and what was sold on them.
+fn forced(map: &Map) -> Result<(Vec<Day>, Sold), String> {
+    let mut days = Vec::new();
+    let mut dollars = HashMap::new();
+    for day in map.free_days() {
+        let Some(sales) = map.liquidations(day)? else { continue };
+        days.push(day);
+        for sale in sales.into_iter().filter(|s| s.sold) {
+            // Known at a full hour means that the hour before it is the one that knew it first.
+            let hour = ((sale.known - 1).div_euclid(HOUR)) as i32;
+            *dollars.entry((sale.contract, hour)).or_insert(0.0) += sale.price * sale.coins;
+        }
+    }
+    Ok((days, dollars))
+}
+
 /// Every coin contract that traded in the map's years. `from` is a folder at or below the one that holds `data`.
 /// It reads the files each time, so new files are in the next table without a cache to renew.
 pub fn read(from: &Path) -> Result<Inputs, String> {
@@ -112,6 +179,18 @@ pub fn read(from: &Path) -> Result<Inputs, String> {
     let data = Data::at(&root)?;
     let (crypto, map) = (data.open_crypto(), data.open_map());
     let contracts: Vec<String> = crypto.contracts()?.into_iter().filter(|c| was_coin(c)).collect();
+    let (free_days, sold) = forced(&map)?;
+    let forced = |name: &String| -> Vec<Single> {
+        let hours = free_days.iter().flat_map(|d| {
+            let first = (d.start() / HOUR) as i32;
+            first..first + 24
+        });
+        let one = |hour: i32| Single {
+            hour,
+            x: sold.get(&(name.clone(), hour)).map_or(0.0, |&x| x as f32),
+        };
+        hours.map(one).collect()
+    };
     let one = |name: &String| -> Result<Option<RawCoin>, String> {
         // A look at the first row spares reading the coins that came later.
         let mut futures = crypto.hours(name)?;
@@ -144,6 +223,9 @@ pub fn read(from: &Path) -> Result<Inputs, String> {
             premium: premium.iter().map(gap).collect(),
             funding: funding.iter().map(settled).filter(|s| s.t < TO).collect(),
             held: map.open_interest(name)?.map_or_else(Vec::new, |s| hold(&s)),
+            depth: map.depth(name)?.map_or_else(Vec::new, |s| deepen(&s)),
+            coinbase: coinbase(&map, name)?,
+            forced: forced(name),
         }))
     };
     let coins = contracts.par_iter().map(one).collect::<Result<Vec<_>, _>>()?;

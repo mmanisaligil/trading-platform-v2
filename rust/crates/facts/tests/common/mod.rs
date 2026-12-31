@@ -1,7 +1,7 @@
 //! Made-up coins, and another future for real or made-up inputs.
 #![allow(dead_code)] // each test file uses its own part
 
-use facts::inputs::{Gap, Held, Hourly, Inputs, RawCoin, Settled};
+use facts::inputs::{Deep, Gap, Held, Hourly, Inputs, RawCoin, Settled, Single};
 
 pub const HOUR: i64 = 3_600_000;
 pub const DAY: i64 = 24 * HOUR;
@@ -97,6 +97,20 @@ pub fn made_up(coins: usize, days: i64) -> Inputs {
                 hour,
                 contracts: contracts as f32,
                 ratio: (1.0 + holders.draw()) as f32,
+            });
+            raw.depth.push(Deep {
+                hour,
+                below: (1e6 * (1.0 + holders.draw())) as f32,
+                above: (1e6 * (1.0 + holders.draw())) as f32,
+                back: holders.draw() as f32,
+            });
+            raw.coinbase.push(Single {
+                hour,
+                x: (price * (1.0 + 0.002 * holders.draw())) as f32,
+            });
+            raw.forced.push(Single {
+                hour,
+                x: (1e4 * holders.draw()) as f32,
             });
             if i % 8 == 0 {
                 raw.funding.push(Settled {
@@ -195,6 +209,30 @@ pub fn other(inputs: &Inputs, cut: i64, change: Change, rand: &mut Rand) -> Inpu
             }
         }
         coin.held.retain(|b| b.hour < last);
+        coin.depth.retain(|b| known(b.hour) || change != Change::Cut);
+        for b in coin.depth.iter_mut().filter(|b| !known(b.hour)) {
+            match change {
+                Change::Values => {
+                    for x in [&mut b.below, &mut b.above, &mut b.back] {
+                        *x *= (0.5 + rand.draw()) as f32;
+                    }
+                }
+                Change::Later => b.hour += 1,
+                _ => {}
+            }
+        }
+        coin.depth.retain(|b| b.hour < last);
+        for list in [&mut coin.coinbase, &mut coin.forced] {
+            list.retain(|b| known(b.hour) || change != Change::Cut);
+            for b in list.iter_mut().filter(|b| !known(b.hour)) {
+                match change {
+                    Change::Values => b.x = b.x * (0.5 + rand.draw()) as f32 + 1.0,
+                    Change::Later => b.hour += 1,
+                    _ => {}
+                }
+            }
+            list.retain(|b| b.hour < last);
+        }
         // A settlement stamped at the very moment of the cut isn't known at it.
         coin.funding.retain(|s| s.t < cut || change != Change::Cut);
         for s in coin.funding.iter_mut().filter(|s| s.t >= cut) {

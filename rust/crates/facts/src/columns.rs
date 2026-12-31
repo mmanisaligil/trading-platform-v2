@@ -6,7 +6,7 @@
 use lab_core::day::{DAY, HOUR};
 
 use crate::{
-    coin::{At, Coin},
+    coin::{At, Coin, Orders},
     series::{MONTH, QUARTER, earlier, in_units, minus, place, unit},
     world::World,
 };
@@ -16,7 +16,7 @@ use crate::{
 pub enum Known {
     /// The close of the hour that ended at the row's moment.
     Close,
-    /// A snapshot stamped five minutes before the row's moment, or earlier. It is taken up to a minute after its stamp.
+    /// The newest snapshot that could be used at the row's moment: stamped five minutes before for open interest, one for depth.
     Snapshot,
     /// The stamp of the last settlement before the row's moment.
     Settlement,
@@ -57,10 +57,11 @@ impl Fact {
         }
     }
 
-    /// Does it cover 2020 to 2023? Open interest and the long/short ratio begin in December 2021 for all coins but Bitcoin, so
-    /// they aren't among "all facts with full years" of C16, C17, I and Z.
+    /// Does it cover 2020 to 2023? Nothing from `data/map` does: open interest and the long/short ratio begin in December 2021 for
+    /// all coins but Bitcoin, Coinbase in 2021, depth in 2023, and forced sales are there for one day a month. So they aren't among
+    /// "all facts with full years" of C16, C17, I and Z.
     pub fn full_years(&self) -> bool {
-        !self.source.contains(HELD)
+        !self.source.contains("map/")
     }
 
     /// For tests that plant a fault: a fact of a coin that isn't in the table.
@@ -80,6 +81,9 @@ const SPOT: &str = "spot-1h, 1h";
 const PREMIUM: &str = "premium-1h";
 const FUNDING: &str = "funding";
 const HELD: &str = "map/open-interest";
+const DEPTH: &str = "map/depth";
+const COINBASE: &str = "map/coinbase-1m, spot-1h";
+const FORCED: &str = "map/first-days, 1h";
 
 /// Name, hours, in words.
 type Span = (&'static str, usize, &'static str);
@@ -172,7 +176,7 @@ impl List {
     ) {
         let known = match source {
             FUNDING => Known::Settlement,
-            HELD => Known::Snapshot,
+            HELD | DEPTH => Known::Snapshot,
             _ => Known::Close,
         };
         self.add(name.into(), meaning.into(), source, known, Make::Coin(Box::new(make)));
@@ -249,6 +253,7 @@ pub fn all() -> Vec<Fact> {
     prices(&mut list);
     trading(&mut list);
     leverage(&mut list);
+    short(&mut list);
     market(&mut list);
     states(&mut list);
     clock(&mut list);
@@ -623,6 +628,69 @@ fn leverage(list: &mut List) {
         "Average of funding and premium, each in units",
         "funding, premium-1h",
         crowded,
+    );
+}
+
+/// What only a part of the years or of the coins has.
+fn short(list: &mut List) {
+    list.coin(
+        "coinbase-gap",
+        "Coinbase's last price in US dollars over Binance's spot price in USDT, bp. The price of USDT itself is in it. Bitcoin and \
+         Ether only",
+        COINBASE,
+        |_, c| c.coinbase_gap(),
+    );
+    for (tag, hours, words) in [H1, H4, D1] {
+        list.coin(
+            format!("coinbase-gap-change-{tag}"),
+            format!("The same gap minus the one a {words} earlier, bp"),
+            COINBASE,
+            move |_, c| {
+                let gap = c.coinbase_gap();
+                minus(&gap, &earlier(&gap, hours))
+            },
+        );
+    }
+    list.coin(
+        "coinbase-move-1h-units",
+        "Move of Coinbase's price over the last hour, in units",
+        COINBASE,
+        |_, c| in_units(&c.coinbase_moves(1), 1),
+    );
+    for (name, side, words) in [("below", Orders::Below, "below"), ("above", Orders::Above, "above")] {
+        list.coin(
+            format!("depth-{name}"),
+            format!("Logarithm of the dollars of open orders within 1% {words} the price over the usual"),
+            DEPTH,
+            move |_, c| c.depth_against_usual(side),
+        );
+        list.coin(
+            format!("depth-{name}-change-1h"),
+            format!("Logarithm of those dollars {words} the price over the ones an hour earlier"),
+            DEPTH,
+            move |_, c| {
+                let depth = c.depth(side);
+                ratio(&depth, &earlier(&depth, 1))
+            },
+        );
+    }
+    list.coin(
+        "depth-before-1h-place",
+        "Share of the 720 hours before in which the depth on both sides was lower than an hour ago. Up to a third is thin",
+        DEPTH,
+        |_, c| earlier(&place(&c.depth(Orders::Both), 1, MONTH), 1),
+    );
+    list.coin(
+        "depth-back-10m",
+        "Share of the depth lost in the last hour's largest loss from one minute to the next that was back ten minutes later",
+        DEPTH,
+        |_, c| c.depth_back(),
+    );
+    list.coin(
+        "forced-sales-1h",
+        "Dollars of longs closed by force in the last hour over the usual trading of an hour. On the first day of each month only",
+        FORCED,
+        |_, c| c.forced_sales(),
     );
 }
 

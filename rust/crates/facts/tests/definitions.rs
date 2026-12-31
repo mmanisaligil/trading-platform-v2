@@ -315,6 +315,41 @@ fn open_interest_and_crowded_longs() {
     }
 }
 
+#[test]
+fn coinbase_depth_and_forced_sales() {
+    let world = World::new();
+    for k in COINS {
+        let coin = &world.inputs.coins[k];
+        let slow = Slow {
+            inputs: &world.inputs,
+            k,
+        };
+        let gap = |m: usize| (f64::from(coin.coinbase[m - 1].x) / f64::from(coin.spot[m - 1].c)).ln() * 1e4;
+        let moved = |m: usize| (f64::from(coin.coinbase[m - 1].x) / f64::from(coin.coinbase[m - 2].x)).ln() * 1e4;
+        let [below, above] = [0, 1].map(|side| {
+            move |m: usize| {
+                let deep = coin.depth[m - 1];
+                f64::from(if side == 0 { deep.below } else { deep.above })
+            }
+        });
+        let both = |m: usize| below(m) + above(m);
+        for m in MOMENTS {
+            world.check("coinbase-gap", k, m, gap(m));
+            world.check("coinbase-gap-change-4h", k, m, gap(m) - gap(m - 4));
+            world.check("coinbase-move-1h-units", k, m, moved(m) / sd(&month(m, 1, moved)));
+            world.check("depth-below", k, m, (below(m) / mean(&month(m, 1, below))).ln());
+            world.check("depth-above", k, m, (above(m) / mean(&month(m, 1, above))).ln());
+            world.check("depth-below-change-1h", k, m, (below(m) / below(m - 1)).ln());
+            world.check("depth-above-change-1h", k, m, (above(m) / above(m - 1)).ln());
+            let before = lower(&month(m - 1, 1, both), both(m - 1));
+            world.check("depth-before-1h-place", k, m, before);
+            world.check("depth-back-10m", k, m, coin.depth[m - 1].back.into());
+            let usual = slow.dollars(m - 721, m - 1) / 720.0;
+            world.check("forced-sales-1h", k, m, f64::from(coin.forced[m - 1].x) / usual);
+        }
+    }
+}
+
 /// Around Binance's outages open interest is missing, and then so is every change with such an hour at either end or between.
 #[test]
 fn a_hole_in_open_interest_breaks_every_change_across_it() {

@@ -12,6 +12,8 @@ use facts::{
     columns::{About, Fact, Known},
     kinds::{Kinds, Sample, kinds},
 };
+use lab_core::day::Day;
+use store::{Data, map::MapTable};
 
 /// Facts that go together this strongly on average, in either direction, are one kind of information.
 const ONE_KIND: f32 = 0.5;
@@ -35,7 +37,18 @@ fn main() -> Result<(), String> {
         begun.elapsed()
     );
     let docs = here.join("../../../docs/research/map");
-    put(&docs.join("TABLE.md"), "columns", &columns(&table, &busy))?;
+    let map = Data::find(here)?.open_map();
+    let [held, deep] = [MapTable::OpenInterest, MapTable::Depth].map(|t| map.contracts(t).map(|c| c.len()));
+    let of_coinbase = |day: &Day| matches!(map.coinbase_minutes("BTC-USD", *day), Ok(Some(_)));
+    let there = format!(
+        "{} coins, {ever} of them busy at some time. Files below `data/map` when this was written: open interest of {} contracts, depth \
+         of {}, {} months of Coinbase.\n\n",
+        table.coins.len(),
+        held?,
+        deep?,
+        map.free_days().iter().filter(|d| of_coinbase(d)).count()
+    );
+    put(&docs.join("TABLE.md"), "columns", &(there + &columns(&table, &busy)))?;
     println!("columns written in {:.1?}", begun.elapsed());
     let sample = Sample::of(&table, STEP);
     println!("sampled in {:.1?}", begun.elapsed());

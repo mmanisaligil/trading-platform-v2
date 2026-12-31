@@ -7,7 +7,7 @@
 use lab_core::day::HOUR;
 
 use crate::{
-    inputs::{Gap, Hourly, RawCoin, Settled},
+    inputs::{Gap, Hourly, RawCoin, Settled, Single},
     series::{MONTH, TWO_MONTHS, Totals, moments},
 };
 
@@ -37,6 +37,13 @@ pub struct Coin {
     /// Number of open contracts, and accounts long ÷ accounts short, at the end of the hour.
     contracts: Vec<f32>,
     ratio: Vec<f32>,
+    /// Dollars of open orders within 1% of the price, and the share of a loss that was back.
+    below: Vec<f32>,
+    above: Vec<f32>,
+    back: Vec<f32>,
+    /// In US dollars.
+    coinbase: Vec<f32>,
+    forced: Vec<f32>,
     funding: Vec<Settled>,
 }
 
@@ -45,6 +52,14 @@ pub struct Coin {
 pub enum At {
     Futures,
     Spot,
+}
+
+/// Open orders below the price, above it, or both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Orders {
+    Below,
+    Above,
+    Both,
 }
 
 /// The coins of a contract. A contract that comes back after more than six hours without a trade at less than 60% or more than 1.67
@@ -94,6 +109,11 @@ impl Coin {
             premium: empty(),
             contracts: empty(),
             ratio: empty(),
+            below: empty(),
+            above: empty(),
+            back: empty(),
+            coinbase: empty(),
+            forced: empty(),
             funding: Vec::new(),
         };
         let mine = |hour: i32| (start..stop).contains(&hour).then(|| (hour - start) as usize);
@@ -121,6 +141,17 @@ impl Coin {
         for held in &raw.held {
             let Some(i) = mine(held.hour) else { continue };
             (coin.contracts[i], coin.ratio[i]) = (held.contracts, held.ratio);
+        }
+        for deep in &raw.depth {
+            let Some(i) = mine(deep.hour) else { continue };
+            (coin.below[i], coin.above[i], coin.back[i]) = (deep.below, deep.above, deep.back);
+        }
+        for (from, to) in [(&raw.coinbase, &mut coin.coinbase), (&raw.forced, &mut coin.forced)] {
+            for &Single { hour, x } in from {
+                if let Some(i) = mine(hour) {
+                    to[i] = x;
+                }
+            }
         }
         let from = i64::from(start) * HOUR;
         let to = i64::from(stop) * HOUR;
@@ -322,6 +353,53 @@ impl Coin {
         self.each(|m| {
             let before = f64::from(self.contracts[(m - 1).checked_sub(hours)?]);
             (runs[m] > hours).then(|| (f64::from(self.contracts[m - 1]) / before).ln() * BP)
+        })
+    }
+
+    /// Coinbase's price in US dollars over Binance's spot price in USDT, bp. The price of USDT itself is in it.
+    pub fn coinbase_gap(&self) -> Vec<f32> {
+        self.each(|m| Some((f64::from(self.coinbase[m - 1]) / f64::from(self.spot_price[m - 1])).ln() * BP))
+    }
+
+    /// Coinbase's own move, bp.
+    pub fn coinbase_moves(&self, hours: usize) -> Vec<f32> {
+        self.each(|m| {
+            let before = f64::from(self.coinbase[(m - 1).checked_sub(hours)?]);
+            Some((f64::from(self.coinbase[m - 1]) / before).ln() * BP)
+        })
+    }
+
+    /// Dollars of open orders within 1% on one side or on both.
+    pub fn depth(&self, side: Orders) -> Vec<f32> {
+        self.each(|m| {
+            let (below, above) = (f64::from(self.below[m - 1]), f64::from(self.above[m - 1]));
+            Some(match side {
+                Orders::Below => below,
+                Orders::Above => above,
+                Orders::Both => below + above,
+            })
+        })
+    }
+
+    /// The same over its average in the month before the last hour, as a logarithm.
+    pub fn depth_against_usual(&self, side: Orders) -> Vec<f32> {
+        let depth = self.depth(side);
+        let totals = Totals::of(&depth);
+        // The value of moment m stands at entry m, so the 720 before it end there.
+        self.each(|m| Some((f64::from(depth[m]) / totals.mean(m, MONTH)?).ln()))
+    }
+
+    /// Share of the depth lost in the hour's largest loss within a minute that was back ten minutes later.
+    pub fn depth_back(&self) -> Vec<f32> {
+        self.each(|m| Some(self.back[m - 1].into()))
+    }
+
+    /// Dollars of longs closed by force in the last hour over the usual trading of an hour.
+    pub fn forced_sales(&self) -> Vec<f32> {
+        let dollars = Totals::of(&self.dollars);
+        self.each(|m| {
+            let usual = dollars.mean(m - 1, MONTH)?;
+            (usual > 0.0).then_some(f64::from(self.forced[m - 1]) / usual)
         })
     }
 
