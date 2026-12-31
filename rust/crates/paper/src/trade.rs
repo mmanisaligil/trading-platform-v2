@@ -38,7 +38,8 @@ pub struct Close {
     pub earned: Option<Earned>,
 }
 
-/// All three are needed, so that no result can leave out a cost in silence.
+/// All three have to be stated. The book checks gross and fees against the fills. It can't check the funding, nor anything
+/// of a trade without fills: there the rules are taken at their word.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Earned {
     pub gross: f64,

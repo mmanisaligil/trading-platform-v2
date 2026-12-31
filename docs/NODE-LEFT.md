@@ -29,7 +29,7 @@ Written on 2026-12-31 for the state after both running branches are merged: the 
 
 **The record stays:** `paper/ledger.json`, `paper/REPORT.md` and `lab/tests.jsonl` are kept for good.
 
-**How this was checked.** `node rust/checks/uses.mjs` reads every import, every file name in a string and the npm scripts, and prints who uses a file. I ran it on a trial merge of both branches (`claude/tauri-app-5a0d9a` at `72b48d6`). Run it again before archiving. It can't see a name that is put together while a program runs. I looked those up by hand; only the scripts in `docs/research/` and `rust/oracle/` do that.
+**How this was checked.** `node rust/checks/uses.mjs` reads every import, every file name in a string and the npm scripts, and prints who uses a file. I ran it on a trial merge of both branches (`claude/tauri-app-5a0d9a` at `72b48d6`; its commits up to `74d4715` change nothing on this page). Run it again before archiving. It can't see a name that is put together while a program runs. I looked those up by hand; only the scripts in `docs/research/` and `rust/oracle/` do that.
 
 ## What the Rust tests still need as the reference
 

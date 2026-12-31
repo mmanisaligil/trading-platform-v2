@@ -409,7 +409,7 @@ Downloads go as far as the JavaScript ones do, so that the files stay the same: 
 and `store` cuts them while reading. Rust makes the wrong path hard to write by accident; review still matters, because no language can stop someone who edits the rule itself.
 
 **Recent prices for a paper book.** A theory's rules are written as functions that receive data and never open a file themselves. In the
-lab, `store` hands them data cut at the sealed date. In a paper book, `cli` hands them live data from `feeds`. The sealed exam would
+lab, `store` hands them data cut at the sealed date. In a paper book, `cli` will hand them live data from `feeds`, which its row above gets with the first real rules. The sealed exam would
 work the same way, through its own command that you approve.
 
 **Locks from Rust.** A line in `tests.jsonl` keeps today's shape and adds `lang`, compiler version and target. The hashed files are all

@@ -94,7 +94,9 @@ A book is a folder. `PROTOCOL.md` in it is written by hand, says what is expecte
   later work on the sources can't disturb it. The copy isn't committed, because it holds folder names of this PC. If it is lost, the same commit
   built with the same compiler is accepted.
 - **The page's block is fixed once the book is open.** The words around it may grow, for amendments. The ledger notes when they change.
-- **No result without fees and funding.** `paper::earned` computes both from the fills. A closed trade waits until its funding is known.
+- **Fees and funding count from the start.** The book checks a trade's gross result and fees against its fills, and every fill has to state its cost. Funding
+  it has to take from the rules: they give an amount, or say that the market has none, and `lab paper show` counts those. `paper::earned` computes all
+  three from fills and payments, and has no result until the funding is known.
 - **What the ledger can't show:** whole lines cut off its end. Commit it after each run, then Git shows that.
 
 To add rules, implement `paper::Rules` in `cli` and name them in `crates/cli/src/book.rs`. `paper` itself never uses the lab or an engine, because the
