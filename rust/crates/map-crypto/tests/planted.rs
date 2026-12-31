@@ -16,7 +16,10 @@ fn earns(scatter: f64) -> f64 {
 }
 
 fn about(what: &str, is: f64, should: f64) {
-    assert!((0.7..1.25).contains(&(is / should)), "{what}: {is} instead of about {should}");
+    assert!(
+        (0.7..1.25).contains(&(is / should)),
+        "{what}: {is} instead of about {should}"
+    );
 }
 
 #[test]
@@ -96,8 +99,8 @@ fn hidden_states_and_breaks() {
 fn nothing_is_found_where_nothing_is() {
     let shelf = shelf(Plant::Nothing, 2);
     for id in [
-        "B01", "B02", "B03", "B04", "B06", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C17", "D01", "D02", "D03", "D04",
-        "D05", "D06", "D07", "D08", "D09", "D10", "D13", "D14", "D15", "D16",
+        "B01", "B02", "B03", "B04", "B06", "C04", "C05", "C06", "C07", "C08", "C09", "C10", "C17", "D01", "D02", "D03",
+        "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D13", "D14", "D15", "D16",
     ] {
         not_found(&shelf, id);
     }
@@ -115,7 +118,9 @@ fn trees_beat_the_line_only_where_coins_differ() {
 
 /// Without the dead, the halted and the quiet coin, and with a coin like the others as Bitcoin.
 fn alike(mut inputs: Inputs) -> Inputs {
-    inputs.coins.retain(|c| ![DEAD, BACK, QUIET].map(name).contains(&c.name));
+    inputs
+        .coins
+        .retain(|c| ![DEAD, BACK, QUIET].map(name).contains(&c.name));
     let place = inputs.coins.iter().position(|c| c.name == name(8)).unwrap();
     let other = inputs.coins.remove(place);
     let bitcoin = inputs.coins.iter_mut().find(|c| c.name == name(0)).unwrap();

@@ -13,11 +13,17 @@ use map_crypto::models::{
 /// The cells of the table's line that begins with these words.
 fn line<'a>(text: &'a str, words: &str) -> Vec<&'a str> {
     let line = text.lines().find(|l| l.trim_start_matches("| ").starts_with(words));
-    line.unwrap_or_else(|| panic!("no line {words} in\n{text}")).split('|').map(str::trim).collect()
+    line.unwrap_or_else(|| panic!("no line {words} in\n{text}"))
+        .split('|')
+        .map(str::trim)
+        .collect()
 }
 
 fn number(cell: &str) -> f64 {
-    cell.trim_end_matches(" bp").trim_end_matches('%').parse().unwrap_or_else(|_| panic!("{cell:?} isn't a number"))
+    cell.trim_end_matches(" bp")
+        .trim_end_matches('%')
+        .parse()
+        .unwrap_or_else(|_| panic!("{cell:?} isn't a number"))
 }
 
 #[test]
@@ -27,10 +33,16 @@ fn the_table_of_the_review() {
     println!("{:?}", steps.iter().map(|s| s.hours.len()).collect::<Vec<_>>());
     // Each step is a part of the one before, the last two of the fourth.
     for (inner, outer) in [(1, 0), (2, 1), (3, 2), (4, 3), (5, 3)] {
-        assert!(steps[inner].hours.iter().all(|h| steps[outer].hours.contains(h)), "{inner}");
+        assert!(
+            steps[inner].hours.iter().all(|h| steps[outer].hours.contains(h)),
+            "{inner}"
+        );
     }
     for (inner, outer) in [(1, 0), (2, 1), (3, 2), (4, 3)] {
-        assert!(steps[inner].hours.len() < steps[outer].hours.len() && !steps[inner].hours.is_empty(), "{inner}");
+        assert!(
+            steps[inner].hours.len() < steps[outer].hours.len() && !steps[inner].hours.is_empty(),
+            "{inner}"
+        );
     }
     let text = review.text().unwrap();
     println!("{text}");
@@ -44,7 +56,9 @@ fn the_table_of_the_review() {
 
 #[test]
 fn trades_after_costs_and_with_orders_that_wait() {
-    let text = Orders::new("I-trades-1d", "I02", shelf(Plant::Nothing, 1)).text().unwrap();
+    let text = Orders::new("I-trades-1d", "I02", shelf(Plant::Nothing, 1))
+        .text()
+        .unwrap();
     println!("{text}");
     for name in ["direction", "result"] {
         let cells = line(&text, name);
@@ -59,12 +73,34 @@ fn trades_after_costs_and_with_orders_that_wait() {
 #[test]
 fn what_is_lost_without_one_kind() {
     // The premium shows in funding and in what stands beside it too, so all of that is one kind here.
-    let of_premium = |name: &String| ["premium", "funding", "crowded", "futures-ahead"].iter().any(|word| name.contains(word));
-    let kinds = vec![full_years().into_iter().filter(of_premium).collect(), vec!["round-price".to_owned()]];
-    let text = Without::of_kinds("Z-kinds-1d", "Z02", shelf(Plant::Premium(4.0), 1), kinds).text().unwrap();
+    let of_premium = |name: &String| {
+        ["premium", "funding", "crowded", "futures-ahead"]
+            .iter()
+            .any(|word| name.contains(word))
+    };
+    let kinds = vec![
+        full_years().into_iter().filter(of_premium).collect(),
+        vec!["round-price".to_owned()],
+    ];
+    let text = Without::of_kinds("Z-kinds-1d", "Z02", shelf(Plant::Premium(4.0), 1), kinds)
+        .text()
+        .unwrap();
     println!("{text}");
-    let line = |word: &str| text.lines().find(|l| l.contains(word)).unwrap().split('|').map(str::trim).collect::<Vec<_>>();
+    let line = |word: &str| {
+        text.lines()
+            .find(|l| l.contains(word))
+            .unwrap()
+            .split('|')
+            .map(str::trim)
+            .collect::<Vec<_>>()
+    };
     let (premium, round) = (line("`premium`"), line("`round-price`"));
-    assert!(number(premium[2]) > 3.0 * number(premium[3]), "the planted kind isn't missed");
-    assert!(number(round[2]).abs() < 3.0 * number(round[3]).max(0.1), "something is lost without the other");
+    assert!(
+        number(premium[2]) > 3.0 * number(premium[3]),
+        "the planted kind isn't missed"
+    );
+    assert!(
+        number(round[2]).abs() < 3.0 * number(round[3]).max(0.1),
+        "something is lost without the other"
+    );
 }

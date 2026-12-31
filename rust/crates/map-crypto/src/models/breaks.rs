@@ -82,7 +82,10 @@ pub fn learn(seen: &[Seen], runs: &[&[usize]]) -> Model {
     let n = days().count() as f64;
     let level = days().sum::<f64>() / n;
     let all = days().map(|x| (x - level).powi(2)).sum::<f64>() / n;
-    let steps = || runs.iter().flat_map(|run| run.windows(2).map(|w| seen[w[1]].x - seen[w[0]].x));
+    let steps = || {
+        runs.iter()
+            .flat_map(|run| run.windows(2).map(|w| seen[w[1]].x - seen[w[0]].x))
+    };
     let around = steps().map(|d| d * d).sum::<f64>() / 2.0 / (steps().count().max(1)) as f64;
     // The days of a level are alike, so their differences show how much it swings, and the rest are the levels.
     let around = around.clamp(0.05 * all, 0.95 * all).max(1e-9);

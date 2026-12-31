@@ -214,13 +214,20 @@ impl<'a> Facts<'a> {
     pub fn at(&self, cells: &[usize], to: &mut Vec<f32>) -> Option<()> {
         let n = cells.len();
         let term = |term: &Term| -> Option<Vec<f32>> {
-            let values = |need: usize| cells.iter().map(|&k| self.another.value(k, need)).collect::<Option<Vec<f32>>>();
+            let values = |need: usize| {
+                cells
+                    .iter()
+                    .map(|&k| self.another.value(k, need))
+                    .collect::<Option<Vec<f32>>>()
+            };
             Some(match term {
                 Term::Column(need) => values(*need)?,
                 Term::Rank(need) => ranks(&values(*need)?),
                 Term::Average(need) => {
-                    let known: Vec<f64> =
-                        (values(*need)?.into_iter()).filter(|x| x.is_finite()).map(f64::from).collect();
+                    let known: Vec<f64> = (values(*need)?.into_iter())
+                        .filter(|x| x.is_finite())
+                        .map(f64::from)
+                        .collect();
                     vec![(known.iter().sum::<f64>() / known.len() as f64) as f32; n]
                 }
                 Term::Own(j) => cells.iter().map(|&k| self.own[k][*j]).collect(),
@@ -369,7 +376,10 @@ pub fn data(ask: &Ask) -> String {
     }
     sources.sort_unstable();
     sources.dedup();
-    format!("Binance's archive by the hour, 2020 to 2023, through the table of facts: {}", sources.join(", "))
+    format!(
+        "Binance's archive by the hour, 2020 to 2023, through the table of facts: {}",
+        sources.join(", ")
+    )
 }
 
 /// Is this moment scored?

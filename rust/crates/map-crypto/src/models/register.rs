@@ -42,18 +42,26 @@ fn outcome(ask: &Ask) -> String {
         After::Volatility => format!("Volatility of the next {span}: root of the average squared hourly move"),
         After::Spread => format!("Standard deviation of the coins' moves over the next {span}"),
         After::VolatilityTop => {
-            format!("1 if the volatility of the next {span} is in the top fifth of the 90 days before the decision, else 0")
+            format!(
+                "1 if the volatility of the next {span} is in the top fifth of the 90 days before the decision, else 0"
+            )
         }
         After::VolatilityMiddle => {
-            format!("1 if the volatility of the next {span} is in the middle three fifths of the 90 days before the decision, else 0")
+            format!(
+                "1 if the volatility of the next {span} is in the middle three fifths of the 90 days before the decision, else 0"
+            )
         }
         After::SpreadTop => format!(
             "1 if the standard deviation of the coins' moves over the next {span} is in the top fifth of the 90 days before the \
              decision, else 0"
         ),
-        After::Fall => format!("1 if the price falls by more than one unit within the next {span}, from start to end, else 0"),
+        After::Fall => {
+            format!("1 if the price falls by more than one unit within the next {span}, from start to end, else 0")
+        }
         After::Large => {
-            format!("1 if the price moves by more than one unit over the next {span}, up or down, from start to end, else 0")
+            format!(
+                "1 if the price moves by more than one unit over the next {span}, up or down, from start to end, else 0"
+            )
         }
         After::Trades => format!(
             "Average result of buying the tenth of the coins with the best forecasts, with equal money, a stop at one unit and a target at \
@@ -64,7 +72,11 @@ fn outcome(ask: &Ask) -> String {
 }
 
 fn question(ask: &Ask) -> Value {
-    let family = if matches!(ask.after, After::Move | After::Trades) { "money" } else { "risk" };
+    let family = if matches!(ask.after, After::Move | After::Trades) {
+        "money"
+    } else {
+        "risk"
+    };
     let measure = match ask.measure() {
         map_core::Measure::Gain => "gain",
         map_core::Measure::Risk => "risk",
@@ -104,7 +116,10 @@ fn question(ask: &Ask) -> Value {
 pub fn part() -> String {
     let folds: Map<String, Value> = (Folds::ALL.iter())
         .map(|f| {
-            let years = f.days().iter().map(|[a, b, c, d]| json!({ "learn": [a, b], "score": [c, d] }));
+            let years = f
+                .days()
+                .iter()
+                .map(|[a, b, c, d]| json!({ "learn": [a, b], "score": [c, d] }));
             (f.name().to_owned(), years.collect())
         })
         .collect();
@@ -130,7 +145,10 @@ pub fn read() -> Register {
 
 /// The question as the judge knows it.
 pub fn asked(id: &str) -> Question {
-    read().question(id).unwrap_or_else(|| panic!("no question {id}")).clone()
+    read()
+        .question(id)
+        .unwrap_or_else(|| panic!("no question {id}"))
+        .clone()
 }
 
 /// Which two models are compared. None for study I.

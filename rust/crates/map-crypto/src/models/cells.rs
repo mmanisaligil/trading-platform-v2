@@ -92,6 +92,8 @@ pub struct Cells {
     needs: Vec<Need>,
     /// [cell × needs + need].
     values: Vec<f32>,
+    /// Is the outcome one number for the whole market?
+    market: bool,
 }
 
 /// With more numbers than this the inputs aren't kept beside them but read again for each future.
@@ -116,14 +118,14 @@ fn coins(table: &Table, inputs: &Inputs) -> Result<Vec<Coin>, String> {
         let known = age[c * width..(c + 1) * width].iter().position(|x| !x.is_nan());
         known.map_or(end, |h| base + h as i32 - 1)
     };
-    let raws: HashMap<&str, usize> = (inputs.coins.iter().enumerate()).map(|(i, c)| (&c.name[..], i)).collect();
+    let raws: HashMap<&str, usize> = (inputs.coins.iter().enumerate())
+        .map(|(i, c)| (&c.name[..], i))
+        .collect();
     let one = |c: usize| {
         let name = &table.coins[c];
         let next = table.coins.get(c + 1).filter(|next| contract(next) == contract(name));
         Ok(Coin {
-            raw: *raws
-                .get(contract(name))
-                .ok_or_else(|| format!("{name} has no bars"))?,
+            raw: *raws.get(contract(name)).ok_or_else(|| format!("{name} has no bars"))?,
             hours: start(c)..next.map_or(end, |_| start(c + 1)),
             name: name.clone(),
         })
@@ -132,7 +134,11 @@ fn coins(table: &Table, inputs: &Inputs) -> Result<Vec<Coin>, String> {
 }
 
 /// Reads the needs at (row of the table, coin of the table). No coin, or a row outside the table: not known.
-fn gather(table: &Table, needs: &[Need], cells: &[(usize, Option<usize>)]) -> Result<Vec<f32>, String> {
+///
+/// What comes later about the whole `market` stands in the rows of every coin, but only while that coin trades. So it is read from
+/// Bitcoin's, not from those of a coin that may be young or about to end.
+fn gather(table: &Table, needs: &[Need], cells: &[(usize, Option<usize>)], market: bool) -> Result<Vec<f32>, String> {
+    let bitcoin = table.coin("BTCUSDT").filter(|_| market);
     let mut by_column: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (j, need) in needs.iter().enumerate() {
         by_column.entry(need.column()).or_default().push(j);
@@ -144,6 +150,7 @@ fn gather(table: &Table, needs: &[Need], cells: &[(usize, Option<usize>)]) -> Re
             .compute(column)
             .ok_or_else(|| format!("the table has no {column}"))?;
         let one = |&(hour, coin): &(usize, Option<usize>), need: &Need| -> Option<f32> {
+            let coin = if need.later() > 0 { bitcoin.or(coin) } else { coin };
             let row = &all[coin? * width..][..width];
             match need {
                 Need::At { later, .. } => row.get(hour + later).copied(),
@@ -167,13 +174,7 @@ fn gather(table: &Table, needs: &[Need], cells: &[(usize, Option<usize>)]) -> Re
 
 impl Cells {
     /// Every moment and coin of the question in the learning or scored time, whose outcome can be over in the years of the map.
-    pub fn of(
-        ask: &Ask,
-        folds: &[Fold],
-        mut needs: Vec<Need>,
-        shelf: &Shelf,
-        inputs: &Inputs,
-    ) -> Result<Self, String> {
+    pub fn of(ask: &Ask, folds: &[Fold], mut needs: Vec<Need>, shelf: &Shelf, inputs: &Inputs) -> Result<Self, String> {
         needs.sort();
         needs.dedup();
         let table = Table::with(inputs, shelf.facts());
@@ -206,12 +207,14 @@ impl Cells {
                 places.push((h, Some(c)));
             }
         }
-        let values = gather(&table, &needs, &places)?;
+        let market = ask.who == Who::Market;
+        let values = gather(&table, &needs, &places, market)?;
         Ok(Self {
             coins,
             cells,
             needs,
             values,
+            market,
         })
     }
 
@@ -259,7 +262,7 @@ impl Cells {
             let busy = (places.iter())
                 .map(|&(h, c)| c.is_some_and(|c| table.busy(c, h)))
                 .collect();
-            Ok((gather(&table, &self.needs, &places)?, busy))
+            Ok((gather(&table, &self.needs, &places, self.market)?, busy))
         };
         let (was, is) = (look(&piece)?, look(&market::other(&piece, future))?);
         for (k, cell) in self.cells[first..last].iter().enumerate() {
@@ -296,7 +299,11 @@ impl Cells {
             same.push(there.then(|| {
                 let k = seen.entry(name).or_insert(0);
                 *k += 1;
-                table.coin(&if *k == 1 { name.to_owned() } else { format!("{name}#{k}") })
+                table.coin(&if *k == 1 {
+                    name.to_owned()
+                } else {
+                    format!("{name}#{k}")
+                })
             }));
         }
         same.into_iter().map(Option::flatten).collect()

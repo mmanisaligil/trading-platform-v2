@@ -37,7 +37,9 @@ fn none_in<'a>(ids: impl IntoIterator<Item = &'a str>) {
 /// One of each kind of outcome, coins, folds and facts.
 #[test]
 fn no_question_knows_the_future() {
-    none_in(["B01", "B06", "C03", "C05", "C08", "C10", "C17", "D02", "D04", "D09", "D14"]);
+    none_in([
+        "B01", "B06", "C03", "C05", "C08", "C10", "C17", "D02", "D04", "D09", "D14",
+    ]);
 }
 
 #[test]
@@ -76,14 +78,17 @@ fn with(name: &'static str, make: impl Fn(&facts::coin::Coin) -> Vec<f32> + Send
 }
 
 fn later(list: Vec<f32>, hours: usize) -> Vec<f32> {
-    (0..list.len()).map(|m| list.get(m + hours).copied().unwrap_or(f32::NAN)).collect()
+    (0..list.len())
+        .map(|m| list.get(m + hours).copied().unwrap_or(f32::NAN))
+        .collect()
 }
 
 /// The table itself knows too much: the study reads the right row, and only the changed inputs can show it.
 #[test]
 fn columns_that_know_too_much_are_caught() {
     let inputs: Inputs = market(Plant::Nothing, 3);
-    let planted: [(&str, fn() -> Vec<Fact>); 4] = [
+    type Planted = fn() -> Vec<Fact>;
+    let planted: [(&str, Planted); 4] = [
         ("C03", || with("spot-demand-4h", |c| later(c.demand(At::Spot, 4), 1))),
         ("C07", || with("premium", |c| later(c.premium(1), 100))),
         ("D13", || with("volatility-7d", |c| later(c.volatility(168, 0), 24))),

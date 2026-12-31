@@ -78,7 +78,11 @@ fn count(id: &str) {
                     .collect();
                 worst.sort_by(|a, b| b.cmp(a));
                 let share = |n: usize| format!("{:.1}%", 100.0 * n as f64 / rows as f64);
-                let worst: Vec<String> = worst.iter().take(3).map(|(n, name)| format!("{name} {}", share(*n))).collect();
+                let worst: Vec<String> = worst
+                    .iter()
+                    .take(3)
+                    .map(|(n, name)| format!("{name} {}", share(*n)))
+                    .collect();
                 println!(
                     "{year}: {rows} rows, a fact missing in {}, no outcome in {outcome}. {}",
                     share(facts),
@@ -89,10 +93,26 @@ fn count(id: &str) {
         }
     };
     let c = coverage(&points, question, all.hardest_mark(question.family));
-    println!("scored: {} moments, {} with every coin, {} days, {} dates, least {}", c.moments, c.points, c.days, c.dates, question.least);
+    println!(
+        "scored: {} moments, {} with every coin, {} days, {} dates, least {}",
+        c.moments, c.points, c.days, c.dates, question.least
+    );
     println!("by year: {:?}", c.by_year);
     println!("blocks: {:?}", c.blocks);
-    println!("answer: {}", c.too_few.map_or("possible".to_owned(), |why| why.to_string()));
+    // Longer stretches of the scored years in which nothing can be scored.
+    let mut days: Vec<i64> = points.iter().map(|p| p.t.div_euclid(DAY)).collect();
+    days.dedup();
+    for hole in days.windows(2).filter(|d| d[1] - d[0] > 2) {
+        println!(
+            "nothing from {} to {}",
+            Day::at((hole[0] + 1) * DAY),
+            Day::at((hole[1] - 1) * DAY)
+        );
+    }
+    println!(
+        "answer: {}",
+        c.too_few.map_or("possible".to_owned(), |why| why.to_string())
+    );
     println!("smallest effect, in scatters of a date: {:?}", c.smallest);
     drop(points);
     let leaks = study::leaks(&*study, question, &work).expect("the leak check");
@@ -110,7 +130,25 @@ fn steps() {
         }
         days.values_mut().for_each(|d| d.dedup());
         let by_year: Vec<String> = days.iter().map(|(year, d)| format!("{year}: {}", d.len())).collect();
-        println!("{}: {} hours, days {}", step.words, step.hours.len(), by_year.join(", "));
+        // Events that begin when the one before is over.
+        let apart = |span: i64| {
+            let (mut free, mut years) = (i64::MIN, BTreeMap::<i32, usize>::new());
+            for &t in step.hours.iter() {
+                if t >= free {
+                    free = t + span;
+                    *years.entry(Day::at(t).year()).or_default() += 1;
+                }
+            }
+            years.values().copied().collect::<Vec<_>>()
+        };
+        println!(
+            "{}: {} hours, days {}, apart by four hours {:?}, by a day {:?}",
+            step.words,
+            step.hours.len(),
+            by_year.join(", "),
+            apart(DAY / 6),
+            apart(DAY)
+        );
     }
 }
 

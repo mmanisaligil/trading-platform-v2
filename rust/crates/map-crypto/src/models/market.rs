@@ -125,10 +125,7 @@ fn other_bar(future: &Future, contract: &str, kind: u64, bar: &Hourly) -> Option
 /// The part of the inputs around a cut that decides whether a fact up to it knows what comes after it.
 pub fn piece(inputs: &Inputs, cut: i64) -> Inputs {
     let midnight = cut.div_euclid(DAY) * DAY;
-    inputs.slice(
-        (midnight - BEFORE).max(inputs.from),
-        (midnight + AFTER).min(inputs.to),
-    )
+    inputs.slice((midnight - BEFORE).max(inputs.from), (midnight + AFTER).min(inputs.to))
 }
 
 /// The same inputs in another future. Every number goes through [`sees`] with the moment at which it became known: a bar when its
@@ -166,7 +163,8 @@ pub fn other(inputs: &Inputs, future: &Future) -> Inputs {
             (d.below, d.above, d.back) = (below, above, back);
             true
         });
-        out.coinbase.retain_mut(|s| x(s.hour, 11, s.x).map(|x| s.x = x).is_some());
+        out.coinbase
+            .retain_mut(|s| x(s.hour, 11, s.x).map(|x| s.x = x).is_some());
         out.forced.retain_mut(|s| x(s.hour, 12, s.x).map(|x| s.x = x).is_some());
         out
     };

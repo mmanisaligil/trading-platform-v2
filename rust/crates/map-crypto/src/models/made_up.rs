@@ -109,7 +109,11 @@ impl Maker {
     /// How much volume rose over the last three days, without the day that begins now.
     fn risen(&self) -> f64 {
         let n = self.volume.len();
-        if n < 5 { 0.0 } else { self.volume[n - 2] - self.volume[n - 5] }
+        if n < 5 {
+            0.0
+        } else {
+            self.volume[n - 2] - self.volume[n - 5]
+        }
     }
 
     fn day(&mut self, plant: Plant) {
@@ -138,7 +142,10 @@ impl Maker {
     }
 
     fn sum(&self, hours: usize) -> f64 {
-        self.pressed[self.pressed.len().saturating_sub(hours)..].iter().sum::<f64>() / hours as f64
+        self.pressed[self.pressed.len().saturating_sub(hours)..]
+            .iter()
+            .sum::<f64>()
+            / hours as f64
     }
 
     /// What is planted for the hour that begins now, from what is known now.
@@ -207,11 +214,22 @@ impl Maker {
             });
             self.pressed.push(other);
         } else {
-            self.raw.futures.push(Hourly { dollars: 0.0, trades: 0.0, bought: 0.0, h: o as f32, l: o as f32, c: o as f32, ..bar(0.0, 0.0) });
+            self.raw.futures.push(Hourly {
+                dollars: 0.0,
+                trades: 0.0,
+                bought: 0.0,
+                h: o as f32,
+                l: o as f32,
+                c: o as f32,
+                ..bar(0.0, 0.0)
+            });
             self.pressed.push(0.0);
         }
         self.gap = 0.95 * self.gap + GAP * (1.0_f64 - 0.95 * 0.95).sqrt() * self.rng.normal();
-        self.raw.premium.push(Gap { hour: number, c: self.gap as f32 });
+        self.raw.premium.push(Gap {
+            hour: number,
+            c: self.gap as f32,
+        });
         let last = *self.contracts.last().expect("a first one");
         self.contracts.push(0.999 * last + 0.01 * self.rng.normal());
         self.raw.held.push(Held {
@@ -221,7 +239,10 @@ impl Maker {
         });
         if k < 2 {
             self.coinbase = 0.95 * self.coinbase + (1.0_f64 - 0.95 * 0.95).sqrt() * self.rng.normal();
-            self.raw.coinbase.push(Single { hour: number, x: (c * (1.0 + 5.0 * self.coinbase / 1e4)) as f32 });
+            self.raw.coinbase.push(Single {
+                hour: number,
+                x: (c * (1.0 + 5.0 * self.coinbase / 1e4)) as f32,
+            });
         }
         if hour.is_multiple_of(8) {
             self.raw.funding.push(Settled {

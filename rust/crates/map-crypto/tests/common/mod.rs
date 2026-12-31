@@ -38,7 +38,11 @@ pub fn judged(study: &dyn Study, id: &str) -> (Answer, Option<Compared>) {
         answer.mean,
         answer.error,
         answer.p,
-        answer.by_year.iter().map(|y| (y.0, (y.2 * 1e4).round() / 1e4)).collect::<Vec<_>>(),
+        answer
+            .by_year
+            .iter()
+            .map(|y| (y.0, (y.2 * 1e4).round() / 1e4))
+            .collect::<Vec<_>>(),
         compared.as_ref().and_then(|c| c.over_line),
         compared.as_ref().map(|c| c.missing),
         points.len(),
@@ -49,7 +53,12 @@ pub fn judged(study: &dyn Study, id: &str) -> (Answer, Option<Compared>) {
 /// Found, and in every year.
 pub fn found(shelf: &Arc<Shelf>, id: &str) -> Answer {
     let (answer, _) = told(shelf, id);
-    assert!(answer.mean > 0.0 && answer.p < 0.001, "{id}: {} with p {}", answer.mean, answer.p);
+    assert!(
+        answer.mean > 0.0 && answer.p < 0.001,
+        "{id}: {} with p {}",
+        answer.mean,
+        answer.p
+    );
     assert!(answer.by_year.iter().all(|y| y.2 > 0.0), "{id}: {:?}", answer.by_year);
     answer
 }

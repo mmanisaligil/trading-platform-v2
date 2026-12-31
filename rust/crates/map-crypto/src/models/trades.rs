@@ -88,7 +88,11 @@ impl Trades {
             let unit = another.value(k, unit).unwrap_or(f32::NAN);
             let trade = exits(bars, t, unit).and_then(|exits| outcome(bars, t, &plan.with(exits)).ok());
             Trade {
-                up: if hold.ret.is_nan() { f32::NAN } else { f32::from(hold.ret > 0.0) },
+                up: if hold.ret.is_nan() {
+                    f32::NAN
+                } else {
+                    f32::from(hold.ret > 0.0)
+                },
                 result: trade.map_or(f32::NAN, |o: Outcome| o.ret),
                 end: hold.end,
             }
@@ -166,7 +170,9 @@ fn average(picks: &[usize], result: impl Fn(usize) -> f32) -> f64 {
 fn name(by: &[Vec<usize>; 2]) -> u32 {
     let add = |hash: u32, k: u32| (hash ^ k).wrapping_mul(0x0100_0193);
     // The number of the first list's trades keeps a trade that moves from one list to the other apart.
-    let all = by.iter().flat_map(|picks| std::iter::once(picks.len()).chain(picks.iter().copied()));
+    let all = by
+        .iter()
+        .flat_map(|picks| std::iter::once(picks.len()).chain(picks.iter().copied()));
     all.fold(0x811c_9dc5, |hash, k| add(hash, k as u32))
 }
 
@@ -195,7 +201,7 @@ impl Study for Trades {
                 });
             }
             if future.is_none() {
-                let alone = (!points.is_empty()).then(|| second / points.len() as f64);
+                let alone = (!points.is_empty()).then_some(second / points.len() as f64);
                 self.cost.get_or_init(|| prices::usual(&self.desk, another, alone));
             }
             Ok(Work::Points(points))
@@ -241,7 +247,10 @@ impl Trades {
             let cells = another.cells;
             let (unit, size) = (cells.need(&self.desk.unit()), cells.need(&Need::now(DOLLARS)));
             let mut wanted = vec![false; cells.cells.len()];
-            picks.iter().flat_map(|p| p.by.iter().flatten()).for_each(|&k| wanted[k] = true);
+            picks
+                .iter()
+                .flat_map(|p| p.by.iter().flatten())
+                .for_each(|&k| wanted[k] = true);
             let plan = self.plan();
             type Both = Option<(Option<Resting>, bool)>;
             let waited: Vec<Both> = each(another, inputs, None, |bars, k| {

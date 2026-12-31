@@ -202,7 +202,12 @@ fn plain_of_ether(span: Span) -> Vec<String> {
 /// The five conditions of study B for Ether. Bitcoin's volume is that of the last hour or day: the table has no other below a day.
 fn conditions(span: Span) -> Vec<String> {
     let volume = if span == Span::H4 { "1h" } else { "1d" };
-    let mut five = names(&["bitcoin-from-high-20d", "ether-bitcoin-7d", "ether-spot-demand-1d", "ether-crowded-longs"]);
+    let mut five = names(&[
+        "bitcoin-from-high-20d",
+        "ether-bitcoin-7d",
+        "ether-spot-demand-1d",
+        "ether-crowded-longs",
+    ]);
     five.insert(1, format!("bitcoin-volume-{volume}"));
     five
 }
@@ -267,7 +272,10 @@ pub fn full_years() -> Vec<String> {
 
 fn study_c() -> Vec<String> {
     let full = full_years();
-    names(&OF_STUDY_C).into_iter().filter(|name| full.contains(name)).collect()
+    names(&OF_STUDY_C)
+        .into_iter()
+        .filter(|name| full.contains(name))
+        .collect()
 }
 
 /// T11's fourteen facts. It gave its model their ranks among the coins of the moment.
@@ -334,7 +342,12 @@ fn usual() -> Vec<String> {
 
 /// The same for the spread between coins, and its own place today.
 fn usual_spread() -> Vec<String> {
-    names(&["coins-spread-1d", "coins-spread-1d-week", "coins-spread-1d-month", "coins-spread-1d-place-90d"])
+    names(&[
+        "coins-spread-1d",
+        "coins-spread-1d-week",
+        "coins-spread-1d-month",
+        "coins-spread-1d-place-90d",
+    ])
 }
 
 /// Base: the usual forecast and today's state. New: the changes, and each change times the state of the same measurement.
@@ -359,7 +372,9 @@ pub const BREAK: &str = "break-within-3d";
 pub static ALL: LazyLock<Vec<Ask>> = LazyLock::new(all);
 
 pub fn ask(id: &str) -> &'static Ask {
-    ALL.iter().find(|a| a.id == id).unwrap_or_else(|| panic!("no question {id}"))
+    ALL.iter()
+        .find(|a| a.id == id)
+        .unwrap_or_else(|| panic!("no question {id}"))
 }
 
 fn all() -> Vec<Ask> {
@@ -386,15 +401,40 @@ fn all() -> Vec<Ask> {
 
     for (id, span) in [("B01", H4), ("B02", D1)] {
         let asks = "Do the five conditions improve the line's forecast of Ether?";
-        add(id, asks, line, span, Ether, Move, (plain_of_ether(span), conditions(span)));
+        add(
+            id,
+            asks,
+            line,
+            span,
+            Ether,
+            Move,
+            (plain_of_ether(span), conditions(span)),
+        );
     }
     for (id, span) in [("B03", H4), ("B04", D1)] {
         let asks = "Do trees with the same facts beat the line? (The five conditions, for Ether)";
-        add(id, asks, How::TreesBeatLine, span, Ether, Move, (plain_of_ether(span), conditions(span)));
+        add(
+            id,
+            asks,
+            How::TreesBeatLine,
+            span,
+            Ether,
+            Move,
+            (plain_of_ether(span), conditions(span)),
+        );
     }
     for (id, span) in [("B05", H4), ("B06", D1)] {
-        let asks = "The same on the 50 coins, with each coin's own conditions and trading liquidity: do trees beat the line?";
-        add(id, asks, How::TreesBeatLine, span, Busy, Move, (plain(span), own_conditions(span)));
+        let asks =
+            "The same on the 50 coins, with each coin's own conditions and trading liquidity: do trees beat the line?";
+        add(
+            id,
+            asks,
+            How::TreesBeatLine,
+            span,
+            Busy,
+            Move,
+            (plain(span), own_conditions(span)),
+        );
     }
     for (id, span) in [("C03", H4), ("C04", D1)] {
         let asks = "All hours, line: do spot demand and futures demand add to the base?";
@@ -404,7 +444,15 @@ fn all() -> Vec<Ask> {
         let asks = "Does the change of open interest add to those? From December 2021, learning until June 2022 and then on all \
                     earlier months, scored by half-years";
         let new = vec![format!("open-interest-change-{}", span.tag())];
-        add(id, asks, line, span, Busy, Move, (joined(&[&plain(span), &demand(span.tag())]), new));
+        add(
+            id,
+            asks,
+            line,
+            span,
+            Busy,
+            Move,
+            (joined(&[&plain(span), &demand(span.tag())]), new),
+        );
     }
     for (id, span) in [("C07", H4), ("C08", D1)] {
         let asks = "Do the premium and its change add to the base?";
@@ -443,18 +491,44 @@ fn all() -> Vec<Ask> {
     for (id, span) in [("D07", D1), ("D08", W1)] {
         let asks = "Wild, while trading volume and the size of moves per dollar traded improve: does knowing the change add to \
                     today's state alone, for volatility back in the middle three fifths?";
-        add(id, asks, line, span, Busy, VolatilityMiddle, regimes(usual(), &OF_COINS, &[]));
+        add(
+            id,
+            asks,
+            line,
+            span,
+            Busy,
+            VolatilityMiddle,
+            regimes(usual(), &OF_COINS, &[]),
+        );
     }
     for (id, span) in [("D09", D1), ("D10", W1)] {
         let asks = "Bitcoin strong while fewer coins rise: does knowing the change add to today's state alone, for the spread \
                     between coins (standard deviation of their moves) in its top fifth?";
-        add(id, asks, line, span, Market, SpreadTop, regimes(usual_spread(), &OF_MARKET, &[]));
+        add(
+            id,
+            asks,
+            line,
+            span,
+            Market,
+            SpreadTop,
+            regimes(usual_spread(), &OF_MARKET, &[]),
+        );
     }
     let coins = || regimes(usual(), &[OF_COINS.as_slice(), &OF_MARKET].concat(), &[]);
-    let asks = "All of these changes together, 50 coins: do they add to today's state alone, for tomorrow's volatility?";
+    let asks =
+        "All of these changes together, 50 coins: do they add to today's state alone, for tomorrow's volatility?";
     add("D13", asks, line, D1, Busy, Volatility, coins());
-    let asks = "All of these changes together: do they add to today's state alone, for tomorrow's spread between coins?";
-    add("D14", asks, line, D1, Market, Spread, regimes(usual_spread(), &OF_MARKET, &OF_COINS));
+    let asks =
+        "All of these changes together: do they add to today's state alone, for tomorrow's spread between coins?";
+    add(
+        "D14",
+        asks,
+        line,
+        D1,
+        Market,
+        Spread,
+        regimes(usual_spread(), &OF_MARKET, &OF_COINS),
+    );
     let known = || {
         let (base, new) = coins();
         joined(&[&base, &new])
@@ -472,7 +546,15 @@ fn all() -> Vec<Ask> {
         let asks = "Same facts (all full-year facts), same moments, same trees. One learns \"up or down\", the other the result of a \
                     trade with a stop at one unit and a target at two. Does the second choose trades with a better result than the \
                     first?";
-        add(id, asks, How::BestTenth, span, Grown, Trades, (full_years(), Vec::new()));
+        add(
+            id,
+            asks,
+            How::BestTenth,
+            span,
+            Grown,
+            Trades,
+            (full_years(), Vec::new()),
+        );
     }
     for (id, span) in [("Z01", H4), ("Z02", D1)] {
         let asks = "Trees with all full-year facts of every study, whether they were found useful or not: do they add to the base, \

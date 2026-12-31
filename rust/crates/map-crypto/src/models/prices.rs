@@ -39,7 +39,10 @@ pub fn usual(desk: &Desk, another: &Another, alone: Option<f64>) -> Option<Cost>
     }
     (n > 0.0).then(|| Cost {
         bp: sum / n,
-        source: format!("Market orders in and out on Binance's futures, average of the scored moments, without funding: {}", sources.join("; ")),
+        source: format!(
+            "Market orders in and out on Binance's futures, average of the scored moments, without funding: {}",
+            sources.join("; ")
+        ),
         alone,
     })
 }

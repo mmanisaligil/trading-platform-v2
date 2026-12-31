@@ -50,7 +50,11 @@ fn quarters(seen: &[Seen]) -> Vec<(i64, i64)> {
     let mut all = Vec::new();
     loop {
         let from = Day::of(year, quarter * 3 + 1, 1).start();
-        (year, quarter) = if quarter == 3 { (year + 1, 0) } else { (year, quarter + 1) };
+        (year, quarter) = if quarter == 3 {
+            (year + 1, 0)
+        } else {
+            (year, quarter + 1)
+        };
         if from > last.t {
             return all;
         }
@@ -72,7 +76,10 @@ pub fn by_quarters<M, const N: usize>(
     for (from, to) in quarters(seen) {
         let until = |end: i64| -> Vec<&[usize]> {
             let cut = |run: &'_ Run| run.partition_point(|&i| seen[i].t < end);
-            runs.iter().map(|run| &run[..cut(run)]).filter(|run| !run.is_empty()).collect()
+            runs.iter()
+                .map(|run| &run[..cut(run)])
+                .filter(|run| !run.is_empty())
+                .collect()
         };
         let known = until(from);
         if known.iter().map(|run| run.len()).sum::<usize>() < FEWEST {

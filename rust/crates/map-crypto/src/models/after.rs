@@ -8,7 +8,12 @@ use rayon::prelude::*;
 use super::{ask::Span, cells::Another, market};
 
 /// `f` for every cell with the bars of its coin, as they are in this future.
-pub fn each<T: Send + Clone>(another: &Another, inputs: &Inputs, empty: T, f: impl Fn(&Bars, usize) -> T + Sync) -> Vec<T> {
+pub fn each<T: Send + Clone>(
+    another: &Another,
+    inputs: &Inputs,
+    empty: T,
+    f: impl Fn(&Bars, usize) -> T + Sync,
+) -> Vec<T> {
     let cells = another.cells;
     let mut of_coin: Vec<Vec<u32>> = vec![Vec::new(); cells.coins.len()];
     for (k, cell) in cells.cells.iter().enumerate() {
@@ -18,7 +23,12 @@ pub fn each<T: Send + Clone>(another: &Another, inputs: &Inputs, empty: T, f: im
         if mine.is_empty() {
             return Vec::new();
         }
-        let bars = market::bars(cells.raw(inputs, coin), &cells.coins[coin].hours, inputs.to, another.future);
+        let bars = market::bars(
+            cells.raw(inputs, coin),
+            &cells.coins[coin].hours,
+            inputs.to,
+            another.future,
+        );
         mine.iter().map(|&k| (k, f(&bars, k as usize))).collect()
     };
     let found: Vec<Vec<(u32, T)>> = of_coin.par_iter().enumerate().map(one).collect();

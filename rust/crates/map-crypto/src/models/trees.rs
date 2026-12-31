@@ -123,9 +123,8 @@ fn settings(facts: &Matrix, lessons: &[Lesson], time: (i64, i64)) -> (usize, u32
                     ranges: prepared.ranges.clone(),
                     trees: fit(&prepared, &y, settings),
                 };
-                let miss = |l: &Lesson| {
-                    (f64::from(l.y[which].clamp(low, high)) - fit.predict(facts.row(l.row))).powi(2)
-                };
+                let miss =
+                    |l: &Lesson| (f64::from(l.y[which].clamp(low, high)) - fit.predict(facts.row(l.row))).powi(2);
                 *error += check.iter().map(miss).sum::<f64>() / scatter.max(1e-12);
             }
         }

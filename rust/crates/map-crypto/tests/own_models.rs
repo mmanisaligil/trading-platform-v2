@@ -17,7 +17,12 @@ fn days<T>(mut day: impl FnMut(u32, i64) -> (f64, f64, T)) -> (Vec<Seen>, Vec<T>
     for d in 0..DAYS {
         for coin in 0..COINS {
             let (x, z, truth) = day(coin, d);
-            all.0.push(Seen { coin, t: start + d * DAY, x, z });
+            all.0.push(Seen {
+                coin,
+                t: start + d * DAY,
+                x,
+                z,
+            });
             all.1.push(truth);
         }
     }
@@ -63,10 +68,16 @@ fn the_states_are_found() {
     let said = hidden::tomorrow(&seen);
     let next = COINS as usize;
     for (from, to) in [(0.0, 0.1), (0.1, 0.3), (0.3, 0.6), (0.6, 1.0)] {
-        let days: Vec<usize> = (0..seen.len() - next).filter(|&i| said[i][1] >= from && said[i][1] < to).collect();
+        let days: Vec<usize> = (0..seen.len() - next)
+            .filter(|&i| said[i][1] >= from && said[i][1] < to)
+            .collect();
         let stated = days.iter().map(|&i| f64::from(said[i][1])).sum::<f64>() / days.len() as f64;
         let came = days.iter().filter(|&&i| truth[i + next] == 2).count() as f64 / days.len() as f64;
-        assert!(days.len() > 100 && (stated - came).abs() < 0.05, "{} days: {stated} and {came}", days.len());
+        assert!(
+            days.len() > 100 && (stated - came).abs() < 0.05,
+            "{} days: {stated} and {came}",
+            days.len()
+        );
     }
 }
 
@@ -74,10 +85,16 @@ fn the_states_are_found() {
 #[test]
 fn nothing_before_the_first_fit() {
     let (mut seen, _) = states();
-    seen.iter_mut().filter(|s| s.coin == 3 && s.t == Day::of(2021, 5, 5).start()).for_each(|s| s.x = f64::NAN);
+    seen.iter_mut()
+        .filter(|s| s.coin == 3 && s.t == Day::of(2021, 5, 5).start())
+        .for_each(|s| s.x = f64::NAN);
     let said = hidden::tomorrow(&seen);
     let april = Day::of(2020, 4, 1).start();
-    assert!(seen.iter().zip(&said).all(|(s, p)| p[0].is_nan() == (s.t < april || !s.x.is_finite())));
+    assert!(
+        seen.iter()
+            .zip(&said)
+            .all(|(s, p)| p[0].is_nan() == (s.t < april || !s.x.is_finite()))
+    );
     assert_eq!(panel::runs(&seen).len(), COINS as usize + 1);
 }
 

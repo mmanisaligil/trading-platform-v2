@@ -97,17 +97,23 @@ impl Review {
         let late = |h: usize| loud(h) && behind[h] < 0.0;
         let left = |words, f: &dyn Fn(usize) -> bool| Step {
             words,
-            hours: (0..table.hours.len()).filter(|&h| f(h)).map(|h| table.hours[h]).collect(),
+            hours: (0..table.hours.len())
+                .filter(|&h| f(h))
+                .map(|h| table.hours[h])
+                .collect(),
         };
         Ok(vec![
             left("Every hour, to compare", &|_| true),
             left("Bitcoin closes above the 480 hourly highs before", &breakout),
             left("... with the volume of that hour in its top 30%", &loud),
             left("... and Ether against Bitcoin lower than a week before", &late),
-            left("... and Ether's spot demand of 24 hours higher than the day before", &|h| {
-                late(h) && spot[h] > 0.0
+            left(
+                "... and Ether's spot demand of 24 hours higher than the day before",
+                &|h| late(h) && spot[h] > 0.0,
+            ),
+            left("... or instead crowded longs in Ether above one unit", &|h| {
+                late(h) && crowded[h] > 1.0
             }),
-            left("... or instead crowded longs in Ether above one unit", &|h| late(h) && crowded[h] > 1.0),
         ])
     }
 }
@@ -157,7 +163,9 @@ impl Description for Review {
                     continue;
                 }
                 let mut years: BTreeMap<i32, usize> = BTreeMap::new();
-                found.iter().for_each(|(t, _)| *years.entry(Day::at(*t).year()).or_default() += 1);
+                found
+                    .iter()
+                    .for_each(|(t, _)| *years.entry(Day::at(*t).year()).or_default() += 1);
                 let years: Vec<String> = years.iter().map(|(year, n)| format!("{year}: {n}")).collect();
                 let rises = found.iter().filter(|(_, o)| o.ret > 0.0).count() as f64 / found.len() as f64;
                 let gains: Vec<(i64, f64)> = found.iter().map(|(t, o)| (*t, o.ret.into())).collect();
@@ -232,7 +240,10 @@ impl Description for Orders {
 /// The kinds of KINDS.md, with only the facts that have full years. A new list of kinds is a new program.
 pub fn kinds() -> Vec<Vec<String>> {
     let page = include_str!("../../../../../docs/research/map/KINDS.md");
-    let table = page.split("<!-- kinds:").nth(1).and_then(|p| p.split("<!-- end of kinds").next());
+    let table = page
+        .split("<!-- kinds:")
+        .nth(1)
+        .and_then(|p| p.split("<!-- end of kinds").next());
     let rows = table.expect("the kinds are on their page").lines().filter_map(|line| {
         let mut cells = line.trim_matches('|').split('|').map(str::trim);
         cells.next()?.parse::<usize>().ok()?;
@@ -292,8 +303,15 @@ impl Description for Without {
             let mut sorted = Rows::new(kept.len(), without.len());
             let (mut base, mut new) = (Vec::new(), Vec::new());
             for row in rows.view() {
-                let fact = |&j: &usize| if j < row.base.len() { row.base[j] } else { row.new[j - row.base.len()] };
-                (base.clear(), new.clear());
+                let fact = |&j: &usize| {
+                    if j < row.base.len() {
+                        row.base[j]
+                    } else {
+                        row.new[j - row.base.len()]
+                    }
+                };
+                base.clear();
+                new.clear();
                 base.extend(kept.iter().map(fact));
                 new.extend(without.iter().map(fact));
                 sorted.push(Row {

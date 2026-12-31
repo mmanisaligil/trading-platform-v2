@@ -11,7 +11,7 @@ use map_core::{Study, Work};
 use map_crypto::models::{
     ask::{ALL, After, ask},
     described::{ENTRIES, kinds},
-    made_up::{self, BACK, Plant, QUIET, market},
+    made_up::{self, BACK, DEAD, Plant, QUIET, market},
     market::Shelf,
     register,
     rows::{Compared, columns as columns_of},
@@ -28,7 +28,9 @@ fn a_move_begins_with_the_first_price_after_the_decision() {
     let inputs = market(Plant::Nothing, 4);
     let table = Table::build(&inputs);
     let study = Compared::new(ask("C03"), Shelf::given(inputs.clone()));
-    let Work::Rows(rows) = study.work(None).unwrap() else { panic!() };
+    let Work::Rows(rows) = study.work(None).unwrap() else {
+        panic!()
+    };
     let (mut quiet, mut late, mut checked) = (0, 0, 0);
     for row in rows.view().iter().step_by(7) {
         let name = &table.coins[row.key as usize];
@@ -45,19 +47,29 @@ fn a_move_begins_with_the_first_price_after_the_decision() {
         // The first price from four hours later on. A contract that never comes back is worth its last one.
         let new_units = name == &made_up::name(BACK) && !name.contains('#');
         let halt = (row.t.max(0) / HOUR) as i32;
-        let next = (hour + 4..).take(60 * 24).find_map(|h| at(h).filter(|b| b.trades > 0.0));
+        let next = (hour + 4..)
+            .take(60 * 24)
+            .find_map(|h| at(h).filter(|b| b.trades > 0.0));
         let Some(next) = next else { continue };
         if new_units && next.hour > halt + 30 {
             assert!(row.y.abs() < 3000.0, "{name} was held into its new units: {}", row.y);
             continue;
         }
         let gain = (f64::from(next.o) / f64::from(entry.unwrap().o) - 1.0) * 1e4;
-        assert!((gain - f64::from(row.y)).abs() < 0.02, "{name} at {}: {} and {gain}", row.t, row.y);
+        assert!(
+            (gain - f64::from(row.y)).abs() < 0.02,
+            "{name} at {}: {} and {gain}",
+            row.t,
+            row.y
+        );
         assert_eq!(row.end, i64::from(next.hour) * HOUR, "{name} at {}", row.t);
         late += usize::from(next.hour > hour + 4);
         checked += 1;
     }
-    assert!(quiet > 100 && late > 100 && checked > 50_000, "{quiet}, {late} and {checked}");
+    assert!(
+        quiet > 100 && late > 100 && checked > 50_000,
+        "{quiet}, {late} and {checked}"
+    );
     assert!(table.coins.contains(&made_up::name(QUIET)));
 }
 
@@ -100,7 +112,10 @@ fn chances() {
 fn the_register_fits_the_code_and_the_table() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/research/map/register/models.json");
     let on_disk = fs::read_to_string(&file).unwrap().replace("\r\n", "\n");
-    assert!(on_disk == register::part(), "write it again: cargo run -p map-crypto --example models -- register");
+    assert!(
+        on_disk == register::part(),
+        "write it again: cargo run -p map-crypto --example models -- register"
+    );
     let register = register::read();
     let ids: Vec<&str> = register.questions.iter().map(|q| &q.id[..]).collect();
     let studies = map_crypto::models::studies();
@@ -108,7 +123,12 @@ fn the_register_fits_the_code_and_the_table() {
     assert_eq!(ids.len(), 35);
     let table: BTreeSet<String> = columns::all().into_iter().map(|f| f.name).collect();
     for (study, question) in studies.iter().zip(&register.questions) {
-        assert_eq!(study.facts(), (question.base.clone(), question.new.clone()), "{}", question.id);
+        assert_eq!(
+            study.facts(),
+            (question.base.clone(), question.new.clone()),
+            "{}",
+            question.id
+        );
         for column in question.base.iter().chain(&question.new).flat_map(|f| columns_of(f)) {
             assert!(table.contains(column), "{}: {column}", question.id);
         }
@@ -130,7 +150,11 @@ fn all_full_years_and_nothing_else() {
         assert_eq!(plain.iter().map(|f| &f[..]).collect::<BTreeSet<_>>(), full, "{}", a.id);
     }
     for a in ALL.iter().filter(|a| ["C16", "C17"].contains(&a.id)) {
-        assert!(a.new.iter().all(|f| full.contains(&f[..])) && a.new.len() == 15, "{:?}", a.new);
+        assert!(
+            a.new.iter().all(|f| full.contains(&f[..])) && a.new.len() == 15,
+            "{:?}",
+            a.new
+        );
     }
     let kinds = kinds();
     let names: Vec<&str> = kinds.iter().flatten().map(|n| &n[..]).collect();
@@ -141,7 +165,41 @@ fn all_full_years_and_nothing_else() {
 #[test]
 fn a_market_of_its_own_for_every_test() {
     // The same seed gives the same market, another one another.
-    let (a, b, c) = (market(Plant::Nothing, 1), market(Plant::Nothing, 1), market(Plant::Nothing, 2));
+    let (a, b, c) = (
+        market(Plant::Nothing, 1),
+        market(Plant::Nothing, 1),
+        market(Plant::Nothing, 2),
+    );
     assert!(a.coins == b.coins && a.coins != c.coins);
     drop(shelf(Plant::Nothing, 1));
+}
+
+/// The market has an outcome on every day, whatever coin happens to stand first: here one that dies, and after it one that began in
+/// October 2020 and has no 90 days behind it for a long time.
+#[test]
+fn the_market_doesn_t_hang_on_one_coin() {
+    let mut inputs = market(Plant::Nothing, 4);
+    for (k, first) in [(DEAD, "A0USDT"), (QUIET, "A1USDT")] {
+        let coin = inputs.coins.iter_mut().find(|c| c.name == made_up::name(k)).unwrap();
+        first.clone_into(&mut coin.name);
+    }
+    inputs.coins.sort_by(|a, b| a.name.cmp(&b.name));
+    let shelf = Shelf::given(inputs);
+    for id in ["D09", "D10", "D14"] {
+        let Work::Rows(rows) = Compared::new(ask(id), shelf.clone()).work(None).unwrap() else {
+            panic!()
+        };
+        let rows = rows.view();
+        let whole = || {
+            rows.iter()
+                .filter(|r| r.base.iter().chain(r.new).all(|x| x.is_finite()))
+        };
+        assert_eq!(
+            whole().filter(|r| r.y.is_nan()).count(),
+            0,
+            "{id}, of {}",
+            whole().count()
+        );
+        assert!(whole().count() > 1300, "{id}: {}", whole().count());
+    }
 }
