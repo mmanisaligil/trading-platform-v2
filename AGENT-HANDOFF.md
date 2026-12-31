@@ -67,6 +67,14 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
   user-triggered.
 - **`paper/` no longer changes.** The book ended on 2026-12-31 and its daily task is switched off.
 
+### The map (stages 1 and 2 of the roadmap), state of 2026-12-31
+- **Stage 1 is built and merged into `feat/lab`:** judge, table of facts, outcomes, costs, recorder, SIP against IEX, study 0. Only downloads are left (`claude/map-data`: minutes, seconds, Coinbase, depth); progress is what lies in `data/map/`.
+- **The recorder runs** since 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`. It ends with a reboot or when the app is quit. See it with
+  `data/recorder-program/recorder.exe status --into data/recorded`; start it again with the words at the top of `rust/crates/recorder/src/lib.rs`. No Windows task is installed (needs the user's yes).
+- **Stage 2:** the 88 questions are in `docs/research/map/QUESTIONS.md`, NOT frozen; `map/register.json` doesn't exist yet. **Nobody looks at a result on real data before it is frozen.** Studies are built on `claude/map-a` (A), `claude/map-stock-studies` (E07, D11, D12),
+  `claude/map-models` (B, most of C, D, I, Z), `claude/map-events` (C01, C02, C15, E, G). Not started: C11 to C14 and F. G03 can't be answered. Rules for them: `docs/research/map/briefs/studies.md`.
+- **Then:** merge, join the parts of `docs/research/map/register/` into `map/register.json`, `map check`, `map count`, freeze, commit, ask one question at a time in the main checkout, commit after each.
+
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,
   `../docs/` and `../keys/` (never open). `C:\M` is no longer used.

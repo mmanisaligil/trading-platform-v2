@@ -295,3 +295,8 @@ is right.
 
 From `rust/`: `cargo run -p map-core --example simulate -- <table>`, with one of `no-effect`, `moments`, `power`, `registers`, `fading`, `lines`, `lines-often`, `trees`,
 `trees-against-line`. A second word runs only the worlds with it in their name, for `no-effect` and `moments`. The seeds are fixed and the result doesn't depend on the number of threads. On three threads of a busy PC, in seconds: `no-effect` 199, `moments` 61, `registers` 123, `power` 159, `fading` 107, `lines` 40, `lines-often` 41, `trees` 35, `trees-against-line` 36.
+
+## Found while the studies were built
+
+- **The direction of a new fact** was read from the difference of both models. When the new fact is much like a base fact (the leader and the follower did almost the same), that difference follows the noise of the model without it, and a true
+  lead came out as "against" in 10 of 20 made-up markets: gate 2 would have refused it. Now it is the learned forecast with the fact alone raised from the bottom to the top of its range. Gains and p never depended on it. Test: `map-crypto/tests/leads.rs`.

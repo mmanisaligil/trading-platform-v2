@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "The part of the register for D11 and D12, by itself a whole register so that it can be checked. The definitions behind the words are at the top of rust/crates/map-stocks/src/breadth.rs.",
+  "families": {
+    "risk": { "share": 0.025 }
+  },
+  "folds": {
+    "stocks": [
+      { "learn": ["2016-01-01", "2018-01-01"], "score": ["2018-01-01", "2019-01-01"] },
+      { "learn": ["2016-01-01", "2019-01-01"], "score": ["2019-01-01", "2020-01-01"] },
+      { "learn": ["2016-01-01", "2020-01-01"], "score": ["2020-01-01", "2021-01-01"] },
+      { "learn": ["2016-01-01", "2021-01-01"], "score": ["2021-01-01", "2022-01-01"] }
+    ]
+  },
+  "facts": {
+    "index-and-stocks-today": [
+      "index-price-place-90d",
+      "stocks-rising-1d-place-90d",
+      "index-volatility-1d",
+      "index-volatility-1w",
+      "index-volatility-1m"
+    ],
+    "index-and-stocks-change": [
+      "index-price-change-3d",
+      "stocks-rising-1d-change-3d",
+      "index-price-change-3d-x-index-price-place-90d",
+      "index-price-change-3d-x-stocks-rising-1d-place-90d",
+      "stocks-rising-1d-change-3d-x-index-price-place-90d",
+      "stocks-rising-1d-change-3d-x-stocks-rising-1d-place-90d"
+    ]
+  },
+  "questions": [
+    {
+      "id": "D11",
+      "study": "D",
+      "family": "risk",
+      "asks": "S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 day?",
+      "measure": "chance",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "span": "1d",
+      "who": "SPY for the S&P 500; the 500 companies with the most dollar volume over the 60 sessions before, chosen anew every evening, dead ones included, funds left out",
+      "market": "stocks",
+      "moments": "The close of every session",
+      "outcome": "1 if SPY's logarithmic move, dividends given back, from its first price after the close to the next session's close is below minus one standard deviation of the one-session moves that ended in the last 30 sessions, else 0",
+      "folds": "stocks",
+      "least": 200,
+      "base": ["@index-and-stocks-today"],
+      "new": ["@index-and-stocks-change"]
+    },
+    {
+      "id": "D12",
+      "study": "D",
+      "family": "risk",
+      "asks": "S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 week?",
+      "measure": "chance",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "span": "1w",
+      "who": "SPY for the S&P 500; the 500 companies with the most dollar volume over the 60 sessions before, chosen anew every evening, dead ones included, funds left out",
+      "market": "stocks",
+      "moments": "The close of every session",
+      "outcome": "1 if SPY's logarithmic move, dividends given back, from its first price after the close to the close five sessions later is below minus one standard deviation of the five-session moves that ended in the last 30 sessions, else 0",
+      "folds": "stocks",
+      "least": 100,
+      "base": ["@index-and-stocks-today"],
+      "new": ["@index-and-stocks-change"]
+    }
+  ],
+  "described": [
+    {
+      "id": "D-strong-index",
+      "study": "D",
+      "asks": "The 7 days from 2018 to 2021 with a strong index and weak members",
+      "who": "SPY and the 500 busiest stocks",
+      "market": "stocks"
+    }
+  ]
+}

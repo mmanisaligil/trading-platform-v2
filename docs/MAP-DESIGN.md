@@ -64,10 +64,10 @@ For an event study without a model, `better` is the event's result in the expect
 
 | Folder | What | Written by |
 |---|---|---|
-| `data/map/open-interest/<COIN>.json` | Every 5 minutes: open interest, long/short ratios | `map-data` |
-| `data/map/depth/<COIN>/` | Book depth, one row a minute, 2023 | `map-data` |
-| `data/map/premium-1m/`, `spot-1s/`, `coinbase-1m/` | Gap by the minute; seconds of Bitcoin and Ether; Coinbase by the minute | `map-data` |
-| `data/map/first-days/` | Tardis, first day of each month: liquidations, best five prices | `map-data` |
+| `data/map/open-interest/<CONTRACT>.bin` | Every 5 minutes: open interest, long/short ratios | `map-data` |
+| `data/map/depth/<CONTRACT>.bin` | Book depth, one row a minute, 2023 | `map-data` |
+| `data/map/premium-1m/`, `futures-1m/`, `futures-1s/`, `spot-1s/`, `coinbase-1m/` | Gap and futures by the minute; seconds of Bitcoin and Ether; Coinbase by the minute | `map-data` |
+| `data/map/first-days/{liquidations,book,trades-1s}/` | Tardis, first day of each month: liquidations, best five prices, trades by the second. What is there and what its traps are: [DATA](research/map/DATA.md) | `map-data` |
 | `data/map/macro/` | Inflation forecasts, first published figures, positions of large traders | `map-data` |
 | `data/map/iex/`, `data/map/sip-1m/` | IEX bars; QQQ and UUP by the minute | `stock-feeds`, `map-data` |
 | `data/recorded/<day>/` | What the recorder saw | `recorder` |

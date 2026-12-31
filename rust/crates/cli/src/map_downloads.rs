@@ -30,6 +30,8 @@ const BUSIEST: usize = 25;
 const DEEP: usize = 52;
 /// Beside Bitcoin and Ether, for the book of a free day.
 const BOOKS: usize = 10;
+/// About two thirds of the line. The recorder shares it, and its books come late when a download fills it.
+const BYTES_A_SECOND: u32 = 4_000_000;
 const TWO: [&str; 2] = ["BTCUSDT", "ETHUSDT"];
 
 pub fn run(root: &Path, keys: &Path, words: &[&str], into: &Path) -> Result<(), String> {
@@ -62,7 +64,7 @@ pub fn run(root: &Path, keys: &Path, words: &[&str], into: &Path) -> Result<(), 
     // Each kind has its own folder and lock, so several can be fetched at once.
     let folder = Folder::open(&into.join(folder), false)?;
     let fetch = Fetch {
-        outside: &Internet::new(keys),
+        outside: &Internet::new(keys).at_most(BYTES_A_SECOND),
         folder: &folder,
         say: &|line| println!("{line}"),
     };

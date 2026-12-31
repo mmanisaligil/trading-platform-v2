@@ -4,7 +4,8 @@
 use std::{
     fmt,
     path::{Path, PathBuf},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    sync::Mutex,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use reqwest::{
@@ -213,12 +214,41 @@ pub struct Downloads {
     project: PathBuf,
     /// Tests send everything to a server on this PC instead.
     instead: Option<String>,
+    pace: Option<Pace>,
+}
+
+/// All answers together come at most this fast, so that a long download leaves room on the line.
+struct Pace {
+    bytes_a_second: f64,
+    /// When what was read so far may have been read.
+    free: Mutex<Instant>,
+}
+
+impl Pace {
+    async fn after(&self, bytes: usize) {
+        let until = {
+            let mut free = self.free.lock().expect("nothing panics while it holds this");
+            *free = (*free).max(Instant::now()) + Duration::from_secs_f64(bytes as f64 / self.bytes_a_second);
+            *free
+        };
+        tokio::time::sleep_until(until.into()).await;
+    }
 }
 
 impl Downloads {
     /// `project` is the folder that holds `.env`.
     pub fn new(project: &Path) -> Self {
         Self::at(project, keys::environment, None)
+    }
+
+    /// The same, but all answers together at most this fast.
+    #[must_use]
+    pub fn at_most(mut self, bytes_a_second: u32) -> Self {
+        self.pace = Some(Pace {
+            bytes_a_second: f64::from(bytes_a_second.max(1)),
+            free: Mutex::new(Instant::now()),
+        });
+        self
     }
 
     fn at(project: &Path, environment: keys::Environment, instead: Option<String>) -> Self {
@@ -236,6 +266,7 @@ impl Downloads {
             environment,
             project: project.to_owned(),
             instead,
+            pace: None,
         }
     }
 
@@ -266,7 +297,13 @@ impl Downloads {
             answer = self.client.get(to).send().await.map_err(|e| trouble(&e))?;
         }
         let (status, wait) = (answer.status().as_u16(), wait(answer.headers()));
-        let body = answer.bytes().await.map_err(|e| trouble(&e))?.to_vec();
+        let mut body = Vec::new();
+        while let Some(part) = answer.chunk().await.map_err(|e| trouble(&e))? {
+            body.extend_from_slice(&part);
+            if let Some(pace) = &self.pace {
+                pace.after(part.len()).await;
+            }
+        }
         Ok(Answer { status, body, wait })
     }
 }
@@ -395,6 +432,19 @@ mod tests {
             assert!(source.address().starts_with("https://") && source.address().ends_with(path));
         }
         fs::remove_dir_all(project).unwrap();
+    }
+
+    #[tokio::test]
+    async fn answers_together_keep_the_pace() {
+        let text = "x".repeat(30_000);
+        let ((one, _a), (two, _b)) = (server(reply("200 OK", "", &text)), server(reply("200 OK", "", &text)));
+        let mut slow = local(Path::new("."), &one).at_most(200_000);
+        let start = Instant::now();
+        assert_eq!(slow.get(Source::BinanceList, &[]).await.unwrap().body, text.as_bytes());
+        slow.instead = Some(two);
+        assert_eq!(slow.get(Source::BinanceList, &[]).await.unwrap().body.len(), 30_000);
+        // 60,000 bytes at 200,000 a second.
+        assert!(start.elapsed() >= Duration::from_millis(300), "{:?}", start.elapsed());
     }
 
     /// Alpaca's trading host also serves orders, positions and the account.
