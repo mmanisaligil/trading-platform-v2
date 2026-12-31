@@ -25,10 +25,10 @@ Within a family the bar is Benjamini-Yekutieli over all its questions, void and 
 | In units | Divided by the standard deviation of the same measurement over the 30 days before, again without the span that is measured |
 | Rest | A coin's logarithmic hourly move minus an intercept and its shares of Bitcoin's and Ether's moves, by least squares over the 60 days before. The shares are fixed at the decision and used for the outcome too |
 | Demand | (2 × market buying − trading volume) ÷ usual trading volume, in USDT. Spot and futures apart. "In its top 30%" means against the 720 hours before, counted in the direction of the move |
-| Open interest | Number of contracts, never dollars: otherwise the price itself is in it |
+| Open interest | Number of contracts, never dollars: otherwise the price itself is in it. Around outages of Binance it is partly summed or frozen: the coins and days listed for that in [DATA](DATA.md) count as missing, for events and equal moves alike. That list is made from open interest alone, without looking at prices |
 | Large move | A rest of at least 2.5 units within an hour. After one, the same coin counts again only when the span is over |
 | Equal moves | Five **earlier** large moves whose outcome was already over, in the same direction, without the condition that is asked about: the nearest in size, volatility before it and Bitcoin's move, each measured in units. Fewer than five: the event is left out |
-| Crowded longs | Average of funding, premium and long/short ratio, each in units |
+| Crowded longs | Average of funding and premium, each in units. The long/short ratio isn't in it: except for Bitcoin it begins only in December 2021 and would silently take two years from every question that uses this fact. It isn't a full-year fact for C16, C17, I and Z either |
 | Base | The base facts of the design page. **The fact that is asked about is never in it,** nor another form of it |
 | Line, trees | Ridge regression; small boosted trees. Settings, position size and seeds are those of the judge (`JUDGE.md`), chosen inside the learning years |
 | Missing | If one fact is missing, the moment is left out for **both** models. The share left out is on every page |
