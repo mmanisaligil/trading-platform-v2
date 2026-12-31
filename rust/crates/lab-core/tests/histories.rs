@@ -25,7 +25,10 @@ use serde_json::Value;
 static NODE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("histories.json")).unwrap());
 static LIST: LazyLock<String> = LazyLock::new(|| {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../lab/tests.jsonl");
-    fs::read_to_string(file).unwrap().replace("\r\n", "\n")
+    let text = fs::read_to_string(file).unwrap().replace("\r\n", "\n");
+    // The list only grows. The marks depend on how many tests it holds, so both languages begin with the same lines.
+    let lines = NODE["lines"].as_u64().unwrap() as usize;
+    text.split_inclusive('\n').take(lines).collect()
 });
 
 const AHEAD: i64 = DAY;
@@ -254,7 +257,7 @@ fn the_comparison_started_from_the_same_list() {
     assert_eq!(
         saved::hash(&*LIST),
         NODE["list"],
-        "run `node rust/oracle/histories.mjs` again"
+        "an old line of the test list has changed"
     );
 }
 

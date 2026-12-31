@@ -237,3 +237,27 @@ fn the_rules_are_all_sources_of_an_engine() {
     );
     assert!(stocks.is_sorted());
 }
+
+/// A paper book is tied to the whole program: every file of every part except tests and examples, and
+/// the library versions.
+#[test]
+fn everything_is_every_file_a_program_is_built_from() {
+    fn walk(root: &std::path::Path, folder: &str, found: &mut Vec<String>) {
+        for entry in fs::read_dir(root.join(folder)).unwrap().map(|e| e.unwrap()) {
+            let path = format!("{folder}/{}", entry.file_name().to_str().unwrap());
+            if !entry.file_type().unwrap().is_dir() {
+                found.push(path);
+            } else if entry.file_name() != "tests" && entry.file_name() != "examples" {
+                walk(root, &path, found);
+            }
+        }
+    }
+    let root = rules::repository(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let mut expected = ["rust/.cargo/config.toml", "rust/Cargo.lock", "rust/Cargo.toml"]
+        .map(str::to_owned)
+        .to_vec();
+    walk(&root, "rust/crates", &mut expected);
+    expected.sort();
+    assert!(expected.contains(&"rust/crates/cli/build.rs".to_owned()));
+    assert_eq!(rules::everything(&root).unwrap(), expected);
+}

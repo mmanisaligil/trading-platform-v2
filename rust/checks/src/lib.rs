@@ -34,25 +34,27 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
     ("feeds", &["jsnum", "net"], &["serde", "serde_json", "tokio"]),
     (
         "fetch",
-        &["lab-core", "net", "store"],
-        &["flate2", "serde", "serde_json", "tokio"],
+        &["jsnum", "lab-core", "net", "us-session"],
+        &["flate2", "futures-util", "serde", "serde_json", "sha2", "tokio"], // sha2 for its tests
     ),
     (
         "stocks-live",
         &["jsnum", "us-session"],
         &["serde", "serde_json", "sha2"],
     ),
-    // The one engine a paper book trades is added when there is a theory to trade.
+    // It knows no rules, so the window can show a book without getting the lab. The command line brings both together.
     ("paper", &["feeds", "jsnum"], &["serde", "serde_json", "sha2"]),
     (
         "cli",
         &[
             "fetch",
+            "jsnum",
             "lab-core",
             "lab-crypto",
             "lab-stocks",
             "macro-data",
             "net",
+            "paper",
             "store",
         ],
         &["rayon", "serde_json", "tokio"],

@@ -1,5 +1,9 @@
 //! The commands we type. Run them from the repository, for example `cargo run -r -p cli -- replay T14`.
 
+mod book;
+mod downloads;
+mod made_up;
+
 use std::{env, path::PathBuf, process::ExitCode, time::Instant};
 
 use lab_core::{
@@ -13,6 +17,7 @@ use lab_crypto::{dips::Dips, rollout::Rollout};
 use lab_stocks::{
     bonds::{AsLocked, Planned},
     index::TurnOfTheMonth,
+    rehearsal::{self, Rehearsal},
     weekly::Weekly,
 };
 use serde_json::Value;
@@ -25,6 +30,10 @@ lab count <id> ...      bets, dates and leak check; no result is shown
 lab lock <id> ...       hash the rules and count the test, for good
 lab find <id> ...       first period of locked theories
 lab confirm <id> ...    second period, once every locked theory had its first
+lab note <id> <text>    a remark on a test, for good
+lab void <id> <text>    withdraw a locked test that never gave a result; it still counts
+lab fetch               the downloads
+lab paper               paper books
 --list <file>           another test list, for example a copy
 --threads <n>           8 unless given";
 
@@ -39,7 +48,7 @@ struct Lab {
 
 fn main() -> ExitCode {
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(why) => {
             eprintln!("{why}");
             ExitCode::FAILURE
@@ -47,27 +56,53 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result<(), String> {
-    let here = env::current_dir().map_err(|e| e.to_string())?;
-    let root = rules::repository(&here).ok_or("run this inside the repository")?;
-    let (mut list, mut threads) = (root.join("lab/tests.jsonl"), THREADS);
-    let mut words = Vec::new();
+fn run() -> Result<ExitCode, String> {
+    let (mut list, mut now, mut threads) = (None, None, THREADS);
+    let (mut words, mut options) = (Vec::new(), downloads::Options::default());
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
         match arg.as_str() {
-            "--list" => list = value()?.into(),
+            "--list" => {
+                let file = PathBuf::from(value()?);
+                if !file.is_file() {
+                    return Err(format!("no test list {}", file.display())); // an empty one would count no earlier tests
+                }
+                list = Some(file);
+            }
+            "--into" => options.into = Some(value()?),
+            "--from" => options.from = Some(value()?),
+            "--to" => options.to = Some(value()?),
+            "--now" => now = Some(value()?),
+            "--refresh" => options.refresh = true,
             "--threads" => threads = value()?.parse().map_err(|_| "--threads needs a number")?,
+            _ if arg.starts_with("--") => return Err(format!("no option {arg}\n{HELP}")),
             _ => words.push(arg),
         }
     }
     let Some((command, ids)) = words.split_first() else {
         return Err(HELP.into());
     };
-    if command == "list" {
-        return show(&TestList::new(&list, &root, None));
+    if command == "paper" {
+        return book::run(ids, now.as_deref()); // a book may be run from anywhere
     }
-    if ids.is_empty() || !["replay", "count", "lock", "find", "confirm"].contains(&command.as_str()) {
+    if now.is_some() {
+        return Err("--now is for made-up paper books".into());
+    }
+    let here = env::current_dir().map_err(|e| e.to_string())?;
+    let root = rules::repository(&here).ok_or("run this inside the repository")?;
+    let list = list.unwrap_or_else(|| root.join("lab/tests.jsonl"));
+    match command.as_str() {
+        "list" => show(&TestList::new(&list, &root, None)),
+        "fetch" => downloads::run(&root, ids, &options),
+        "note" | "void" => remark(command, ids, &TestList::new(&list, &root, None)),
+        _ => theories(command, ids, root, list, threads),
+    }
+    .map(|()| ExitCode::SUCCESS)
+}
+
+fn theories(command: &str, ids: &[String], root: PathBuf, list: PathBuf, threads: usize) -> Result<(), String> {
+    if ids.is_empty() || !["replay", "count", "lock", "find", "confirm"].contains(&command) {
         return Err(HELP.into());
     }
     rayon::ThreadPoolBuilder::new()
@@ -79,6 +114,11 @@ fn run() -> Result<(), String> {
         root,
         list,
     };
+    // A made-up test would raise the marks of every real one.
+    let real = rules::repository(&lab.list.canonicalize().map_err(|e| e.to_string())?).is_some();
+    if real && ids.iter().any(|id| id == rehearsal::ID) && ["lock", "find", "confirm"].contains(&command) {
+        return Err("the rehearsal needs --list with a copy of the test list outside the repository".into());
+    }
     for id in ids {
         let (stocks, crypto) = (lab.data.open_stocks(), lab.data.open_crypto());
         match id.as_str() {
@@ -88,6 +128,7 @@ fn run() -> Result<(), String> {
             "T27" => lab.run(command, &AsLocked, &stocks)?,
             "T29" => lab.run(command, &Dips, &crypto)?,
             "T27-planned" if command == "count" => lab.run(command, &Planned, &stocks)?,
+            rehearsal::ID => lab.run(command, &Rehearsal, &stocks)?,
             _ => return Err(format!("no theory {id} for {command} in Rust")),
         }
     }
@@ -114,6 +155,25 @@ fn show(list: &TestList) -> Result<(), String> {
             text("id")
         );
     }
+    Ok(())
+}
+
+/// A line about a test that is already on the list.
+fn remark(command: &str, words: &[String], list: &TestList) -> Result<(), String> {
+    let (id, text) = words.split_first().ok_or(HELP)?;
+    let text = text.join(" ");
+    if text.trim().is_empty() {
+        return Err(HELP.into());
+    }
+    if list.read()?.find("lock", id).is_none() {
+        return Err(format!("no test {id} on the list"));
+    }
+    let row = if command == "note" {
+        list.note(id, &text)?
+    } else {
+        list.void(id, &text)?
+    };
+    println!("{}", line(&Value::Object(row)));
     Ok(())
 }
 
@@ -147,6 +207,9 @@ impl Lab {
             _ => return replay(theory, data, &list),
         };
         println!("{}", line(&Value::Object(row)));
+        if command == "lock" {
+            println!("tests so far: {}", list.read()?.tests());
+        }
         Ok(())
     }
 }
