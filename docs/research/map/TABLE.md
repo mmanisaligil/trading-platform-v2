@@ -25,7 +25,7 @@ Stocks, metals, indexes and stablecoins are left out by the list of `lab/crypto/
 
 ## Columns
 
-The percentages say in how many rows of busy coins the value is **missing**, by year. "95% from" is the first month from which it is known in at least 95% of these rows, all rows to the end of 2023 taken together; "never" means that no month will do: new listings become busy before they have the 60 days of a rest or the 90 days of a place, so those columns stay at 5 to 13% missing in every year. For the columns from Coinbase only the rows of Bitcoin and Ether count. Written by `cargo run --locked -p facts --example table`.
+The percentages say in how many rows of busy coins the value is **missing**, by year. "95% from" is the first month from which it is known in at least 95% of these rows, all rows to the end of 2023 taken together; "never" means that no month will do: new listings become busy before they have the 60 days of a rest or the 90 days of a place, so those columns stay at about 5 to 13% missing in each year from 2021 on. For the columns from Coinbase only the rows of Bitcoin and Ether count. Written by `cargo run --locked -p facts --example table`.
 
 <!-- columns: written by facts/examples/table.rs -->
 
