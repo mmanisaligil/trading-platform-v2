@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 44 | 1 | 0 | 7 | 0.021% |
+| money | 52 | 45 | 1 | 0 | 6 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 18 | 0 | 1 | 0 | 0.037% |
 
@@ -102,6 +102,7 @@ Nothing.
 | [E07](E07.md) | Stocks: rest after market, sector and size in the first half hour of the first session after results (time of filing at the SEC, sector and size as known the day before): does it go on until the close? Compared with equal first half hours of stocks without results. 2016 to 2021, SIP | +7.50 ± 6.58 bp | 13% | 10 of 16 | -6% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 32.0 bp |
 | [F01](F01.md) | Inflation above the Cleveland Fed's last forecast: do Bitcoin and Ether together fall from 5 minutes after the release on (and rise after a figure below it)? | +38.2 ± 29.1 bp | 9.9% | 9 of 16 | 179% | Not met: clears the bar of its family | 10.5 bp |
 | [F03](F03.md) | Does the size of the surprise improve the volatility forecast for the rest of the day, without the first five minutes? | -0.14 ± 0.084 QLIKE | 99% | 6 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
+| [G01](G01.md) | After a large fall with a drop of open interest in its top 10%: does the price come back more than after equal falls without it? From December 2021 | +14.9 ± 22.8 bp | 26% | 3 of 6 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 
 ## Without an answer
 
