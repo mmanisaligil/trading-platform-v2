@@ -3,6 +3,7 @@
 mod book;
 mod downloads;
 mod made_up;
+mod map_downloads;
 
 use std::{env, path::PathBuf, process::ExitCode, time::Instant};
 

@@ -90,7 +90,7 @@ impl<O: Outside> Fetch<'_, O> {
         self.folder.write(file, js::json(&Value::Array(rows)).as_bytes())
     }
 
-    async fn observations(&self, id: &str, query: &[(&str, &str)]) -> Result<Vec<Value>, String> {
+    pub(crate) async fn observations(&self, id: &str, query: &[(&str, &str)]) -> Result<Vec<Value>, String> {
         let query = [&[("series_id", id)], query, &[("file_type", "json")]].concat();
         let mut answer = self.json(id, Source::Fred, &query).await?;
         match answer.get_mut("observations").map(Value::take) {
