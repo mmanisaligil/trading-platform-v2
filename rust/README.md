@@ -75,12 +75,12 @@ the Rust tests. A new lock needs no run: `histories.mjs` begins with the first 8
 | `jsnum.mjs` | The number functions, a million values each |
 | `core.mjs` | Judge, leak check, account and learning models on made-up data, and T27's real days under today's judge |
 | `known.mjs` | The published results that `lab/proof.js` reproduces |
+| `fetch.mjs` | Every file that the JavaScript downloaders write, from the made-up servers in `servers.mjs`. No request leaves the PC |
 | `histories.mjs` | Made-up test histories: what the test list accepts and refuses |
 | `macro.mjs` | New York time, trading days, macro series and US sessions |
 | `lab.mjs T14 T18b T19 T27 T29` | Every bet and day of the five theories, and T29's fills. T14 takes a few minutes, the others 45 seconds together |
 | `futures.mjs` | Fingerprints of the two big price tables after the leak check has changed them |
 | `calendar.mjs` | The researchers' check of T27 with the corrected calendar |
-| `fetch.mjs` | Every file that the JavaScript downloaders write, from the made-up servers in `servers.mjs`. No request leaves the PC |
 
 `--check` compares without saving. `--dump` (for `jsnum` and `lab`) writes the full lists to `oracle/out/`, outside git, where a failing
 test finds the first difference.
