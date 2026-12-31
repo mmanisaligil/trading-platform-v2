@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "The part of the register for E07, by itself a whole register so that it can be checked. The definitions behind the words are at the top of rust/crates/map-stocks/src/results.rs.",
+  "families": {
+    "money": { "share": 0.05 }
+  },
+  "folds": {
+    "stocks-scored": [
+      { "score": ["2018-01-01", "2022-01-01"] }
+    ]
+  },
+  "facts": {},
+  "questions": [
+    {
+      "id": "E07",
+      "study": "E",
+      "family": "money",
+      "asks": "Stocks: rest after market, sector and size in the first half hour of the first session after results (time of filing at the SEC, sector and size as known the day before): does it go on until the close? Compared with equal first half hours of stocks without results. 2016 to 2021, SIP",
+      "measure": "gain",
+      "way": "events",
+      "side": 1,
+      "span": "6h",
+      "who": "The 550 US stocks with the most dollar volume over the 60 sessions before, chosen anew every evening, dead ones included, funds and stocks without a company at the SEC left out, each company once",
+      "market": "stocks",
+      "moments": "30 minutes after the opening of the first session that opens after the SEC accepted a Form 8-K with item 2.02. Amendments are left out, and so is a form within 30 days after another of the same company",
+      "outcome": "The rest from the first SIP price after the decision (at most 10 minutes later) to the close, in the direction of the first half hour's rest. Rest: the logarithmic move minus what a least-squares fit over that morning's other stocks without new results gives for the same sector, size (average dollar volume) and share of the market's moves (60 sessions)",
+      "event": "Every such session with a first half hour whose rest isn't zero, however small",
+      "equals": "Five earlier first half hours whose outcome was already over, at least two sessions before, of stocks with a company at the SEC and no results on that session or one beside it; the same direction; the nearest in size of the rest, volatility of the stock over the 30 sessions before and S&P 500's half hour, each in units. The size may differ by half a unit or a quarter of itself, the other two by one unit. Each serves three times at most. Fewer than five: the event is left out",
+      "folds": "stocks-scored",
+      "least": 200,
+      "least_days": 200
+    }
+  ],
+  "described": [
+    {
+      "id": "E07-volume-spread",
+      "study": "E",
+      "asks": "E07 by trading volume and by spread",
+      "who": "The events of E07; the spread is estimated from daily prices",
+      "market": "stocks"
+    }
+  ]
+}

@@ -9,7 +9,8 @@ const HELP: &str = "\
 map-stocks 0         E1, E2 and E3 without costs, against random entries (docs/research/map/0-stocks.md)
 map-stocks H1        what they decide from all exchanges and from IEX alone (docs/research/map/H1.md)
 map-stocks days      every day on which either side trades, as comma-separated lines
-map-stocks trades    every trade of the published test, as comma-separated lines";
+map-stocks trades    every trade of the published test, as comma-separated lines
+map-stocks count     what there is for E07, D11 and D12, without any result (docs/research/map/stock-studies-data.md)";
 
 fn run() -> Result<String, String> {
     let words: Vec<String> = env::args().skip(1).collect();
@@ -20,6 +21,7 @@ fn run() -> Result<String, String> {
         ["H1"] => feeds::report(&world()?),
         ["days"] => feeds::list(&world()?),
         ["trades"] => old_rules::list(&world()?),
+        ["count"] => map_stocks::count(),
         _ => Err(HELP.into()),
     }
 }
