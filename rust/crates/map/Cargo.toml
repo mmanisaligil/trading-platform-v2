@@ -21,3 +21,6 @@ map-stocks.workspace = true
 store.workspace = true
 rayon.workspace = true
 serde_json.workspace = true
+
+[build-dependencies]
+lab-core.workspace = true

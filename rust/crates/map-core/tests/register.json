@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "An example of the format, not the real register. Words at this level aren't covered by the hash.",
+  "families": {
+    "money": { "share": 0.05 },
+    "timing": { "share": 0.025 },
+    "risk": { "share": 0.025 }
+  },
+  "folds": {
+    "crypto": [
+      { "learn": ["2020-01-01", "2021-01-01"], "score": ["2021-01-01", "2022-01-01"] },
+      { "learn": ["2020-01-01", "2022-01-01"], "score": ["2022-01-01", "2023-01-01"] },
+      { "learn": ["2020-01-01", "2023-01-01"], "score": ["2023-01-01", "2024-01-01"] }
+    ],
+    "crypto-late": [
+      { "learn": ["2021-12-01", "2022-07-01"], "score": ["2022-07-01", "2023-01-01"] },
+      { "learn": ["2021-12-01", "2023-01-01"], "score": ["2023-01-01", "2023-07-01"] },
+      { "learn": ["2021-12-01", "2023-07-01"], "score": ["2023-07-01", "2024-01-01"] }
+    ],
+    "crypto-2023": [
+      { "learn": ["2023-01-01", "2023-07-01"], "score": ["2023-07-01", "2024-01-01"] }
+    ],
+    "crypto-all": [
+      { "score": ["2020-01-01", "2024-01-01"] }
+    ]
+  },
+  "facts": {
+    "base": ["move-span", "move-1d", "move-1w", "volatility", "btc-move-span", "eth-move-span", "volume-against-usual", "hour"]
+  },
+  "questions": [
+    {
+      "id": "A04",
+      "study": "A",
+      "family": "money",
+      "asks": "Does Bitcoin's move of the last hour say where Ether goes in the next one?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "Bitcoin leads, Ether follows",
+      "market": "crypto",
+      "moments": "Every full hour",
+      "outcome": "Ether's move over the next hour, entered at the first price after the decision",
+      "folds": "crypto",
+      "least": 200,
+      "base": ["@base"],
+      "new": ["btc-move-1h-in-units"]
+    },
+    {
+      "id": "D13",
+      "study": "D",
+      "family": "risk",
+      "asks": "Do changes of state improve tomorrow's volatility forecast?",
+      "measure": "risk",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "span": "1d",
+      "who": "The 50 busiest coins",
+      "market": "crypto",
+      "moments": "Every midnight UTC",
+      "outcome": "Volatility of the next 24 hours",
+      "folds": "crypto",
+      "least": 200,
+      "base": ["volatility-1d", "volatility-1w", "volatility-1m"],
+      "new": ["volatility-change-3d", "breadth-change-3d"]
+    },
+    {
+      "id": "D03",
+      "study": "D",
+      "family": "risk",
+      "asks": "Price up while open interest falls: does knowing it improve the stated chance of a fall of more than one unit?",
+      "measure": "chance",
+      "way": "adds",
+      "learner": "trees",
+      "side": 1,
+      "span": "1d",
+      "who": "The 50 busiest coins",
+      "market": "crypto",
+      "moments": "Every midnight UTC",
+      "outcome": "1 if the price falls by more than one unit within 24 hours, else 0",
+      "folds": "crypto-late",
+      "least": 200,
+      "base": ["@base"],
+      "new": ["open-interest-change-3d"]
+    },
+    {
+      "id": "F01",
+      "study": "F",
+      "family": "money",
+      "asks": "Inflation above the last forecast: do Bitcoin and Ether fall from five minutes after the release on?",
+      "measure": "gain",
+      "way": "events",
+      "side": -1,
+      "span": "4h",
+      "who": "Bitcoin and Ether together",
+      "market": "crypto",
+      "moments": "Five minutes after each release of the consumer price index",
+      "outcome": "Move over four hours times the expected direction",
+      "event": "First published figure (ALFRED) differs from the Cleveland Fed's last forecast before it",
+      "equals": "The same clock time on the five nearest weekdays without a release",
+      "folds": "crypto-all",
+      "least": 40,
+      "least_days": 40
+    }
+  ],
+  "described": [
+    {
+      "id": "B-table",
+      "study": "B",
+      "asks": "The review's table of breakouts with all its steps: events, chance that Ether rises, average gain, worst fall",
+      "who": "Bitcoin and Ether",
+      "market": "crypto"
+    }
+  ]
+}

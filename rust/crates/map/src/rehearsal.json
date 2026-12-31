@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "Made up. For rehearsals and tests only.",
+  "families": { "money": { "share": 0.05 }, "timing": { "share": 0.025 }, "risk": { "share": 0.025 } },
+  "folds": {
+    "usual": [
+      { "learn": ["2020-01-01", "2021-01-01"], "score": ["2021-01-01", "2022-01-01"] },
+      { "learn": ["2020-01-01", "2022-01-01"], "score": ["2022-01-01", "2023-01-01"] },
+      { "learn": ["2020-01-01", "2023-01-01"], "score": ["2023-01-01", "2024-01-01"] }
+    ],
+    "all": [{ "score": ["2020-01-01", "2024-01-01"] }]
+  },
+  "facts": { "base": ["last-move"] },
+  "questions": [
+    {
+      "id": "R1", "study": "R", "family": "money", "asks": "Does the signal that works add to the base?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "direction": 1, "span": "1d",
+      "who": "Five made-up coins", "market": "crypto", "moments": "Every midnight", "outcome": "The next day's move",
+      "folds": "usual", "least": 200, "base": ["@base"], "new": ["signal"]
+    },
+    {
+      "id": "R2", "study": "R", "family": "money", "asks": "Does noise add to the base?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1d",
+      "who": "Five made-up coins", "market": "crypto", "moments": "Every midnight", "outcome": "The next day's move",
+      "folds": "usual", "least": 200, "base": ["@base"], "new": ["signal"]
+    },
+    {
+      "id": "R3", "study": "R", "family": "money", "asks": "Does a fact add that knows tomorrow?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1d",
+      "who": "Five made-up coins", "market": "crypto", "moments": "Every midnight", "outcome": "The next day's move",
+      "folds": "usual", "least": 200, "base": ["@base"], "new": ["signal"]
+    },
+    {
+      "id": "R4", "study": "R", "family": "money", "asks": "Does a signal add that is fading?",
+      "measure": "gain", "way": "adds", "learner": "line", "side": 1, "span": "1d",
+      "who": "Five made-up coins", "market": "crypto", "moments": "Every midnight", "outcome": "The next day's move",
+      "folds": "usual", "least": 200, "base": ["@base"], "new": ["signal"]
+    },
+    {
+      "id": "R5", "study": "R", "family": "money", "asks": "Does the price rise after an event?",
+      "measure": "gain", "way": "events", "side": 1, "span": "1d",
+      "who": "One made-up coin", "market": "crypto", "moments": "Every ninth midnight", "outcome": "The next day's move",
+      "event": "Made up", "equals": "Nothing", "folds": "all", "least": 100
+    },
+    {
+      "id": "R6", "study": "R", "family": "money", "asks": "Does the price rise after a rare event?",
+      "measure": "gain", "way": "events", "side": 1, "span": "1d",
+      "who": "One made-up coin", "market": "crypto", "moments": "Every 200th midnight", "outcome": "The next day's move",
+      "event": "Made up", "equals": "Nothing", "folds": "all", "least": 40
+    }
+  ],
+  "described": [
+    { "id": "R-table", "study": "R", "asks": "How many made-up events are there?", "who": "One made-up coin", "market": "crypto" }
+  ]
+}
