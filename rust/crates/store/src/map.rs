@@ -34,6 +34,10 @@ use serde::Deserialize;
 
 use crate::{file, json, names, table};
 
+mod faults;
+
+pub use faults::{Fault, Reason, open_interest_faults};
+
 const SECOND: i64 = 1000;
 const MINUTE: i64 = 60 * SECOND;
 /// The first moment after the crypto years of the map, and after its stock years.
@@ -64,7 +68,8 @@ pub struct Interest {
     /// Number of contracts, which for `1000…` contracts are a thousand coins each.
     pub contracts: f32,
     pub dollars: f32,
-    /// Long ÷ short, by accounts of the 20% largest traders, by their positions, and by all accounts.
+    /// Long ÷ short, by accounts of the 20% largest traders, by their positions, and by all accounts. The first two are empty
+    /// for most of 2022, the last one is almost always there.
     pub top_accounts: f32,
     pub top_positions: f32,
     pub all_accounts: f32,
@@ -409,8 +414,29 @@ impl Map {
     }
 
     /// Every five minutes. A row stamped 12:00 is a snapshot taken about half a minute after 12:00, so it may be used from 12:05 on.
-    /// None when there is no file. Bitcoin from 2020-09-01, everything else from 2021-12-01.
+    /// None when there is no file. Bitcoin from 2020-09-01, everything else from 2021-12-01. Around outages the archive has zeros,
+    /// frozen numbers and partial sums: those rows (`open_interest_faults`) are missing here, only their ratios stay.
     pub fn open_interest(&self, contract: &str) -> Result<Option<Series<Interest>>, String> {
+        let Some(mut series) = self.open_interest_as_delivered(contract)? else {
+            return Ok(None);
+        };
+        let mut faults = open_interest_faults()?;
+        faults.retain(|f| f.contract == contract);
+        faults::leave_out(&mut series, &faults);
+        // Zero is never a true number, also where the list has no line for it.
+        for row in series
+            .rows
+            .iter_mut()
+            .filter(|r| r.contracts == 0.0 || r.dollars == 0.0)
+        {
+            row.contracts = f32::NAN;
+            row.dollars = f32::NAN;
+        }
+        Ok(Some(series))
+    }
+
+    /// The same with the faulty rows. Only for making the list of faults.
+    pub fn open_interest_as_delivered(&self, contract: &str) -> Result<Option<Series<Interest>>, String> {
         self.grid("open-interest", contract, 5 * MINUTE, 5 * MINUTE)
     }
 
