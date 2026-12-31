@@ -247,6 +247,7 @@ This is about the method. It can't bring T11 back.
 ### Gate 2: what counts as found
 
 **Result of 2027-01-01: nine real findings, all timing within a minute, none a trade of its own.** [GATE-2](research/map/GATE-2.md)
+**The user's decision of 2027-01-01: wait for new data.** The recorder collects for some months; no new research until then.
 
 **Real,** all of these:
 
@@ -322,7 +323,7 @@ How new data for T27, T29 and T32 could be followed: [FORWARD](research/2026-12-
 1. ~~Approve this roadmap.~~ Approved on 2026-12-31, with the word not to wait for further decisions. Until the user says otherwise: regular fees, the recorder on this PC, 10% and 25% in gate 3, no slower mandate.
 2. **The account's real fees:** one look at Binance's fee page, for crypto and stock contracts.
 3. **Where the recorder runs:** on this PC, which must then stay on, or on a server, which needs a separate yes.
-4. **Slower strategies:** no mandate (as now), or a one-page proposal.
+4. ~~Slower strategies, waiting, or ending the search.~~ Decided on 2027-01-01: wait for new data, no new research until then.
 
 ## 9. Every point of the review, and where it is
 

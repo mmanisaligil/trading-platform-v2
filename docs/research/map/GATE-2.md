@@ -39,4 +39,4 @@ These are averages over all moments. How much larger the gain is in the stronges
 
 ## What follows
 
-The roadmap, section 8: the same years aren't searched a second time. The choice between slower strategies, waiting for the recorder's months, or ending the search is the user's. The 46 described entries carry no verdict and can't change this result.
+The roadmap, section 8: the same years aren't searched a second time. **The user decided on 2027-01-01 to wait for new data:** the recorder collects for some months, and no new research is done until then. The 46 described entries carry no verdict and can't change this result; five were written before the pause (A01 to A05, later entry), and the rest stay unwritten.

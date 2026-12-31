@@ -231,3 +231,4 @@ Built on 2026-12-28 from the archived handoffs
 - All 88 questions were asked one at a time. Nine are real, all within a minute and at most 0.1 bp against costs of 10.5 to 24 bp. None of the 50 answered questions about money and none of the 18 about risk held.
 - 13 of the money questions had too little data to see even four times the cost. The nearest was F01, inflation surprises: +38 ± 29 bp on 48 releases.
 - The first of five sessions of Rust against JavaScript for stocks ended without a difference in 80 checks.
+- The user chose to wait: the recorder collects for some months, no new research until then. The descriptions (5 of 46 written) and the last download, which no question used, were stopped.
