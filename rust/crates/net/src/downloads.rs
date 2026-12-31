@@ -1,4 +1,4 @@
-//! Files and figures for the research lab. A caller names one of the sources below and adds query values. It never sees a
+//! Files and figures for the research lab and the Macro screen. A caller names one of the sources below and adds query values. It never sees a
 //! key, and no error from here contains a key or an address: the FRED key is part of the address.
 
 use std::{
@@ -58,6 +58,10 @@ pub enum Source<'a> {
     InflationForecasts,
     /// The CFTC's weekly positions in financial futures.
     TraderPositions,
+    /// Alternative.me's Fear & Greed index, one figure a day.
+    FearGreed,
+    /// CoinGecko's totals of the whole crypto market, with the share of each large coin.
+    CoinGlobal,
 }
 
 /// Where Tardis sends every request on to, with a signature that is good for a few minutes.
@@ -138,6 +142,8 @@ impl Source<'_> {
                 "/resource/gpe5-46if.json".into(),
                 Key::None,
             ),
+            Source::FearGreed => ("https://api.alternative.me", "/fng/".into(), Key::None),
+            Source::CoinGlobal => ("https://api.coingecko.com", "/api/v3/global".into(), Key::None),
         }
     }
 
@@ -365,7 +371,9 @@ mod tests {
         Downloads::at(project, |_| None, Some(address.to_owned()))
     }
 
-    const ALL: [(Source, &str); 18] = [
+    const ALL: [(Source, &str); 20] = [
+        (Source::FearGreed, "/fng/"),
+        (Source::CoinGlobal, "/api/v3/global"),
         (
             Source::Tardis("liquidations/2022/06/01/PERPETUALS"),
             "/v1/binance-futures/liquidations/2022/06/01/PERPETUALS.csv.gz",

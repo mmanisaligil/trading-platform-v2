@@ -10,10 +10,11 @@
 mod project;
 mod stocks;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use feeds::{
     alpaca::{Alpaca, Day, Moment, PageToken, Problem, Tickers},
+    background::Background,
     binance::Binance,
 };
 use tauri::{
@@ -23,20 +24,27 @@ use tauri::{
 };
 
 /// What the commands work with, or why there is nothing to work with.
-struct Desk(Result<(PathBuf, Alpaca), String>);
+struct Desk(Result<(PathBuf, Alpaca, Background), String>);
 
 impl Desk {
     fn open() -> Desk {
         let program = std::env::current_exe().ok();
         let folder = project::find(program.as_deref(), std::env::var_os(project::VARIABLE));
         Desk(folder.map(|folder| {
-            let alpaca = Alpaca::new(&folder);
-            (folder, alpaca)
+            let (alpaca, background) = (Alpaca::new(&folder), Background::new(&folder));
+            (folder, alpaca, background)
         }))
     }
 
     fn alpaca(&self) -> Result<&Alpaca, String> {
-        self.0.as_ref().map(|(_, alpaca)| alpaca).map_err(Clone::clone)
+        self.0.as_ref().map(|(_, alpaca, _)| alpaca).map_err(Clone::clone)
+    }
+
+    fn folder(&self) -> Result<&Path, String> {
+        self.0
+            .as_ref()
+            .map(|(folder, ..)| folder.as_path())
+            .map_err(Clone::clone)
     }
 }
 
@@ -68,20 +76,24 @@ async fn bars(
 
 #[tauri::command(async)]
 fn paper_ledger(desk: State<'_, Desk>) -> Result<Response, String> {
-    let (folder, _) = desk.0.as_ref().map_err(Clone::clone)?;
-    project::ledger(folder).map(Response::new)
+    project::ledger(desk.folder()?).map(Response::new)
 }
 
 #[tauri::command(async)]
 fn map_results(desk: State<'_, Desk>) -> Result<Response, String> {
-    let (folder, _) = desk.0.as_ref().map_err(Clone::clone)?;
-    project::map_results(folder).map(Response::new)
+    project::map_results(desk.folder()?).map(Response::new)
 }
 
 #[tauri::command(async)]
 fn recorder_status(desk: State<'_, Desk>) -> Result<Response, String> {
-    let (folder, _) = desk.0.as_ref().map_err(Clone::clone)?;
-    project::recorder_status(folder).map(Response::new)
+    project::recorder_status(desk.folder()?).map(Response::new)
+}
+
+/// The figures of the Macro screen. `again`: the user asks once more for those that failed.
+#[tauri::command]
+async fn macro_figures(desk: State<'_, Desk>, again: bool) -> Result<Response, String> {
+    let (.., background) = desk.0.as_ref().map_err(Clone::clone)?;
+    Ok(Response::new(background.figures(again).await))
 }
 
 /// The panel is one page. Its screens are the part after `#`.
@@ -145,6 +157,7 @@ fn main() {
             paper_ledger,
             map_results,
             recorder_status,
+            macro_figures,
             stocks::trading_days,
             stocks::stock_recon,
             stocks::stock_watch,

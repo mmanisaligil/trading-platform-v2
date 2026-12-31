@@ -16,7 +16,8 @@
 // address nor a path. In a browser they are the addresses that `npm run dev`
 // serves (tools/vite-alpaca-proxy.js). There is no order path in either.
 //
-// The stock hub's own questions, at the end, exist in the window only. Rust
+// macroFigures() exists in the window only: its FRED key never leaves the
+// program. So do the stock hub's own questions, at the end. Rust
 // reads the prices and calculates (rust/crates/stocks-live). In a browser, or
 // when the program was started with --stocks-in-javascript,
 // src/ui/stocks/in-js.js answers them instead.
@@ -85,6 +86,11 @@ async function projectFile(path) {
 }
 
 export const mapResults = async () => (app() ? command('map_results') : projectFile('map/results.json'));
+/** The program asks each source at its own pace. `again` asks sooner for the figures that failed. */
+export async function macroFigures({ again = false } = {}) {
+  if (!app()) throw new Error('The desktop app reads these figures. The browser version has no source for them.');
+  return command('macro_figures', { again });
+}
 export const recorderStatus = async () => (app() ? command('recorder_status') : projectFile('data/recorded/status.json'));
 
 // ── the stock hub, answered by Rust ─────────────────────────────

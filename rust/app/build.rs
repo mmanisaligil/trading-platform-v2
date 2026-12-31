@@ -10,6 +10,7 @@ fn main() {
             "paper_ledger",
             "map_results",
             "recorder_status",
+            "macro_figures",
             "trading_days",
             "stock_recon",
             "stock_watch",

@@ -9,6 +9,7 @@
     "allow-paper-ledger",
     "allow-map-results",
     "allow-recorder-status",
+    "allow-macro-figures",
     "allow-trading-days",
     "allow-stock-recon",
     "allow-stock-watch",

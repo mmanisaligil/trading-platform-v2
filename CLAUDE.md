@@ -144,7 +144,9 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
   - Research (the recorder's status and the map's results: `src/ui/research/`; the verdicts come from `map/results.json`,
     which the map's own program writes)
-  - Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
+  - Macro (rates, dollar, VIX, gold, Fear & Greed, Bitcoin dominance: `src/ui/macro/`). Background only: no scenario may
+    read it, and it never calls a figure good or bad. Rust asks the sources (`rust/crates/feeds/src/background.rs`), so it
+    works in the desktop app only
 - **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
   The stock hub has Stock Recon, Stock Watchdog (`src/ui/stocks/`: the day's candles, levels
   and the three setups with their verdicts) and the Order Ticket (manual entry; the panel only

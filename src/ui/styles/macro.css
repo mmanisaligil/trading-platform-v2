@@ -1,0 +1,16 @@
+/* MACRO: one table of background figures. No green or red here, because no value is good or bad. */
+.macro-table :is(.macro-name, .macro-about) { display: block; }
+.macro-table .macro-name { color: var(--text1); }
+.macro-table .macro-about { font-size: var(--fs-label); color: var(--text3); }
+.macro-table .macro-value { color: var(--text1); font-size: 14px; }
+.macro-table .macro-group th { background: var(--bg2); color: var(--text2); padding-top: 16px; border-right: none; border-bottom: 1px solid var(--border2); }
+.macro-table .macro-group:hover { background: none; }
+.macro-group span { position: sticky; left: 10px; }
+.macro-table .macro-fault { display: block; font-size: var(--fs-label); color: var(--yellow); white-space: normal; max-width: 220px; }
+.macro-line { padding-block: 2px; }
+.macro-spark { display: block; }
+.macro-spark path { fill: none; stroke: var(--cyan2); stroke-width: 1.5; stroke-linejoin: round; }
+.macro-spark circle { fill: var(--cyan2); }
+.macro-notes { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.macro-notes p { max-width: 90ch; margin-top: 4px; }
+.macro-link { font: inherit; color: var(--cyan); background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 2px 0; }

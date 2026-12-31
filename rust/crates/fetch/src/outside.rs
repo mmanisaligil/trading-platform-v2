@@ -81,7 +81,9 @@ fn distance(source: Source) -> (usize, i64) {
         | Source::CboeOldFuture(_)
         | Source::ShortSales(_)
         | Source::InflationForecasts
-        | Source::TraderPositions => (4, 100),
+        | Source::TraderPositions
+        | Source::FearGreed
+        | Source::CoinGlobal => (4, 100),
         Source::Tardis(_) => (5, 100),
         Source::CoinbaseBars(_) => (6, 300),
     }

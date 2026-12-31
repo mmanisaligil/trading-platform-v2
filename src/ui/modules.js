@@ -65,13 +65,9 @@ export const MODULES = [
     tag: 'READ-ONLY',
   },
   {
-    hub: 'crypto', id: 'macro', icon: '⬡', name: 'MACRO', color: 'var(--orange)', ready: false, phase: 6,
-    desc: 'DXY · 10Y · curve · Fed · gold · F&G · BTC.D · context only, unvalidated as a signal input',
-    tag: 'OPTIONAL',
-    plan: [
-      'The v0.8 macro server works; it would be ported with its TTL bugs fixed (M-05/M-06) and bound to localhost.',
-      'Shown as context. No scenario reads it, and none has been tested with it.',
-    ],
+    hub: 'crypto', id: 'macro', icon: '⬡', name: 'MACRO', color: 'var(--orange)', ready: true,
+    desc: 'Interest rates · dollar · VIX · gold · Fear & Greed · Bitcoin dominance · each with its past year',
+    tag: 'BACKGROUND · NOT A SIGNAL',
   },
   {
     hub: 'stocks', id: 'stockrecon', icon: '▣', name: 'STOCK RECON', color: 'var(--green)', ready: true,

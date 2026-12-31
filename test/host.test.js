@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 after(() => { globalThis.fetch = realFetch; delete globalThis.__TAURI__; });
 
-test('the six questions of both hubs are six commands, with plain values and no address', async () => {
+test('the seven questions of both hubs are seven commands, with plain values and no address', async () => {
   answer = async (name) => (name === 'calendar' ? [] : {});
   await fetchCalendar('2026-10-01', '2026-10-31');
   await fetchSnapshots(['NVDA', 'BRK.B']);
@@ -34,6 +34,7 @@ test('the six questions of both hubs are six commands, with plain values and no 
   await host.paperLedger();
   await host.mapResults();
   await host.recorderStatus();
+  await host.macroFigures();
   assert.deepEqual(asked, [
     ['calendar', { start: '2026-10-01', end: '2026-10-31' }],
     ['snapshots', { symbols: ['NVDA', 'BRK.B'] }],
@@ -41,6 +42,7 @@ test('the six questions of both hubs are six commands, with plain values and no 
     ['paper_ledger', undefined],
     ['map_results', undefined],
     ['recorder_status', undefined],
+    ['macro_figures', { again: false }],
   ]);
 });
 
@@ -76,7 +78,7 @@ test('a refusal reaches the screen as its own words, old data stays, and the nex
 test('the window may use exactly these commands, and only host.js talks to Tauri', () => {
   const file = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const { permissions, windows, remote } = JSON.parse(file('rust/app/capabilities/main.json'));
-  assert.deepEqual(permissions, ['calendar', 'snapshots', 'bars', 'paper-ledger', 'map-results', 'recorder-status', 'trading-days', 'stock-recon', 'stock-watch', 'ticket-contract', 'last-price', 'ticket-levels', 'ticket-plan'].map(c => `allow-${c}`));
+  assert.deepEqual(permissions, ['calendar', 'snapshots', 'bars', 'paper-ledger', 'map-results', 'recorder-status', 'macro-figures', 'trading-days', 'stock-recon', 'stock-watch', 'ticket-contract', 'last-price', 'ticket-levels', 'ticket-plan'].map(c => `allow-${c}`));
   assert.deepEqual([windows, remote], [['main'], undefined]);
   assert.deepEqual(fs.readdirSync(new URL('../rust/app/capabilities', import.meta.url)), ['main.json']);
   // The two Binance hosts are named in the adapter, in the content policy and in the web view's host list.

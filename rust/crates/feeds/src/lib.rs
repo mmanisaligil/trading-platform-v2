@@ -1,6 +1,7 @@
-//! Live Alpaca and Binance data for the panel and a future paper book.
+//! Live Alpaca and Binance data for the panel and a future paper book, and the figures of the Macro screen.
 
 pub mod alpaca;
+pub mod background;
 pub mod binance;
 
 /// What Stock Recon needs, asked for at the same moment. Each side can fail on its own.
