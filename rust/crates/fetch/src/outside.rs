@@ -55,7 +55,7 @@ impl Outside for Internet {
 
 /// Requests to one server keep a distance.
 #[derive(Debug, Default)]
-pub struct Turns([i64; 5]);
+pub struct Turns([i64; 7]);
 
 /// Which server a source belongs to, and the milliseconds between two requests.
 fn distance(source: Source) -> (usize, i64) {
@@ -72,7 +72,11 @@ fn distance(source: Source) -> (usize, i64) {
         | Source::CboeIndex(_)
         | Source::CboeFuture(_)
         | Source::CboeOldFuture(_)
-        | Source::ShortSales(_) => (4, 100),
+        | Source::ShortSales(_)
+        | Source::InflationForecasts
+        | Source::TraderPositions => (4, 100),
+        Source::Tardis(_) => (5, 100),
+        Source::CoinbaseBars(_) => (6, 300),
     }
 }
 
