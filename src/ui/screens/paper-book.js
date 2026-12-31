@@ -157,7 +157,7 @@ function sleeveCard(s, vm) {
       <div class="sleeve-top">
         <div class="state-badge ${vm.endedOn ? '' : STATE_CLS[s.st.state] ?? ''}">${vm.endedOn ? 'NO VERDICT' : s.st.state}</div>
         <div class="sleeve-reading">
-          ${vm.endedOn ? html`Ended <b>${vm.endedOn}</b>, before a verdict was due` : html`Trailing ${vm.book.windowDays}-day reading <b>${s.st.reading}</b>`} · reference ${r(s.reference)} ·
+          ${vm.endedOn ? 'Ended before a verdict was due' : html`Trailing ${vm.book.windowDays}-day reading <b>${s.st.reading}</b>`} · reference ${r(s.reference)} ·
           WATCH below ${r(s.reference * rule.watchBelowFrac, 3)} · KILL below 0
           <div class="dim">${s.referenceSource}</div>
         </div>

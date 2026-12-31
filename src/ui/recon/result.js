@@ -75,8 +75,8 @@ export function scanResult({ inBook, ...scope }) {
     for (const p of rec.pips) {
       const at = { symbol, code: p.code, dir: p.dir };
       if (isSetup(p)) setups.push({ ...at, kind: tf !== bookTf ? 'untested' : !bookRuns ? 'research' : inBook(symbol) ? 'signal' : 'outside' });
-      // While a book runs, a refusal is only a fact about it where it actually trades.
-      else if (isRefused(p) && (!bookRuns || (tf === bookTf && inBook(symbol)))) setups.push({ ...at, kind: 'refused' });
+      // A refusal is only named where setups were ever taken, and while a book runs only for its own pairs.
+      else if (isRefused(p) && tf === bookTf && (!bookRuns || inBook(symbol))) setups.push({ ...at, kind: 'refused' });
     }
   }
   const count = (k) => setups.filter(x => x.kind === k).length;

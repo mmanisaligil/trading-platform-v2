@@ -87,7 +87,8 @@ test('the scanner names S1 and S2 setups as research on every pair, never as a p
   const r = answer({ XYZ: refused });
   assert.deepEqual([r.head, r.kind, r.setups[0].kind], ['NO S1 OR S2 SETUP', 'refused', 'refused']);
   assert.match(r.detail, /1 setup below the minimum risk/);
-  const hour = answer({ BTC: setup }, { tf: '1h' });
+  const hour = answer({ BTC: setup, ETH: refused }, { tf: '1h' });
+  assert.equal(hour.setups.length, 1, 'the list holds what the head counts');
   assert.equal(hour.setups[0].kind, 'untested');
   assert.match(hour.detail, /untested: only 4h was ever on a paper book/);
   for (const x of [a, r, hour, answer({ BTC: none })]) assert.doesNotMatch(`${x.head} ${x.detail}`, /PAPER SIGNAL|the paper book trades/);
