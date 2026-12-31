@@ -78,7 +78,7 @@ Conditions, graded: distance of Bitcoin from its 20-day high, Bitcoin's volume, 
 | C10 | Bitcoin and Ether: does Coinbase's price against Binance's (US spot demand) add to the base? From 2021 | 4 h | + | M |
 | C11 | Depth within 1% on both sides, and its change over an hour. 2023, learning January to June, scored July to December; at least 150 dates | 1 h | + | M, **short** |
 | C12 | How much of the depth lost in the hour's largest minute was back 10 minutes later, both ended before the decision. Same months and dates as C11 | 1 h | + | M, **short** |
-| C13 | Order-flow imbalance from orders added, orders taken back and trades, each by itself. Free first days, learning on earlier years; at least 24 scored days | 1 min | + | T |
+| C13 | Order-flow imbalance from orders added, orders taken back and trades, each by itself. Free first days without 2020-01-01, whose stream is incomplete, learning on earlier years; at least 24 scored days | 1 min | + | T |
 | C14 | Plain imbalance of the best five prices, the same days | 1 min | + | T |
 | C15 | After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days | 1 h | + | M, **short** |
 | C16, C17 | All facts of study C with full years, trees: do they add to the base? | 4 h, 1 day | + | M |
@@ -106,6 +106,7 @@ added = the change of the same measurements over the last three days, and their 
 
 **Described, no bar:** how often a direction lasts after each change; the 7 days from 2018 to 2021 with a strong index and weak members.
 
+"All of these changes" in D13 to D17 are the changes for crypto that have full years: those of D01, D02 and D07 to D10. Open interest (D03 to D06) isn't among them, because it would silently take 2020 and 2021 away, and neither is the stock market of D11 and D12.
 All in family R, side +. D03 to D06 start in December 2021, with folds as in C05; D04 and D06 need 60 dates, D02, D08, D10 and D12 100.
 
 ## E. What the market doesn't explain (gain)
