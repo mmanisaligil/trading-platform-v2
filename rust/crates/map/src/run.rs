@@ -4,7 +4,7 @@ use std::{fmt::Write, fs, path::PathBuf};
 
 use lab_core::day::Day;
 use map_core::{
-    Description, Question, Register, Study, Way, Work,
+    Description, Question, Register, Study, Work,
     answers::{Answers, Log, Record},
     compare_fully,
     judge::{answer, coverage, mark},
@@ -199,9 +199,6 @@ impl Place {
                 );
             }
             _ => {}
-        }
-        if question.way == Way::Events {
-            text.push_str("The leak check covers which events are chosen, not their gains\n");
         }
         let _ = writeln!(text, "Leaks: {}", ready.leaks.len());
         for leak in ready.leaks.iter().take(10) {
