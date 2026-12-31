@@ -26,7 +26,7 @@ So "converting patterns into money" is the right question for the second group a
 
 - S8 (strong against weak coins) and S9 (funding) are portfolios and their files hold no trades. As recorded after costs: S8 weekly +15.9% a year at a Sharpe ratio of 0.25; S9 +11.1% a year, of which the costs and faults are described in its findings.
 - "Same coin, side and length" is the average over every start in the same quarter. It isn't quite fair where the exit decides how long a trade lasts: a trade that is stopped early is short because it lost. So a difference is a hint, not a test.
-- S1 did worse than simply holding, by 32 ± 12. That is mostly the bull market of 2020 and 2021, in which its stops threw it out.
+- S1 did worse than simply holding, by 32 ± 12. Why wasn't looked into; the point above about exits is one possible reason.
 - A trade that took half its profit early is off by 1 to 2 bp, because the file doesn't say what each half paid. Made by [0-crypto.mjs](0-crypto.mjs) from the runs of September 2026, on which everything had been tuned; a fresh sample would look worse.
 
 ## The locked tests before costs
