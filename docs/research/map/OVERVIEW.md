@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 13 | 0 | 1 | 5 | 0.037% |
+| risk | 19 | 14 | 0 | 1 | 4 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -89,6 +89,7 @@ Nothing.
 | [D11](D11.md) | S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 day? | +0.00078 ± 0.00037 Brier | 2.5% | 12 of 16 | 863% | Not met: clears the bar of its family | – |
 | [D12](D12.md) | S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 week? | -0.00023 ± 0.00023 Brier | 92% | 7 of 16 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D13](D13.md) | All of these changes together, 50 coins: do they add to today's state alone, for tomorrow's volatility? | +0.0021 ± 0.0020 QLIKE | 18% | 9 of 12 | 349% | Not met: clears the bar of its family | – |
+| [D14](D14.md) | All of these changes together: do they add to today's state alone, for tomorrow's spread between coins? | -0.0037 ± 0.0050 QLIKE | 80% | 2 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 
 ## Without an answer
 
