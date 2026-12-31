@@ -165,7 +165,7 @@ A longer age makes nothing more exact, it only makes the judge too sure. So it i
 | G02 | 0.1 ± 0.6 | 6.6 | 5.3 | 10 of 120 |
 | G04 | -3.1 ± 1.9 | 21.2 | 20.0 | 5 of 120 |
 
-**Nothing is handed out:** no average is much further than two of its errors from zero. **The judge's own error is up to a quarter too small where comparisons are shared** (C02, C15, E03, E04, G01, G02 most), and p ≤ 5% came out in 8 to 10% of these markets. **So the judge makes his error a quarter larger for every question about events** (decided 2026-12-31, built in `map-core` by the coordinating session; the table shows the error without it).
+**Nothing is handed out:** no average is much further than two of its errors from zero. **The judge's own error is up to a quarter too small where comparisons are shared** (C02, C15, E03, E04, G01, G02 most), and p ≤ 5% came out in 8 to 10% of the markets of C02, C15, E03, E04 and G02. **So the judge makes his error a quarter larger for every question about events** (decided 2026-12-31, built in `map-core` by the coordinating session). The table was made before that and shows the error without it; the command now shows it with it.
 
 ## How open words were read
 

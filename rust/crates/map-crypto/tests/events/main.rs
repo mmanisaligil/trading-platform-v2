@@ -97,11 +97,12 @@ const PLANTED: [(&str, f64, std::ops::Range<f64>); 12] = [
     ("E01", 120.0, 0.75..1.25),
     ("E02", 250.0, 0.65..1.35),
     ("E03", 350.0, 0.5..1.3),
-    ("E04", 350.0, 0.5..1.5),
+    // Stronger than E03: few dates in a short market, and the judge makes the error of event questions a quarter larger.
+    ("E04", 500.0, 0.5..1.5),
     ("E05", 120.0, 0.8..1.4),
     ("E06", 0.5, 16.0..32.0),
     // Every tenth unmarked fall has its condition by chance, and some marked ones have it not.
-    ("G01", 120.0, 0.4..1.1),
+    ("G01", 160.0, 0.4..1.1),
     // A third of the unmarked falls have its condition by chance.
     ("G02", 80.0, 0.3..0.9),
     ("G04", 400.0, 0.75..1.4),
