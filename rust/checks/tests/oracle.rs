@@ -67,7 +67,7 @@ fn every_comparison_file_matches_the_javascript_it_came_from() {
         }
     }
     assert_eq!(
-        files, 15,
+        files, 16,
         "a comparison file was added or is gone: change this number on purpose"
     );
     assert_eq!(old, Vec::<String>::new());
