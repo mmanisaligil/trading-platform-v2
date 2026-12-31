@@ -16,7 +16,8 @@ use map_crypto::leads::{
 /// The bar's hardest mark for the 17 questions about timing.
 const MARK: f64 = 0.000_43;
 
-fn smallest(asked: Asked) -> (usize, f64) {
+/// Decisions, dates that don't overlap, and the smallest visible effect.
+fn smallest(asked: Asked) -> (usize, usize, f64) {
     let source: Arc<dyn Source> = Arc::new(Disk::default());
     let scored = (Day::of(2021, 1, 1).start(), SHUT);
     let points: Vec<Point> = (Leads::new(asked, source).moments(&[scored], 0, None).iter())
@@ -27,19 +28,25 @@ fn smallest(asked: Asked) -> (usize, f64) {
             better: 0.0,
         })
         .collect();
-    let seen = coverage(&points, &asked.question(), MARK).smallest;
-    (points.len(), seen.expect("enough moments"))
+    let seen = coverage(&points, &asked.question(), MARK);
+    (points.len(), seen.dates, seen.smallest.expect("enough moments"))
 }
 
 fn main() -> Result<(), String> {
-    println!("Question: every, decisions, smallest visible effect in scatters of one date; the same without thinning");
+    println!(
+        "Question: every, decisions, dates that don't overlap, smallest visible effect in scatters of one date; the same without thinning"
+    );
     for asked in ASKED
         .into_iter()
         .filter(|a| a.every > 1 && a.pair != Pair::EtherBitcoin)
     {
-        let (n, thin) = smallest(asked);
-        let (all, whole) = smallest(Asked { every: 1, ..asked });
-        println!("{}: {}, {n}, {thin:.4}; {all}, {whole:.4}", asked.id, asked.every);
+        let (n, dates, thin) = smallest(asked);
+        let (all, all_dates, whole) = smallest(Asked { every: 1, ..asked });
+        println!(
+            "{}: {}, {n}, {dates}, {thin:.4}; {all}, {all_dates}, {whole:.4}",
+            asked.id, asked.every
+        );
+        println!("  cost by dates: {:.2}", (all_dates as f64 / dates as f64).sqrt());
     }
 
     let contracts = Disk::default().contracts()?;

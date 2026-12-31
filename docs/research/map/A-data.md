@@ -74,14 +74,14 @@ Time now: 18 s and 1.4 GB for A01, 26 s and 2.8 GB for A15, 4 to 24 s for the ot
 
 Every decision at 10 seconds would be 12.6 million rows a market, and every minute of 20 coins 42 million. The judge takes about 400 bytes and 6.5 microseconds a row, so about 4 million fit.
 
-| Questions | Kept | Scored moments | Without thinning | Cost |
+| Questions | Kept | Scored moments, dates | Without thinning: moments, dates | Smallest effect becomes larger by |
 |---|---|---|---|---|
-| A01, A08, A15 | every 7th | 1,351,542 | 9,460,799 | smallest effect 2.6 times as large (√7) |
-| A19 | every 13th minute | 121,292 | 1,576,799 | 3.6 times as large (√13) |
+| A01, A08, A15 | every 7th | 1,351,542, all of them dates | 9,460,799, 4,730,400 | 1.9 to 2.6 times |
+| A19 | every 13th minute | 121,292, all of them dates | 1,576,799, 788,400 | 2.5 to 3.6 times |
 
 - **The rule:** a decision is kept if its number since 1970 can be divided by 7 or 13. It was fixed before any answer and looks at nothing but the clock.
 - **Why 7 and 13:** neither divides a minute, an hour or a day, so every second of the minute, minute of the hour and hour of the day is kept equally often.
-- **What it costs:** printed by the tool for A01, 0.0061 instead of 0.0031 of one scatter; for A19, 0.028 instead of 0.008. The factors in the table are the better guide, because the printed numbers carry luck. The effect that can still be seen is far below the cost of a trade.
+- **What it costs:** the lower number is the root of the lost dates, the upper one that of the lost moments. Without thinning, an outcome ends a second or a minute after the next one begins, so the judge counts only every second one as a date of its own. Because so little overlaps, the truth lies between the two. The tool printed 0.0061 instead of 0.0031 of one scatter for A01, and 0.028 instead of 0.008 for A19.
 
 All other questions keep every decision.
 
@@ -122,7 +122,7 @@ Each question has one description: the same entry later, and how far bid and ask
 
 ## Count again
 
-From `rust/`, with the register in `map/register.json`:
+From `rust/`. `map count` needs the coordinator's `map/register.json` with [register/A.json](register/A.json) merged into it. These counts used a temporary register with placeholders for the other studies. Until every file is there, A01 to A18 can be counted only with `MAP_PARTIAL=1`.
 
 ```
 cargo run --release -p map -- count A19
