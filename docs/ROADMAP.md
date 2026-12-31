@@ -246,6 +246,8 @@ This is about the method. It can't bring T11 back.
 
 ### Gate 2: what counts as found
 
+**Result of 2027-01-01: nine real findings, all timing within a minute, none a trade of its own.** [GATE-2](research/map/GATE-2.md)
+
 **Real,** all of these:
 
 - it clears the bar of the **whole** register (section 3, point 5);

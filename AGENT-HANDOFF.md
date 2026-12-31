@@ -88,7 +88,8 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
   `data/recorder-program/recorder.exe status --into data/recorded`; start it again with the words at the top of `rust/crates/recorder/src/lib.rs`. No Windows task is installed (needs the user's yes).
 - **Stage 2: the 88 questions are FROZEN** since 2026-12-31, 23:32 (`map/register.json`, hash `3cd95ce5…`). Every study is built and merged; the words are in `docs/research/map/QUESTIONS.md`. 85 can be answered; F02 and G04 have too few dates, G03 is void (no free data). All 88 stay in the count.
   Eleven are at most "promising", because their data is too short: C05, C06, C11, C12, D03 to D06, E04, G01, G02. D17: a yes can also mean only that one coin is calmer.
-- **Now: asking.** One question at a time, only in the main checkout, from `rust/`: `cargo run --locked -r -p map -- ask <id>`, look at the page, commit `map/answers.jsonl` and `docs/research/map/` before the next one. No study is changed any more. `OVERVIEW.md` shows where it stands. After the last answer: gate 2 and the described entries.
+- **All 88 are asked (2027-01-01).** Result in `docs/research/map/GATE-2.md`: 9 real, all timing within a minute and at most 0.1 bp; money 0 of 50, risk 0 of 18. No trade of its own, so stage 3 is not begun. **Next is the user's choice** (ROADMAP, section 8): slower strategies, waiting for the recorder's months, or ending the search. The same years aren't searched again. The 46 described entries (`cargo run --locked -r -p map -- describe <id>`) carry no verdict.
+- **Stock comparison:** 1 of 5 sessions done (2026-12-31, 80 checks, no difference). Start `npm run trial` on 4, 5, 6 and 7 January 2027.
 
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,

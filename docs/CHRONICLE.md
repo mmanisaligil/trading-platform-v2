@@ -225,3 +225,9 @@ Built on 2026-12-28 from the archived handoffs
 - The last download the questions needed (order book depth, 167 contracts) ended at 23:18. All but G03 were counted, without a look into the future; F02 and G04 have too few dates.
 - G02 had been allowed comparisons twice as far away, because four coins gave only 47 dates. With all coins the usual distance gives 550, so the exception was taken back before the freeze, from counts alone.
 - Frozen at 23:32, with no result seen until then.
+
+## 2027-01-01, night: the map is answered
+
+- All 88 questions were asked one at a time. Nine are real, all within a minute and at most 0.1 bp against costs of 10.5 to 24 bp. None of the 50 answered questions about money and none of the 18 about risk held.
+- 13 of the money questions had too little data to see even four times the cost. The nearest was F01, inflation surprises: +38 ± 29 bp on 48 releases.
+- The first of five sessions of Rust against JavaScript for stocks ended without a difference in 80 checks.
