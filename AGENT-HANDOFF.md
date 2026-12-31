@@ -83,12 +83,12 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
 - **`paper/` no longer changes.** The book ended on 2026-12-31 and its daily task is switched off.
 
 ### The map (stages 1 and 2 of the roadmap), state of 2026-12-31
-- **Stage 1 is built and merged into `feat/lab`:** judge, table of facts, outcomes, costs, recorder, SIP against IEX, study 0. Only downloads are left (`claude/map-data`: minutes, seconds, Coinbase, depth); progress is what lies in `data/map/`.
+- **Stage 1 is built and merged into `feat/lab`:** judge, table of facts, outcomes, costs, recorder, SIP against IEX, study 0. All data that the 88 questions need is in `data/map/`; only books and trades of ten more coins on the free days still load, which no question uses.
 - **The recorder runs** since 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`. It ends with a reboot or when the app is quit. See it with
   `data/recorder-program/recorder.exe status --into data/recorded`; start it again with the words at the top of `rust/crates/recorder/src/lib.rs`. No Windows task is installed (needs the user's yes).
-- **Stage 2:** every study is built and merged. All 88 questions are in `docs/research/map/QUESTIONS.md` and `map/register.json` (joined from `docs/research/map/register/`), **NOT frozen. Nobody looks at a result on real data before that.**
-  A01 to A18 are counted too: enough dates, no leaks. Waiting for downloads: C11 and C12 (depth), G02 (counted again with all depth). G03, F02 and G04 can't be answered and stay in the count.
-- **Then:** the table of usable days into `DATA.md`, `cargo run --locked -p facts --example table` (commit TABLE.md, KINDS.md and full_years.rs together), `map count` for the waiting questions, `map freeze`, commit; ask one question at a time in the main checkout, commit after each.
+- **Stage 2: the 88 questions are FROZEN** since 2026-12-31, 23:35 (`map/register.json`, hash `3cd95ce5…`). Every study is built and merged; the words are in `docs/research/map/QUESTIONS.md`. 85 can be answered; F02 and G04 have too few dates, G03 is void (no free data). All 88 stay in the count.
+  Eleven are at most "promising", because their data is too short: C05, C06, C11, C12, D03 to D06, E04, G01, G02. D17: a yes can also mean only that one coin is calmer.
+- **Now: asking.** One question at a time, only in the main checkout, from `rust/`: `cargo run --locked -r -p map -- ask <id>`, look at the page, commit `map/answers.jsonl` and `docs/research/map/` before the next one. No study is changed any more. `OVERVIEW.md` shows where it stands. After the last answer: gate 2 and the described entries.
 
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,

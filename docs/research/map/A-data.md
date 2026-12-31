@@ -4,7 +4,7 @@ Counts from real data for A01 to A30 of [QUESTIONS](QUESTIONS.md), taken on 2026
 
 ## State of the data
 
-Complete since 2026-12-31, 21:51: futures and spot by the second for Bitcoin and Ether, 2020-01 to 2023-12, 48 months each and no day missing. Futures by the minute, QQQ and Coinbase were complete before. **All of A01 to A30 can be asked as soon as the register is frozen.**
+Complete since 2026-12-31, 21:51: futures and spot by the second for Bitcoin and Ether, 2020-01 to 2023-12, 48 months each and no day missing. Futures by the minute, QQQ and Coinbase were complete before. **All of A01 to A30 can be asked.**
 
 A study refuses to answer or count while a file is missing. Only `MAP_PARTIAL=1` lets it count what is there; never ask a question with it.
 

@@ -219,3 +219,9 @@ Built on 2026-12-28 from the archived handoffs
 - The user approved the merge of phases 3 and 4 and the first archive step. No conflicts. 64 files went to `archive/node-2026-12/`, one of them a copy of a test whose other half stays.
 - The user refused the first new roadmap as too narrow for their review. Claude had put off several of its points for lack of data without checking. Checked now: Binance's liquidations are free for the first day of each month since 2020 (Tardis), the
   Cleveland Fed publishes its daily inflation forecasts since 2013, and Alpaca has IEX history from mid-2020.
+
+## 2026-12-31, night: the 88 questions of the map are frozen
+
+- The last download the questions needed (order book depth, 167 contracts) ended at 23:18. All but G03 were counted, without a look into the future; F02 and G04 have too few dates.
+- G02 had been allowed comparisons twice as far away, because four coins gave only 47 dates. With all coins the usual distance gives 550, so the exception was taken back before the freeze, from counts alone.
+- Frozen at 23:35, with no result seen until then.

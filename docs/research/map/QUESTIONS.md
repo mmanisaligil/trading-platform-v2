@@ -1,6 +1,6 @@
 # The register of the map, in words
 
-**Second draft of 2026-12-31, not frozen.** Written before anyone looked at a result, and repaired after Codex had attacked it ([its review](codex-questions.md)): it counted events, and looked at nothing that came after them. `map/register.json` is made from this page. After freezing, a question can only be marked void, and it still counts.
+**Frozen on 2026-12-31.** Written before anyone looked at a result, and repaired after Codex had attacked it ([its review](codex-questions.md)): it counted events, and looked at nothing that came after them. `map/register.json` is made from this page. After freezing, a question can only be marked void, and it still counts.
 The studies are those of [ROADMAP](../../ROADMAP.md), stage 2; years, folds and words are those of [MAP-DESIGN](../../MAP-DESIGN.md).
 
 ## Three families, each with its own bar

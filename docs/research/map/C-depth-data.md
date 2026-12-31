@@ -4,7 +4,7 @@ Counts from real data, taken on 2026-12-31. How a fact goes together with what c
 
 ## Counts
 
-All 163 coins that were among the 50 busy ones at some time in 2023 have a file since 2026-12-31, 23:18. **Both can be asked as soon as the register is frozen.**
+All 163 coins that were among the 50 busy ones at some time in 2023 have a file since 2026-12-31, 23:18. **Both can be asked.**
 
 | | C11 | C12 | Needed |
 |---|---:|---:|---:|
