@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 32 | 0 | 0 | 20 | 0.021% |
+| money | 52 | 33 | 0 | 0 | 19 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -70,6 +70,7 @@ Nothing.
 | [C09](C09.md) | Demand added up over 1, 3 and 7 days: does it add to the base? | +0.35 ± 1.10 bp | 38% | 6 of 12 | -118% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 | [C10](C10.md) | Bitcoin and Ether: does Coinbase's price against Binance's (US spot demand) add to the base? From 2021. It is dollars against USDT, so moves of USDT itself are in it | +0.23 ± 0.33 bp | 24% | 4 of 8 | 59% | Not met: clears the bar of its family | 10.5 bp |
 | [C11](C11.md) | Depth within 1% on both sides, and its change over an hour: do they add to the base? 2023, learning January to June, scored July to December | -0.0061 ± 0.14 bp | 52% | 1 of 2 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days | 24.0 bp |
+| [C12](C12.md) | How much of the depth lost in the minute of the hour with the largest loss was back 10 minutes later, both ended before the decision: does it add to the base? Same months and dates as C11 | -0.073 ± 0.032 bp | 98% | 0 of 2 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days | 24.0 bp |
 
 ## Without an answer
 
