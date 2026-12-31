@@ -60,6 +60,11 @@ export const MODULES = [
     ],
   },
   {
+    hub: 'crypto', id: 'research', icon: '▤', name: 'RESEARCH', color: 'var(--orange)', ready: true,
+    desc: 'Recorder status · the map’s questions and what each one found, gains beside costs',
+    tag: 'READ-ONLY',
+  },
+  {
     hub: 'crypto', id: 'macro', icon: '⬡', name: 'MACRO', color: 'var(--orange)', ready: false, phase: 6,
     desc: 'DXY · 10Y · curve · Fed · gold · F&G · BTC.D · context only, unvalidated as a signal input',
     tag: 'OPTIONAL',

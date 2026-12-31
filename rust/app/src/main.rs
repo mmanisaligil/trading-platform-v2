@@ -72,6 +72,18 @@ fn paper_ledger(desk: State<'_, Desk>) -> Result<Response, String> {
     project::ledger(folder).map(Response::new)
 }
 
+#[tauri::command(async)]
+fn map_results(desk: State<'_, Desk>) -> Result<Response, String> {
+    let (folder, _) = desk.0.as_ref().map_err(Clone::clone)?;
+    project::map_results(folder).map(Response::new)
+}
+
+#[tauri::command(async)]
+fn recorder_status(desk: State<'_, Desk>) -> Result<Response, String> {
+    let (folder, _) = desk.0.as_ref().map_err(Clone::clone)?;
+    project::recorder_status(folder).map(Response::new)
+}
+
 /// The panel is one page. Its screens are the part after `#`.
 fn is_the_panel(url: &Url) -> bool {
     url.as_str().split('#').next() == Some("http://tauri.localhost/")
@@ -131,6 +143,8 @@ fn main() {
             snapshots,
             bars,
             paper_ledger,
+            map_results,
+            recorder_status,
             stocks::trading_days,
             stocks::stock_recon,
             stocks::stock_watch,

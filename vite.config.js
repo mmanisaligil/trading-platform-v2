@@ -12,6 +12,6 @@ import { alpacaProxy } from './tools/vite-alpaca-proxy.js';
 
 export default defineConfig({
   plugins: [alpacaProxy()],
-  server: { host: '127.0.0.1', port: 5190, strictPort: true, watch: { ignored: ['**/rust/**'] } },
+  server: { host: '127.0.0.1', port: 5190, strictPort: true, watch: { ignored: ['**/rust/**', '**/data/**'] } },
   preview: { host: '127.0.0.1', port: 5191, strictPort: true },
 });

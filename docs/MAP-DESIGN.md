@@ -59,6 +59,7 @@ For an event study without a model, `better` is the event's result in the expect
 
 **Order of work with the register:** `map check`, `map count` for every question, `map freeze`, commit both files in `map/`. Then for each question `map ask`, look at the page, commit `map/answers.jsonl` and the page **before the next one**. Start it with `cargo run -p map --`, never an old
 `map.exe`. Questions are asked in the main checkout only, one session at a time, never on a branch: the list of answers must stay one line of history.
+After each answer also run `cargo run --release -p map-core --example screen` and commit `map/results.json`: the panel's Research screen reads it, and a test fails while it is older than the answers.
 
 ## Data folders
 

@@ -10,7 +10,7 @@ const FOUR_H = intervalMs('4h');
 const PILL = {
   crypto: BOOK_RUNS
     ? ['paper', 'PAPER · NO LIVE ORDERS', 'Simulated fills only. The panel has no order path.']
-    : ['paper', 'RESEARCH · NO ORDER PATH', 'No paper book is running. The panel has no order path.'],
+    : ['paper', 'NO ORDER PATH', 'No paper book is running. The panel has no order path.'],
   stocks: ['paper', 'MANUAL ENTRY · NO ORDER PATH', 'The panel plans orders; you place them on Binance yourself.'],
 };
 

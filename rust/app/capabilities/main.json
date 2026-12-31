@@ -7,6 +7,8 @@
     "allow-snapshots",
     "allow-bars",
     "allow-paper-ledger",
+    "allow-map-results",
+    "allow-recorder-status",
     "allow-trading-days",
     "allow-stock-recon",
     "allow-stock-watch",

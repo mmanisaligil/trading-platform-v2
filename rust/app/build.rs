@@ -8,6 +8,8 @@ fn main() {
             "snapshots",
             "bars",
             "paper_ledger",
+            "map_results",
+            "recorder_status",
             "trading_days",
             "stock_recon",
             "stock_watch",

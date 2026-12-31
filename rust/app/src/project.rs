@@ -1,4 +1,4 @@
-//! The project folder: where `.env` and `paper/ledger.json` are. The page can't see it or change it.
+//! The project folder: where `.env`, `paper/ledger.json` and the files of the Research screen are. The page can't see it or change it.
 //!
 //! Started by a double-click, the program looks upwards from its own file. It passes over worktrees, because their
 //! ledger is an old copy and they have no keys. `TRADING_PLATFORM_DIR` names another folder.
@@ -39,19 +39,32 @@ fn is_main_checkout(folder: &Path) -> bool {
 
 /// The paper ledger as it is on disk, once it is known to be whole.
 pub fn ledger(project: &Path) -> Result<String, String> {
-    let text = fs::read_to_string(project.join("paper").join("ledger.json")).map_err(|e| match e.kind() {
-        std::io::ErrorKind::NotFound => "paper/ledger.json is missing from the project folder",
-        std::io::ErrorKind::InvalidData => DAMAGED,
-        _ => "the ledger file can't be read",
+    whole(project, "paper/ledger.json", "the ledger file")
+}
+
+/// The map's questions and verdicts, written by `map-core/examples/screen.rs`.
+pub fn map_results(project: &Path) -> Result<String, String> {
+    whole(project, "map/results.json", "the file with the map's results")
+}
+
+/// What the recorder last said about itself. It writes this every five seconds while it runs.
+pub fn recorder_status(project: &Path) -> Result<String, String> {
+    whole(project, "data/recorded/status.json", "the recorder's status file")
+}
+
+fn whole(project: &Path, file: &str, name: &str) -> Result<String, String> {
+    let damaged = || format!("{name} is damaged or was being written");
+    let text = fs::read_to_string(project.join(file)).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => format!("{file} is missing from the project folder"),
+        std::io::ErrorKind::InvalidData => damaged(),
+        _ => format!("{name} can't be read"),
     })?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     match serde_json::from_str::<BTreeMap<String, IgnoredAny>>(text) {
         Ok(_) => Ok(text.to_owned()),
-        Err(_) => Err(DAMAGED.to_owned()),
+        Err(_) => Err(damaged()),
     }
 }
-
-const DAMAGED: &str = "the ledger file is damaged or was being written";
 
 #[cfg(test)]
 mod tests {
@@ -105,10 +118,25 @@ mod tests {
         let file = project.join("paper/ledger.json");
         for bad in [&b""[..], b"{\"book\":", b"[]", b"\xff\xfe{}"] {
             fs::write(&file, bad).unwrap();
-            assert_eq!(ledger(&project).unwrap_err(), DAMAGED);
+            assert_eq!(
+                ledger(&project).unwrap_err(),
+                "the ledger file is damaged or was being written"
+            );
         }
         fs::write(&file, "\u{feff}{ \"r\": -1.50 }").unwrap();
         assert_eq!(ledger(&project).unwrap(), "{ \"r\": -1.50 }");
+        // The two files of the Research screen are read the same way, each under its own name.
+        assert_eq!(
+            recorder_status(&project).unwrap_err(),
+            "data/recorded/status.json is missing from the project folder"
+        );
+        fs::create_dir_all(project.join("map")).unwrap();
+        fs::write(project.join("map/results.json"), "{\"questions\":").unwrap();
+        assert!(
+            map_results(&project)
+                .unwrap_err()
+                .starts_with("the file with the map's results is damaged")
+        );
         fs::remove_dir_all(project).unwrap();
     }
 }

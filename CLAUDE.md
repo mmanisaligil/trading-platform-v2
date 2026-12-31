@@ -142,6 +142,8 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
   - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
   - Predictive Engine (the S2 compression watch plus live order flow: `src/ui/predictive/`;
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
+  - Research (the recorder's status and the map's results: `src/ui/research/`; the verdicts come from `map/results.json`,
+    which the map's own program writes)
   - Macro is an optional placeholder whose plan is in `src/ui/modules.js`.
 - **Hubs:** `#/crypto` and `#/stocks`. Modules carry a `hub` field (`src/ui/modules.js`).
   The stock hub has Stock Recon, Stock Watchdog (`src/ui/stocks/`: the day's candles, levels

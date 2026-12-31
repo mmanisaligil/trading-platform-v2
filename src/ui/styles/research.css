@@ -1,0 +1,30 @@
+/* RESEARCH: the recorder's status and the map's results. Panels, stats and tables are the shared ones. */
+.research-note { font-size: 13px; line-height: 1.5; color: var(--text2); margin-bottom: 10px; }
+.research-note code { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text1); overflow-wrap: anywhere; user-select: all; }
+.research-note .btn-ghost { height: 28px; padding-block: 0; margin-left: 6px; }
+.research-bad { color: var(--red); }
+.research-warn { color: var(--yellow); }
+.research-stats { margin-bottom: 6px; }
+.research-toggle { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); padding-left: 0; }
+.research-toggle:hover { color: var(--text1); }
+
+/* The counts are the filter: one filled number is the choice in force. */
+.map-summary { width: auto; }
+.map-summary td.num { padding: 2px 6px; }
+.map-count {
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--text1); background: var(--bg1); cursor: pointer;
+  border: 1px solid var(--border-ctl); border-radius: var(--radius); height: 28px; min-width: 48px; padding: 0 8px; text-align: right;
+}
+.map-count:hover { background: var(--bg4); }
+.map-count[aria-pressed="true"] { color: var(--bg0); background: var(--cyan); border-color: var(--cyan); }
+.map-zero { padding: 0 9px; color: var(--text3); }
+
+.map-title { margin-top: 20px; }
+.map-wrap { max-height: calc(100vh - 200px); }
+.map-table td { vertical-align: top; }
+.map-table .map-text { white-space: normal; min-width: 260px; line-height: 1.45; }
+.map-table .map-gain { color: var(--text1); }
+.map-help { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text2); }
+.map-help summary { font-family: var(--font-data); font-size: var(--fs-data); cursor: pointer; width: fit-content; min-height: 24px; }
+.map-help p { max-width: 75ch; margin-top: 6px; }
+@media (max-height: 620px) { .map-wrap { max-height: none; } }

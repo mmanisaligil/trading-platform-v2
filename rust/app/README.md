@@ -11,8 +11,8 @@ Build it with `npm run app`, not with `cargo build` alone: the program carries t
 
 - **Starting it:** double-click `trading-platform.exe`, or make a shortcut to it. Leave the program inside the project folder: it looks upwards from
   its own file for the main checkout, and passes over worktrees, whose ledger is an old copy. `TRADING_PLATFORM_DIR` names another folder.
-- **What it reads:** `.env`, the `.env` of the folder above, and `paper/ledger.json`. It writes to none of them.
-- **What the page can ask for:** the eleven commands in `capabilities/main.json`. A new one has to be added there, in `build.rs` and in
+- **What it reads:** `.env`, the `.env` of the folder above, `paper/ledger.json`, `map/results.json` and `data/recorded/status.json`. It writes to none of them.
+- **What the page can ask for:** the thirteen commands in `capabilities/main.json`. A new one has to be added there, in `build.rs` and in
   `src/adapters/host.js`.
 - **Who answers the stock hub:** Rust (`src/stocks.rs`). Started with `--stocks-in-javascript` (add it to the target of a shortcut), the window
   uses the JavaScript answers of the browser version instead. That is the way back while `npm run trial` compares the

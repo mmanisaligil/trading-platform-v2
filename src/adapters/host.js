@@ -2,12 +2,14 @@
 // ADAPTER · HOST: where the page runs, and who answers for it
 //
 // The only file that knows whether the panel is in the desktop window
-// (rust/app) or in a browser. Both offer these four questions:
+// (rust/app) or in a browser. Both offer these six questions:
 //
 //   calendar({ start, end })                       Alpaca calendar rows
 //   snapshots({ symbols })                         { ticker: snapshot }
 //   bars({ symbols, start, end, pageToken })       { bars, next_page_token }
 //   paperLedger()                                  paper/ledger.json
+//   mapResults()                                   map/results.json
+//   recorderStatus()                               data/recorded/status.json
 //
 // In the window they are Tauri commands. The program checks every value, picks
 // the address and adds the keys itself, so the page can send neither an
@@ -73,6 +75,17 @@ export async function paperLedger() {
   if (!res.ok) throw new Error(`ledger HTTP ${res.status}`);
   return res.json();
 }
+
+/** The dev server answers an unknown address with the page itself, so a missing file shows up as something other than JSON. */
+async function projectFile(path) {
+  const res = await fetch(`/${path}`, { cache: 'no-store' });
+  const data = res.ok ? await res.json().catch(() => null) : null;
+  if (data === null) throw new Error(`${path} is missing from the project folder, or damaged`);
+  return data;
+}
+
+export const mapResults = async () => (app() ? command('map_results') : projectFile('map/results.json'));
+export const recorderStatus = async () => (app() ? command('recorder_status') : projectFile('data/recorded/status.json'));
 
 // ── the stock hub, answered by Rust ─────────────────────────────
 

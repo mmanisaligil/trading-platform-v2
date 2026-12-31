@@ -16,6 +16,7 @@ import './styles/watchdog.css';
 import './styles/predictive.css';
 import './styles/stocks.css';
 import './styles/stock-watchdog.css';
+import './styles/research.css';
 
 import { moduleById, hubById } from './modules.js';
 import { mountNav } from './nav.js';
@@ -25,6 +26,7 @@ import { mountPaperBook } from './screens/paper-book.js';
 import { mountTradeRecon } from './screens/traderecon.js';
 import { mountWatchdog } from './screens/watchdog.js';
 import { mountPredictive } from './screens/predictive.js';
+import { mountResearch } from './screens/research.js';
 import { mountPlaceholder } from './screens/placeholder.js';
 import { mountHub } from './screens/hub.js';
 import { mountStockRecon } from './screens/stock-recon.js';
@@ -32,7 +34,7 @@ import { mountOrderTicket } from './screens/order-ticket.js';
 import { mountStockWatchdog } from './screens/stock-watchdog.js';
 
 const SCREENS = {
-  paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive,
+  paper: mountPaperBook, traderecon: mountTradeRecon, watchdog: mountWatchdog, predictive: mountPredictive, research: mountResearch,
   stockrecon: mountStockRecon, ticket: mountOrderTicket, stockwatch: mountStockWatchdog,
 };
 
