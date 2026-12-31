@@ -4,10 +4,11 @@ use std::{fmt::Write, fs, path::PathBuf};
 
 use lab_core::day::Day;
 use map_core::{
-    Description, Point, Question, Register, Study, Work,
+    Description, Question, Register, Study, Way, Work,
     answers::{Answers, Log, Record},
     compare_fully,
     judge::{answer, coverage, mark},
+    model::scored,
     page::{self, OVERVIEW, Results, State},
     register, study,
 };
@@ -99,17 +100,16 @@ impl Place {
         let file = self.register_file();
         let text = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let answers = self.answers();
-        if !answers.read()?.is_empty() {
-            return Err("a register was frozen already. It can't be done twice".into());
+        let register = Register::parse(&text)?;
+        let frozen = register::freeze(&text, today())?;
+        // The list comes first. If the program stops between the two, this can be repeated with the same register. The
+        // other way round, a deleted list would look like that too.
+        match answers.read()?.frozen() {
+            None => answers.freeze(&register, today())?,
+            Some(hash) if hash == register.hash => {}
+            Some(_) => return Err("another register was frozen already. It can't be done twice".into()),
         }
-        let mut register = Register::parse(&text)?;
-        // Already marked, but not in the list: the last attempt stopped halfway.
-        if !register.frozen {
-            let frozen = register::freeze(&text, today())?;
-            fs::write(&file, &frozen).map_err(|e| format!("{}: {e}", file.display()))?;
-            register = Register::parse(&frozen)?;
-        }
-        answers.freeze(&register, today())?;
+        fs::write(&file, &frozen).map_err(|e| format!("{}: {e}", file.display()))?;
         Ok(format!(
             "Frozen: {} questions, hash {}. Commit both files in map/.\n",
             register.questions.len(),
@@ -166,7 +166,7 @@ impl Place {
             Work::Points(points) => points.clone(),
             Work::Rows(rows) => {
                 missing(&mut text, question, rows);
-                scored(question, rows)
+                scored(&rows.view(), &question.folds, question)
             }
         };
         let c = coverage(&points, question, register.hardest_mark(question.family));
@@ -195,6 +195,9 @@ impl Place {
                 );
             }
             _ => {}
+        }
+        if question.way == Way::Events {
+            text.push_str("The leak check covers which events are chosen, not their gains\n");
         }
         let _ = writeln!(text, "Leaks: {}", ready.leaks.len());
         for leak in ready.leaks.iter().take(10) {
@@ -348,20 +351,6 @@ fn missing(text: &mut String, question: &Question, rows: &study::Rows) {
     }
 }
 
-/// The moments that would be scored, without their outcomes.
-fn scored(question: &Question, rows: &study::Rows) -> Vec<Point> {
-    (rows.view().iter())
-        .filter(|r| question.folds.iter().any(|f| f.score.0 <= r.t && r.t < f.score.1))
-        .filter(|r| r.y.is_finite() && r.base.iter().chain(r.new).all(|v| v.is_finite()))
-        .map(|r| Point {
-            t: r.t,
-            end: r.end,
-            key: r.key,
-            better: 0.0,
-        })
-        .collect()
-}
-
 fn percent(p: f64) -> String {
     format!("{:.3}", p * 100.0)
 }
@@ -513,7 +502,12 @@ mod tests {
         refused("doesn't follow");
         fs::remove_file(&answers).unwrap();
         refused("no such line");
-        // Freezing that stopped halfway can be finished.
+        assert!(folder.run("freeze").is_err(), "a lost list isn't replaced by a new one");
+        // Freezing that stopped between the two files can be finished, with the same register only.
+        fs::write(&answers, good_answers.lines().next().unwrap().to_owned() + "\n").unwrap();
+        fs::write(&register, &thawed).unwrap();
+        assert!(folder.run("freeze").unwrap_err().contains("another register"));
+        fs::write(&register, include_str!("rehearsal.json")).unwrap();
         folder.run("freeze").unwrap();
         folder.run("list").unwrap();
     }

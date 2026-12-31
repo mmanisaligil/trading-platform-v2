@@ -2,8 +2,10 @@
 
 use lab_core::day::{DAY, Day, HOUR};
 use map_core::{
-    Check, Cost, Point, Question, Register, Standing, Use, answer, bar, gate,
+    Check, Compared, Cost, Learner, Point, Question, Register, Standing, Use, answer, bar, gate,
+    gate::clears,
     judge::{Effort, answer_with, coverage, mark},
+    model::{FoldReport, Side},
     numbers::Rng,
 };
 
@@ -216,12 +218,22 @@ fn gate_two() {
     );
     assert_eq!(gate(&a, &q, false, None, None).standing, Standing::NotReal);
     // The asked direction is a reason of its own.
+    let learned = |direction| Compared {
+        direction,
+        ..Compared::default()
+    };
     let way = Question {
         direction: Some(1),
         ..q.clone()
     };
-    assert_eq!(gate(&a, &way, true, Some(1), None).standing, Standing::Real);
-    assert_eq!(gate(&a, &way, true, Some(-1), None).standing, Standing::NotReal);
+    assert_eq!(
+        gate(&a, &way, true, Some(&learned(Some(1))), None).standing,
+        Standing::Real
+    );
+    assert_eq!(
+        gate(&a, &way, true, Some(&learned(Some(-1))), None).standing,
+        Standing::NotReal
+    );
     assert_eq!(gate(&a, &way, true, None, None).standing, Standing::NotReal);
     // Looking both ways, a loss is a finding too.
     let both_ways = Question { side: 0, ..q.clone() };
@@ -229,6 +241,84 @@ fn gate_two() {
     assert_eq!(gate(&loss, &both_ways, true, None, None).standing, Standing::Real);
     let risk = question("D13");
     assert_eq!(gate(&a, &risk, true, None, None).becomes, Some(Use::PositionSize));
+}
+
+/// Trees have to beat the line, a missing last year leaves things open, and losing less isn't earning.
+#[test]
+fn what_the_second_model_asked_for() {
+    let q = question("A04");
+    let a = answer_with(&daily(8, 1095, |_| 0.5), &q, QUICK).unwrap();
+    let trees = Question {
+        learner: Some(Learner::Trees),
+        ..q.clone()
+    };
+    let with = |over_line| Compared {
+        over_line: Some(over_line),
+        ..Compared::default()
+    };
+    assert_eq!(gate(&a, &trees, true, Some(&with(0.1)), None).standing, Standing::Real);
+    assert_eq!(
+        gate(&a, &trees, true, Some(&with(-0.1)), None).standing,
+        Standing::NotReal
+    );
+
+    let mut short = daily(8, 1095, |_| 0.5);
+    short.retain(|p| p.t < Day::of(2023, 1, 1).start());
+    let without_2023 = answer_with(&short, &q, QUICK).unwrap();
+    assert_eq!(without_2023.last_year_kept.map(|k| k > 0.5), Some(true));
+    let open = gate(&without_2023, &q, true, None, None);
+    assert_eq!(open.checks[3].1, Check::NotPossible);
+    assert_eq!(open.standing, Standing::Promising);
+
+    let side = |result| Side {
+        settings: String::new(),
+        result,
+        money: None,
+    };
+    let losing = Compared {
+        folds: vec![FoldReport {
+            fold: q.folds[0],
+            learned: 1,
+            scored: 1,
+            over_border: 0,
+            plain: side(-1.0),
+            with: side(-0.5),
+        }],
+        ..Compared::default()
+    };
+    let cost = Cost {
+        bp: 0.01,
+        source: "Made up".into(),
+    };
+    let found = gate(&a, &q, true, Some(&losing), Some(&cost));
+    assert_eq!((found.standing, found.becomes), (Standing::Real, Some(Use::Input)));
+}
+
+/// Strong effects that fail another check don't lower the bar for the rest.
+#[test]
+fn the_other_checks_come_before_the_bar() {
+    let mut family = vec![(1e-9, Standing::NotReal); 26];
+    family.extend([(0.005, Standing::Real); 1]);
+    family.extend([(0.5, Standing::Real); 25]);
+    assert!(
+        bar(&family.iter().map(|f| f.0).collect::<Vec<_>>(), 0.05)[26],
+        "the plain bar lets it through"
+    );
+    assert!(!clears(&family, 0.05)[26]);
+    // Promising ones are held against both kinds, real ones only against their own.
+    let m = |rank| mark(rank, 3, 0.05);
+    let mixed = [
+        (m(1), Standing::Promising),
+        (m(2), Standing::Promising),
+        (m(3), Standing::Real),
+    ];
+    assert_eq!(clears(&mixed, 0.05), [true, true, false]);
+    let mixed = [
+        (m(1), Standing::Real),
+        (m(2), Standing::Promising),
+        (m(3), Standing::Promising),
+    ];
+    assert_eq!(clears(&mixed, 0.05), [true, true, true]);
 }
 
 /// One scored year can't show fading, and 549 days have no eight blocks of 90.

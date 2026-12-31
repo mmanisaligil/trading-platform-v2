@@ -81,14 +81,18 @@ impl Log {
         self.rows.iter().filter(move |r| r["event"] == event && r["id"] == id)
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.rows.is_empty()
+    /// The hash of the register that was frozen.
+    pub fn frozen(&self) -> Option<&str> {
+        self.rows.first().and_then(|r| r["hash"].as_str())
     }
 
     /// Is this the register that was frozen?
     pub fn belongs_to(&self, register: &Register) -> Result<(), String> {
         match self.rows.first() {
-            None if register.frozen => Err("the register says frozen, but the list of answers has no such line".into()),
+            None if register.frozen => Err(
+                "the register says frozen, but the list of answers has no such line: get map/answers.jsonl back from Git"
+                    .into(),
+            ),
             None => Ok(()),
             Some(first) if register.frozen && first["hash"] == register.hash.as_str() => Ok(()),
             Some(_) => Err("this isn't the register that was frozen".into()),
@@ -98,7 +102,14 @@ impl Log {
     /// All runs of a question. The first one counts.
     pub fn runs(&self, id: &str) -> Result<Vec<Record>, String> {
         self.of("answer", id)
-            .map(|r| serde_json::from_value(r["result"].clone()).map_err(|e| format!("the answer to {id}: {e}")))
+            .map(|r| {
+                let record: Record =
+                    serde_json::from_value(r["result"].clone()).map_err(|e| format!("the answer to {id}: {e}"))?;
+                if self.rows[0]["hash"] != record.register.as_str() {
+                    return Err(format!("the answer to {id} belongs to another register"));
+                }
+                Ok(record)
+            })
             .collect()
     }
 
@@ -151,7 +162,7 @@ impl Answers {
 
     pub fn freeze(&self, register: &Register, day: Day) -> Result<(), String> {
         self.add(|log| {
-            if !log.is_empty() {
+            if log.frozen().is_some() {
                 return Err("a register was frozen already. It can't be done twice".into());
             }
             Ok(object(

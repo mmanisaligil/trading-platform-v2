@@ -1,11 +1,12 @@
 //! What do new facts add to a plain base? Two models learn the same years in the same way, one of them without the new
 //! facts, and both are scored on the same later moments.
 //!
-//! The learners are `lab_core::learners`. Three things they leave open are settled here, the same for both models:
+//! The learners are `lab_core::learners`. Four things they leave open are settled here, the same for both models:
 //! - **Missing values.** The trees send them left while learning and right while forecasting, the line can't take them at
 //!   all. So a row with any missing fact is left out for both models, and counted.
 //! - **Outliers.** Facts are cut to the range between the lowest and highest thousandth of the learning years, and for
 //!   gains the learned outcomes too. The scored outcomes stay as they are.
+//! - **Copies.** The line sees of each new fact only what the base facts don't explain.
 //! - **Probabilities.** There is no logistic model. Both learners fit 0 and 1 by least squares, which is what the Brier
 //!   score measures, and their answer is cut to 1% to 99%.
 
@@ -66,7 +67,7 @@ pub struct Row<'a> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Side {
     pub settings: String,
-    /// Its own result: gain in bp for each moment and coin, or average loss.
+    /// Its own result: gain in bp for a moment, coins averaged, or average loss.
     pub result: f64,
     /// Gain only: average size of its positions, before both are brought to the same money.
     pub money: Option<f64>,
@@ -102,6 +103,10 @@ pub struct Compared {
     pub skipped: Vec<Fold>,
     /// Rows left out because a fact or the outcome is missing.
     pub missing: usize,
+    /// Of these, rows whose facts are known and whose outcome isn't. A coin that vanished may be among them.
+    pub no_outcome: usize,
+    /// Trees with the new facts: how much better they are than the straight line with the same facts.
+    pub over_line: Option<f64>,
     /// One new fact: did the learned model go with it (+1) or against it (-1)?
     pub direction: Option<i8>,
     /// Chance: stated against real frequencies, of the model with the new facts.
@@ -117,6 +122,9 @@ const LINE: [f64; 5] = [0.001, 0.01, 0.1, 1.0, 10.0];
 /// Number of trees and their depth.
 const TREES: [(usize, u32); 4] = [(60, 2), (200, 2), (60, 3), (200, 3)];
 const SEED: u32 = 11;
+/// A new fact of which the base facts leave less than this share of its scatter is a copy (99.75% explained). Cutting
+/// outliers alone leaves a rest of 1% to 2% of a sum of two.
+const COPY: f64 = 0.05;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Settings {
@@ -145,13 +153,6 @@ enum Fitted {
     Trees(Boost),
 }
 
-/// A model with everything it took from its learning rows.
-struct Learned {
-    fitted: Fitted,
-    /// The range that each fact is cut to.
-    ranges: Vec<(f32, f32)>,
-}
-
 /// Which facts a model sees.
 #[derive(Clone, Copy, PartialEq)]
 enum Sees {
@@ -176,9 +177,40 @@ fn range(values: &[f32]) -> (f32, f32) {
     (sample[cut], sample[sample.len() - 1 - cut])
 }
 
-impl Learned {
-    fn new(rows: &[&Row], y: &[f32], sees: Sees, settings: Settings) -> Self {
-        let width = rows[0].base.len() + if sees == Sees::All { rows[0].new.len() } else { 0 };
+/// How a model sees the facts of a row: cut to the range of its learning rows, and for the line each new fact only as far
+/// as the base facts don't explain it. So a copy of a base fact is nothing, and the line gives the base facts the same
+/// weights with and without the new ones. Otherwise a copy would already change how careful the line is with the base.
+struct Glasses {
+    ranges: Vec<(f32, f32)>,
+    /// What the base says about each new fact. None where nothing is left of it. Empty for trees.
+    explained: Vec<Option<Ridge>>,
+    base: usize,
+}
+
+impl Glasses {
+    fn look(&self, row: &Row, j: usize) -> f32 {
+        let cut = |j: usize| fact(row, j).clamp(self.ranges[j].0, self.ranges[j].1);
+        if j < self.base || self.explained.is_empty() {
+            return cut(j);
+        }
+        match &self.explained[j - self.base] {
+            Some(by_base) => (f64::from(cut(j)) - by_base.predict(cut)) as f32,
+            None => 0.0,
+        }
+    }
+}
+
+/// Learning rows, prepared once for all settings of a learner.
+struct Prepared<'a> {
+    glasses: Glasses,
+    columns: Vec<Vec<f32>>,
+    y: &'a [f32],
+}
+
+impl<'a> Prepared<'a> {
+    fn new(rows: &[&Row], y: &'a [f32], learner: Learner, sees: Sees) -> Self {
+        let base = rows[0].base.len();
+        let width = base + if sees == Sees::All { rows[0].new.len() } else { 0 };
         let mut columns: Vec<Vec<f32>> = (0..width).map(|j| rows.iter().map(|r| fact(r, j)).collect()).collect();
         let ranges: Vec<(f32, f32)> = columns.iter().map(|c| range(c)).collect();
         for (column, (low, high)) in columns.iter_mut().zip(&ranges) {
@@ -186,118 +218,138 @@ impl Learned {
                 *v = v.clamp(*low, *high);
             }
         }
-        let fitted = match settings {
-            Settings::Line(shrink) => Fitted::Line(fit_ridge(&columns, y, shrink)),
+        let mut explained = Vec::new();
+        if learner == Learner::Line && base > 0 {
+            let (of_base, of_new) = columns.split_at_mut(base);
+            for column in of_new {
+                let by_base = fit_ridge(of_base, column, 1e-6);
+                let before = scatter(column);
+                for (i, v) in column.iter_mut().enumerate() {
+                    *v = (f64::from(*v) - by_base.predict(|j| of_base[j][i])) as f32;
+                }
+                let left = scatter(column) > COPY * before;
+                if !left {
+                    column.fill(0.0);
+                }
+                explained.push(left.then_some(by_base));
+            }
+        }
+        Self {
+            glasses: Glasses {
+                ranges,
+                explained,
+                base,
+            },
+            columns,
+            y,
+        }
+    }
+
+    fn fit(&self, settings: Settings) -> Fitted {
+        match settings {
+            Settings::Line(shrink) => Fitted::Line(fit_ridge(&self.columns, self.y, shrink)),
             Settings::Trees(trees, depth) => Fitted::Trees(fit_boost(
-                &columns,
-                y,
+                &self.columns,
+                self.y,
                 &BoostRules {
                     trees,
                     depth,
-                    min_leaf: (rows.len() / 100).max(20),
+                    min_leaf: (self.y.len() / 100).max(20),
                     seed: SEED,
                     ..BoostRules::default()
                 },
             )),
-        };
-        Self { fitted, ranges }
-    }
-
-    fn forecast(&self, row: &Row) -> f64 {
-        let value = |j: usize| fact(row, j).clamp(self.ranges[j].0, self.ranges[j].1);
-        match &self.fitted {
-            Fitted::Line(line) => line.predict(value),
-            Fitted::Trees(trees) => trees.predict(value),
         }
     }
 }
 
-/// Learning rows with their outcomes as the learner sees them.
-struct Learning<'a> {
-    rows: Vec<&'a Row<'a>>,
-    y: Vec<f32>,
+fn scatter(values: &[f32]) -> f64 {
+    let n = values.len() as f64;
+    let mean = values.iter().fold(0.0, |s, &v| s + f64::from(v)) / n;
+    (values.iter().fold(0.0, |s, &v| s + (f64::from(v) - mean).powi(2)) / n).sqrt()
 }
 
-impl<'a> Learning<'a> {
-    fn new(rows: Vec<&'a Row<'a>>, measure: Measure) -> Self {
+fn forecast(fitted: &Fitted, glasses: &Glasses, row: &Row) -> f64 {
+    match fitted {
+        Fitted::Line(line) => line.predict(|j| glasses.look(row, j)),
+        Fitted::Trees(trees) => trees.predict(|j| glasses.look(row, j)),
+    }
+}
+
+/// Turns outcomes into what a learner is given. The limits come from the learning rows alone.
+#[derive(Clone, Copy)]
+enum Outcomes {
+    /// Gains, cut to this range.
+    Cut(f32, f32),
+    /// The logarithm of a volatility. Smaller ones count as this much, because 0 has no logarithm.
+    Log(f32),
+    AsTheyAre,
+}
+
+impl Outcomes {
+    fn new(rows: &[&Row], measure: Measure) -> Self {
         let mut y: Vec<f32> = rows.iter().map(|r| r.y).collect();
         match measure {
             Measure::Gain => {
                 let (low, high) = range(&y);
-                for v in &mut y {
-                    *v = v.clamp(low, high);
-                }
+                Self::Cut(low, high)
             }
             Measure::Risk => {
-                // A volatility of 0 has no logarithm: it counts as a hundredth of the middle one.
-                let mut sorted = y.clone();
-                sorted.sort_by(f32::total_cmp);
-                let floor = (sorted[sorted.len() / 2] * 0.01).max(f32::MIN_POSITIVE);
-                for v in &mut y {
-                    *v = jsnum::log(f64::from(v.max(floor))) as f32;
-                }
+                y.sort_by(f32::total_cmp);
+                Self::Log((y[y.len() / 2] * 0.01).max(f32::MIN_POSITIVE))
             }
-            Measure::Chance => {}
+            Measure::Chance => Self::AsTheyAre,
         }
-        Self { rows, y }
     }
 
-    /// How badly each setting forecasts the later half of the learning time, each quarter from what came before it.
-    fn errors(&self, learner: Learner, sees: Sees, time: (i64, i64)) -> Vec<f64> {
-        let quarter = (time.1 - time.0) / 4;
-        let pick = |keep: &dyn Fn(&Row) -> bool| -> Vec<usize> {
-            (0..self.rows.len()).filter(|&i| keep(self.rows[i])).collect()
-        };
-        let splits: Vec<(Vec<usize>, Vec<usize>)> = (2..4)
-            .map(|q| {
-                let (from, to) = (time.0 + q * quarter, time.0 + (q + 1) * quarter);
-                (
-                    pick(&|r| r.t < from && r.end <= from),
-                    pick(&|r| r.t >= from && r.t < to),
-                )
-            })
-            .filter(|(learn, check)| learn.len() >= FEWEST_ROWS / 4 && !check.is_empty())
-            .collect();
-        let error = |settings: Settings| -> f64 {
-            splits
-                .iter()
-                .map(|(learn, check)| {
-                    let rows: Vec<&Row> = learn.iter().map(|&i| self.rows[i]).collect();
-                    let y: Vec<f32> = learn.iter().map(|&i| self.y[i]).collect();
-                    let model = Learned::new(&rows, &y, sees, settings);
-                    check.iter().fold(0.0, |s, &i| {
-                        s + (f64::from(self.y[i]) - model.forecast(self.rows[i])).powi(2)
-                    })
-                })
-                .sum()
-        };
-        Settings::all(learner).into_iter().map(error).collect()
+    fn of(self, row: &Row) -> f32 {
+        match self {
+            Self::Cut(low, high) => row.y.clamp(low, high),
+            Self::Log(floor) => jsnum::log(f64::from(row.y.max(floor))) as f32,
+            Self::AsTheyAre => row.y,
+        }
     }
+}
 
-    /// What this learner says at each scored moment: a position, a volatility squared, or a probability.
-    fn says(&self, score: &[&Row], sees: Sees, settings: Settings, measure: Measure) -> Says {
-        let model = Learned::new(&self.rows, &self.y, sees, settings);
-        let over_learning = |f: &dyn Fn(&Row, f64) -> f64| {
-            self.rows.iter().fold(0.0, |s, r| s + f(r, model.forecast(r))) / self.rows.len() as f64
-        };
-        let values = match measure {
-            Measure::Gain => {
-                let usual = over_learning(&|_, f| f.abs());
-                let size = |f: f64| if usual > 0.0 { (f / usual).clamp(-1.0, 1.0) } else { 0.0 };
-                score.iter().map(|r| size(model.forecast(r))).collect()
-            }
-            Measure::Risk => {
-                // The average ratio over the learning rows is the factor with the smallest loss there.
-                let square = |f: f64| jsnum::exp(2.0 * f);
-                let factor = over_learning(&|r, f| f64::from(r.y).powi(2) / square(f));
-                (score.iter())
-                    .map(|r| (square(model.forecast(r)) * factor).max(f64::MIN_POSITIVE))
-                    .collect()
-            }
-            Measure::Chance => score.iter().map(|r| model.forecast(r).clamp(0.01, 0.99)).collect(),
-        };
-        Says { values, settings }
+/// The weight of each row when every moment counts the same, however many coins it has. Rows are in order of time.
+fn moment_weights(rows: &[&Row]) -> Vec<f64> {
+    let mut weights = vec![0.0; rows.len()];
+    let (mut from, mut moments) = (0, 0.0);
+    while from < rows.len() {
+        let coins = rows[from..].iter().take_while(|r| r.t == rows[from].t).count();
+        weights[from..from + coins].fill(1.0 / coins as f64);
+        from += coins;
+        moments += 1.0;
     }
+    for w in &mut weights {
+        *w /= moments;
+    }
+    weights
+}
+
+/// How badly each setting forecasts the later half of the learning time, each quarter from what came before it.
+fn errors(rows: &[&Row], learner: Learner, sees: Sees, time: (i64, i64), measure: Measure) -> Vec<f64> {
+    let all = Settings::all(learner);
+    let mut sums = vec![0.0; all.len()];
+    let quarter = (time.1 - time.0) / 4;
+    for q in 2..4 {
+        let (from, to) = (time.0 + q * quarter, time.0 + (q + 1) * quarter);
+        let learn: Vec<&Row> = rows.iter().copied().filter(|r| r.end <= from).collect();
+        let check: Vec<&Row> = rows.iter().copied().filter(|r| from <= r.t && r.t < to).collect();
+        if learn.len() < FEWEST_ROWS / 4 || check.is_empty() {
+            continue;
+        }
+        let outcomes = Outcomes::new(&learn, measure);
+        let y: Vec<f32> = learn.iter().map(|r| outcomes.of(r)).collect();
+        let prepared = Prepared::new(&learn, &y, learner, sees);
+        for (sum, settings) in sums.iter_mut().zip(&all) {
+            let fitted = prepared.fit(*settings);
+            for r in &check {
+                *sum += (f64::from(outcomes.of(r)) - forecast(&fitted, &prepared.glasses, r)).powi(2);
+            }
+        }
+    }
+    sums
 }
 
 /// The settings with the smallest error, the first of equals.
@@ -311,9 +363,79 @@ fn best(learner: Learner, errors: &[f64]) -> Settings {
     Settings::all(learner)[best]
 }
 
+/// What a model says at each scored moment: a position, a volatility squared, or a probability.
 struct Says {
     values: Vec<f64>,
     settings: Settings,
+    /// Gain: the average size of its positions in the learning years.
+    money: f64,
+}
+
+fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure: Measure) -> Says {
+    let learner = match settings {
+        Settings::Line(_) => Learner::Line,
+        Settings::Trees(..) => Learner::Trees,
+    };
+    let outcomes = Outcomes::new(learn, measure);
+    let y: Vec<f32> = learn.iter().map(|r| outcomes.of(r)).collect();
+    let prepared = Prepared::new(learn, &y, learner, sees);
+    let fitted = prepared.fit(settings);
+    let forecast = |r: &Row| forecast(&fitted, &prepared.glasses, r);
+    let weights = moment_weights(learn);
+    let over_learning =
+        |f: &dyn Fn(&Row, f64) -> f64| (learn.iter().zip(&weights)).fold(0.0, |s, (r, w)| s + w * f(r, forecast(r)));
+    let mut money = 0.0;
+    let values = match measure {
+        Measure::Gain => {
+            let usual = over_learning(&|_, f| f.abs());
+            let size = |f: f64| if usual > 0.0 { (f / usual).clamp(-1.0, 1.0) } else { 0.0 };
+            money = over_learning(&|_, f| size(f).abs());
+            score.iter().map(|r| size(forecast(r))).collect()
+        }
+        Measure::Risk => {
+            // The average ratio over the learning rows is the factor with the smallest loss there.
+            let square = |f: f64| jsnum::exp(2.0 * f);
+            let factor = over_learning(&|r, f| f64::from(r.y).powi(2) / square(f));
+            (score.iter())
+                .map(|r| (square(forecast(r)) * factor).max(f64::MIN_POSITIVE))
+                .collect()
+        }
+        Measure::Chance => score.iter().map(|r| forecast(r).clamp(0.01, 0.99)).collect(),
+    };
+    Says {
+        values,
+        settings,
+        money,
+    }
+}
+
+/// How many moments the learning years count for in [`same_money`], so that the first scored ones don't swing.
+const START: f64 = 60.0;
+
+/// Makes the larger positions smaller, so that both models have used the same money on average. At each moment only the
+/// positions before it count. Returns the average size of each before that.
+fn same_money(score: &[&Row], a: &mut Says, b: &mut Says) -> (f64, f64) {
+    let mut sums = (a.money * START, b.money * START);
+    let mut from = 0;
+    while from < score.len() {
+        let coins = score[from..].iter().take_while(|r| r.t == score[from].t).count();
+        let same = sums.0.min(sums.1);
+        for (values, sum) in [(&mut a.values, &mut sums.0), (&mut b.values, &mut sums.1)] {
+            let factor = if *sum > 0.0 { same / *sum } else { 0.0 };
+            let mut own = 0.0;
+            for size in &mut values[from..from + coins] {
+                own += size.abs();
+                *size *= factor;
+            }
+            *sum += own / coins as f64;
+        }
+        from += coins;
+    }
+    let moments = score.chunk_by(|a, b| a.t == b.t).count() as f64;
+    (
+        (sums.0 - a.money * START) / moments,
+        (sums.1 - b.money * START) / moments,
+    )
 }
 
 /// QLIKE, less the part that no forecast can change. Lower is better.
@@ -325,9 +447,27 @@ fn log_loss(y: f64, p: f64) -> f64 {
     -jsnum::log(if y > 0.5 { p } else { 1.0 - p })
 }
 
+/// Gain, or loss, of each row.
+fn results(score: &[&Row], says: &Says, measure: Measure) -> Vec<f64> {
+    (score.iter().zip(&says.values))
+        .map(|(r, &says)| {
+            let y = f64::from(r.y);
+            match measure {
+                Measure::Gain => says * y,
+                Measure::Risk => volatility_loss(y, says),
+                Measure::Chance => (says - y).powi(2),
+            }
+        })
+        .collect()
+}
+
 /// The improvement at each scored moment.
 pub fn compare(rows: &[Row], folds: &[Fold], model: Model, question: &Question) -> Vec<Point> {
     compare_fully(rows, folds, model, question).points
+}
+
+fn facts_known(r: &Row) -> bool {
+    r.base.iter().chain(r.new).all(|v| v.is_finite())
 }
 
 /// The rows without a gap, in order of time. The order decides the random halves that the trees see, so it must not depend
@@ -340,7 +480,7 @@ fn whole<'a>(rows: &'a [Row<'a>], measure: Measure) -> Vec<&'a Row<'a>> {
             r.base.len() == rows[0].base.len() && r.new.len() == rows[0].new.len(),
             "rows with different numbers of facts"
         );
-        if r.y.is_finite() && r.base.iter().chain(r.new).all(|v| v.is_finite()) {
+        if r.y.is_finite() && facts_known(r) {
             let fits = match measure {
                 Measure::Gain => true,
                 Measure::Risk => r.y >= 0.0,
@@ -354,12 +494,52 @@ fn whole<'a>(rows: &'a [Row<'a>], measure: Measure) -> Vec<&'a Row<'a>> {
     whole
 }
 
-/// The same with everything a page shows. Panics on rows that don't fit the measure: that is a fault of the study.
+/// The rows of one fold that count.
+struct Split<'a> {
+    learn: Vec<&'a Row<'a>>,
+    score: Vec<&'a Row<'a>>,
+    over_border: usize,
+}
+
+/// None when there is too little to learn from or nothing to score.
+fn split<'a>(whole: &[&'a Row<'a>], fold: &Fold) -> Option<Split<'a>> {
+    let inside = |(from, to): (i64, i64), t: i64| from <= t && t < to;
+    let before: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.learn, r.t)).collect();
+    let learn: Vec<&Row> = before.iter().copied().filter(|r| r.end <= fold.learn.1).collect();
+    let score: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.score, r.t)).collect();
+    let mut days: Vec<i64> = learn.iter().map(|r| r.t.div_euclid(DAY)).collect();
+    days.dedup();
+    let enough = learn.len() >= FEWEST_ROWS && days.len() >= FEWEST_DAYS && !score.is_empty();
+    enough.then(|| Split {
+        over_border: before.len() - learn.len(),
+        learn,
+        score,
+    })
+}
+
+/// The moments that [`compare`] will score, all with an improvement of 0. For counting before any result.
+pub fn scored(rows: &[Row], folds: &[Fold], question: &Question) -> Vec<Point> {
+    let whole = whole(rows, question.measure);
+    (folds.iter())
+        .filter_map(|fold| split(&whole, fold))
+        .flat_map(|s| s.score)
+        .map(|r| Point {
+            t: r.t,
+            end: r.end,
+            key: r.key,
+            better: 0.0,
+        })
+        .collect()
+}
+
+/// The same as [`compare`], with everything a page shows. Panics on rows that don't fit the measure: that is a fault of the
+/// study.
 pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Question) -> Compared {
     let measure = question.measure;
     let whole = whole(rows, measure);
     let mut all = Compared {
         missing: rows.len() - whole.len(),
+        no_outcome: rows.iter().filter(|r| facts_known(r) && !r.y.is_finite()).count(),
         ..Compared::default()
     };
     let (plain, with) = match model {
@@ -369,71 +549,65 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
     let mut goes_with = 0.0;
     let mut stated: Vec<(f64, f64)> = Vec::new();
     let mut losses = (0.0, 0.0);
+    let mut over_line: Vec<(f64, f64)> = Vec::new();
     for fold in folds {
-        let inside = |(from, to): (i64, i64), t: i64| from <= t && t < to;
-        let before: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.learn, r.t)).collect();
-        let learn: Vec<&Row> = before.iter().copied().filter(|r| r.end <= fold.learn.1).collect();
-        let score: Vec<&Row> = whole.iter().copied().filter(|r| inside(fold.score, r.t)).collect();
-        let mut days: Vec<i64> = learn.iter().map(|r| r.t.div_euclid(DAY)).collect();
-        days.dedup();
-        if learn.len() < FEWEST_ROWS || days.len() < FEWEST_DAYS || score.is_empty() {
+        let Some(Split {
+            learn,
+            score,
+            over_border,
+        }) = split(&whole, fold)
+        else {
             all.skipped.push(*fold);
             continue;
-        }
-        let over_border = before.len() - learn.len();
-        let learning = Learning::new(learn, measure);
-        let mut errors = [plain, with].map(|(learner, sees)| learning.errors(learner, sees, fold.learn));
+        };
+        let errors = |(learner, sees)| errors(&learn, learner, sees, fold.learn, measure);
+        let mut both = [errors(plain), errors(with)];
         if plain.0 == with.0 {
             // One learner: both models get the settings that serve them best together. Each with its own, useless facts
             // could win by leading to a more careful setting while the base is losing.
-            let together: Vec<f64> = errors[0].iter().zip(&errors[1]).map(|(a, b)| a + b).collect();
-            errors = [together.clone(), together];
+            let together: Vec<f64> = both[0].iter().zip(&both[1]).map(|(a, b)| a + b).collect();
+            both = [together.clone(), together];
         }
-        let mut a = learning.says(&score, plain.1, best(plain.0, &errors[0]), measure);
-        let mut b = learning.says(&score, with.1, best(with.0, &errors[1]), measure);
-        let n = score.len() as f64;
-        let mut money = (None, None);
-        if measure == Measure::Gain {
-            // The same money for both: the larger positions of the fold are made smaller. This uses the sizes of the
-            // forecasts in the scored years, never what came after them.
-            let average = |v: &[f64]| v.iter().fold(0.0, |s, x| s + x.abs()) / n;
-            let own = (average(&a.values), average(&b.values));
-            let same = own.0.min(own.1);
-            for (says, own) in [(&mut a, own.0), (&mut b, own.1)] {
-                for size in &mut says.values {
-                    *size *= if own > 0.0 { same / own } else { 0.0 };
-                }
+        let mut a = says(&learn, &score, plain.1, best(plain.0, &both[0]), measure);
+        let mut b = says(&learn, &score, with.1, best(with.0, &both[1]), measure);
+        let weights = moment_weights(&score);
+        let average = |v: &[f64]| v.iter().zip(&weights).fold(0.0, |s, (x, w)| s + x * w);
+        if model == Model::Adds(Learner::Trees) {
+            // Trees only count when they also beat the straight line with the same facts.
+            let line = best(Learner::Line, &errors((Learner::Line, Sees::All)));
+            let mut line = says(&learn, &score, Sees::All, line, measure);
+            let mut trees = Says {
+                values: b.values.clone(),
+                ..b
+            };
+            if measure == Measure::Gain {
+                same_money(&score, &mut line, &mut trees);
             }
-            money = (Some(own.0), Some(own.1));
+            let (line, trees) = (results(&score, &line, measure), results(&score, &trees, measure));
+            let better = average(&trees) - average(&line);
+            let better = if measure == Measure::Gain { better } else { -better };
+            let moments = score.chunk_by(|a, b| a.t == b.t).count() as f64;
+            over_line.push((better, moments));
         }
-        let result = |y: f64, says: f64| match measure {
-            Measure::Gain => says * y,
-            Measure::Risk => volatility_loss(y, says),
-            Measure::Chance => (says - y).powi(2),
-        };
-        let (mut sum_a, mut sum_b) = (0.0, 0.0);
+        let money = (measure == Measure::Gain).then(|| same_money(&score, &mut a, &mut b));
+        let (of_a, of_b) = (results(&score, &a, measure), results(&score, &b, measure));
         for (i, r) in score.iter().enumerate() {
-            let y = f64::from(r.y);
-            let (of_a, of_b) = (result(y, a.values[i]), result(y, b.values[i]));
-            sum_a += of_a;
-            sum_b += of_b;
+            let more = of_b[i] - of_a[i];
             all.points.push(Point {
                 t: r.t,
                 end: r.end,
                 key: r.key,
-                better: if measure == Measure::Gain {
-                    of_b - of_a
-                } else {
-                    of_a - of_b
-                },
+                better: if measure == Measure::Gain { more } else { -more },
             });
             if measure == Measure::Chance {
+                let y = f64::from(r.y);
                 stated.push((b.values[i], y));
                 losses.0 += log_loss(y, a.values[i]);
                 losses.1 += log_loss(y, b.values[i]);
             }
         }
         if let (Model::Adds(_), [_]) = (model, score[0].new) {
+            let n = score.len() as f64;
             let middle = score.iter().map(|r| f64::from(r.new[0])).sum::<f64>() / n;
             let moved: Vec<f64> = a.values.iter().zip(&b.values).map(|(a, b)| b - a).collect();
             let shift = moved.iter().sum::<f64>() / n;
@@ -441,19 +615,23 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
                 .map(|(r, moved)| (f64::from(r.new[0]) - middle) * (moved - shift))
                 .sum::<f64>();
         }
-        let side = |says: &Says, sum: f64, money| Side {
+        let side = |says: &Says, results: &[f64], money| Side {
             settings: says.settings.text(),
-            result: sum / n,
+            result: average(results),
             money,
         };
         all.folds.push(FoldReport {
             fold: *fold,
-            learned: learning.rows.len(),
+            learned: learn.len(),
             scored: score.len(),
             over_border,
-            plain: side(&a, sum_a, money.0),
-            with: side(&b, sum_b, money.1),
+            plain: side(&a, &of_a, money.map(|m| m.0)),
+            with: side(&b, &of_b, money.map(|m| m.1)),
         });
+    }
+    if !over_line.is_empty() {
+        let moments: f64 = over_line.iter().map(|x| x.1).sum();
+        all.over_line = Some(over_line.iter().map(|x| x.0 * x.1).sum::<f64>() / moments);
     }
     if goes_with != 0.0 {
         all.direction = Some(if goes_with > 0.0 { 1 } else { -1 });

@@ -61,6 +61,8 @@ pub struct Answer {
     /// Different days (UTC).
     pub days: usize,
     pub mean: f64,
+    /// The result of the worst single moment.
+    pub worst: f64,
     /// The largest of the block lengths.
     pub error: f64,
     /// The worst of blocks of 14, 30, 90 days.
@@ -411,7 +413,7 @@ pub fn coverage(points: &[Point], question: &Question, mark: f64) -> Coverage {
     let smallest = too_few.is_none().then(|| {
         (laid.spreads.iter()).fold(0.0, |most: f64, (length, s)| {
             let (_, needs) = s.p(0.0, question.side == 0, Effort::FULL, *length as u64);
-            most.max((needed(&needs, mark) + student_quantile(0.2, s.freedom())) * s.error)
+            most.max(visible(needed(&needs, mark), s.freedom()) * s.error)
         })
     });
     Coverage {
@@ -428,6 +430,12 @@ pub fn coverage(points: &[Point], question: &Question, mark: f64) -> Coverage {
         smallest,
         too_few,
     }
+}
+
+/// How many errors a true effect has to be for 80% of all samples to reach `needed` errors. The error is only estimated, so
+/// there is luck in it too (the usual approximation of the noncentral t distribution).
+fn visible(needed: f64, freedom: f64) -> f64 {
+    needed + 0.841_621 * (1.0 + needed * needed / (2.0 * freedom)).sqrt()
 }
 
 /// How many errors a mean needs at this p-value, between the values of [`TAIL`] or beyond them on a line through the
@@ -495,6 +503,7 @@ pub fn answer_with(points: &[Point], question: &Question, effort: Effort) -> Res
         dates,
         days,
         mean: all,
+        worst: moments.iter().fold(f64::INFINITY, |w, m| m.better.min(w)),
         error: blocks.iter().fold(0.0, |e, b| b.error.max(e)),
         p: blocks.iter().fold(0.0, |p, b| b.p.max(p)),
         blocks,
@@ -512,8 +521,7 @@ impl Answer {
     /// The smallest true effect that a test at this p-value finds in 80% of all cases.
     pub fn smallest(&self, mark: f64) -> f64 {
         self.blocks.iter().fold(0.0, |most, b| {
-            let luck = student_quantile(0.2, (b.effective - 1.0).max(1.0));
-            most.max((needed(&b.needs, mark) + luck) * b.error)
+            most.max(visible(needed(&b.needs, mark), (b.effective - 1.0).max(1.0)) * b.error)
         })
     }
 }

@@ -5,8 +5,8 @@
 
 use lab_core::day::{DAY, Day, HOUR};
 use map_core::{
-    Answer, Family, Learner, Market, Measure, Model, Point, Question, Row, Standing, Way, bar, compare_fully, folds,
-    gate,
+    Answer, Family, Learner, Market, Measure, Model, Point, Question, Row, Standing, Way, compare_fully, folds, gate,
+    gate::{candidate, clears},
     judge::{Effort, answer_with},
     numbers::Rng,
 };
@@ -66,12 +66,14 @@ enum World {
     ChangingVolatility,
     /// 1 day in 50 loses 49 times what the others gain.
     RareLosses,
+    /// 1 day in 500 loses 499 times what the others gain, so one sample in nine has no such day.
+    HiddenLosses,
     /// Autocorrelated, heavy tails, changing volatility and 10 coins together.
     All,
 }
 
 impl World {
-    const EVERY: [World; 9] = [
+    const EVERY: [World; 10] = [
         World::Independent,
         World::Autocorrelated,
         World::LongMemory,
@@ -80,6 +82,7 @@ impl World {
         World::HeavyTails,
         World::ChangingVolatility,
         World::RareLosses,
+        World::HiddenLosses,
         World::All,
     ];
 
@@ -93,6 +96,7 @@ impl World {
             World::HeavyTails => "heavy tails (t, 3 df)",
             World::ChangingVolatility => "changing volatility",
             World::RareLosses => "small gains, rare large losses",
+            World::HiddenLosses => "small gains, losses almost never",
             World::All => "all of it, 10 coins",
         }
     }
@@ -152,6 +156,8 @@ impl World {
                 };
                 let better = if self == World::RareLosses {
                     0.3 * rng.normal() + if rng.draw() < 0.02 { -7.0 } else { 1.0 / 7.0 }
+                } else if self == World::HiddenLosses {
+                    0.1 * rng.normal() + if rng.draw() < 0.002 { -22.4 } else { 22.4 / 499.0 }
                 } else {
                     own * size
                 };
@@ -325,10 +331,10 @@ fn power() {
     );
     println!("|---|---|---:|---:|---:|---:|---:|---:|");
     let one_sided = question(1);
-    let mut cases = vec![(World::Overlapping, When::Daily, 400)];
+    let mut cases = vec![(World::Overlapping, When::Daily, 200)];
     for when in When::EVERY {
-        cases.push((World::Independent, when, 2000));
-        cases.push((World::All, when, 2000));
+        cases.push((World::Independent, when, 400));
+        cases.push((World::All, when, 400));
     }
     for (case, (world, when, turns)) in cases.into_iter().enumerate() {
         let size = stated(world, when, 2, case);
@@ -369,7 +375,7 @@ fn power() {
 /// Whole families of 52 questions that share a part of their luck.
 fn registers() {
     println!(
-        "| 52 questions, bar at 5% | Registers | with a false finding | false among the findings, on average | true effects found |"
+        "| 52 questions, bar at 5%, all of gate 2 | Registers | with a false finding | false among the findings, on average | true effects found |"
     );
     println!("|---|---:|---:|---:|---:|");
     let one_sided = question(1);
@@ -384,14 +390,14 @@ fn registers() {
     .into_iter()
     .enumerate()
     {
-        let turns = 500usize;
+        let turns = 200usize;
         let results: Vec<(usize, usize)> = (0..turns)
             .into_par_iter()
             .map(|turn| {
                 let mut rng = seeded(3, case, turn);
                 let common: Vec<f64> = (0..1095).map(|_| rng.student(4) / 2f64.sqrt()).collect();
                 let own = (1.0f64 - together * together).sqrt();
-                let ps: Vec<f64> = (0..52)
+                let family: Vec<(f64, Standing)> = (0..52)
                     .map(|q| {
                         let effect = if q < true_ones { size * times } else { 0.0 };
                         let points: Vec<Point> = common
@@ -408,10 +414,14 @@ fn registers() {
                                 }
                             })
                             .collect();
-                        answer_with(&points, &one_sided, QUICK).map_or(1.0, |a| a.p)
+                        let answer = answer_with(&points, &one_sided, QUICK).expect("enough days");
+                        (answer.p, candidate(&answer, &one_sided, None))
                     })
                     .collect();
-                let found = bar(&ps, 0.05);
+                // Gate 2 as a whole: the other checks, then the bar.
+                let found: Vec<bool> = (clears(&family, 0.05).iter().zip(&family))
+                    .map(|(clear, (_, standing))| *clear && *standing == Standing::Real)
+                    .collect();
                 let right = found[..true_ones].iter().filter(|&&f| f).count();
                 (right, found.iter().filter(|&&f| f).count() - right)
             })
@@ -622,6 +632,16 @@ fn lines() {
     models(5, Model::Adds(Learner::Line), &cases, 5);
 }
 
+/// Many more repetitions of the worlds without any information, for the far end of p.
+fn lines_often() {
+    let cases = [
+        (Measure::Gain, Link::Nothing, NOTHING, 3000),
+        (Measure::Gain, Link::BaseTurns, TURNS, 3000),
+        (Measure::Chance, Link::Copy, COPY, 3000),
+    ];
+    models(9, Model::Adds(Learner::Line), &cases, 2);
+}
+
 fn trees() {
     let cases = [
         (Measure::Gain, Link::Nothing, NOTHING, 60),
@@ -641,13 +661,14 @@ fn trees_against_line() {
 }
 
 fn main() {
-    let tables: [(&str, fn()); 8] = [
+    let tables: [(&str, fn()); 9] = [
         ("no-effect", no_effect),
         ("moments", no_effect_moments),
         ("power", power),
         ("registers", registers),
         ("fading", fading),
         ("lines", lines),
+        ("lines-often", lines_often),
         ("trees", trees),
         ("trees-against-line", trees_against_line),
     ];

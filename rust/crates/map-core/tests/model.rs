@@ -99,6 +99,94 @@ fn both_models_use_the_same_money() {
     }
 }
 
+/// A copy of a base fact, and a sum of two, change nothing at all.
+#[test]
+fn copies_add_nothing() {
+    for (measure, outcome) in [
+        (
+            Measure::Gain,
+            (|a, _, noise| 100.0 * (0.2 * a + noise)) as fn(f64, f64, f64) -> f64,
+        ),
+        (Measure::Risk, |a, _, noise| 100.0 * f64::exp(0.3 * a + 0.4 * noise)),
+        (Measure::Chance, |a, _, noise| {
+            f64::from(u8::from(0.4 * a + noise > 0.6))
+        }),
+    ] {
+        let q = question(measure);
+        let copies: Vec<Made> = made(11, 5, outcome)
+            .into_iter()
+            .map(|m| Made {
+                new: [2.0 * m.base[0] + m.base[1]],
+                ..m
+            })
+            .collect();
+        let points = compare(&rows(&copies), &q.folds, LINE, &q);
+        assert_eq!(points.len(), 5 * 1094);
+        // Cutting outliers bends the sum of two a little.
+        let largest = points.iter().fold(0.0, |w: f64, p| p.better.abs().max(w));
+        let size = if measure == Measure::Gain { 100.0 } else { 1.0 };
+        assert!(largest < 0.05 * size, "{measure:?}: {largest}");
+    }
+}
+
+/// What comes later in a scored year doesn't change the positions before it.
+#[test]
+fn positions_use_no_later_forecasts() {
+    let q = question(Measure::Gain);
+    let now = made(12, 3, |a, new, noise| 100.0 * (0.1 * a + 0.1 * new + noise));
+    let cut = Day::of(2021, 7, 1).start();
+    let other: Vec<Made> = made(12, 3, |a, new, noise| 100.0 * (0.1 * a + 0.1 * new + noise))
+        .into_iter()
+        .map(|m| {
+            if m.t >= cut {
+                Made {
+                    new: [0.0],
+                    base: [0.0; 2],
+                    ..m
+                }
+            } else {
+                m
+            }
+        })
+        .collect();
+    let until = |made: &[Made]| -> Vec<_> {
+        let mut points = compare(&rows(made), &q.folds[..1], LINE, &q);
+        points.retain(|p| p.t < cut);
+        points
+    };
+    assert_eq!(until(&now), until(&other));
+}
+
+/// Moments with many coins don't count more when both models are brought to the same money.
+#[test]
+fn the_same_money_is_counted_by_moments() {
+    let q = question(Measure::Gain);
+    let mut made = made(13, 9, |a, new, noise| 100.0 * (0.1 * a + 0.1 * new + noise));
+    // Every second day has one coin only, and there the new fact is quiet.
+    made.retain(|m| m.key == 0 || (m.t / DAY) % 2 == 0);
+    for m in &mut made {
+        if (m.t / DAY) % 2 != 0 {
+            m.new[0] *= 0.1;
+        }
+        m.y += 1000.0; // everything rises by a lot: whoever holds more wins
+    }
+    let all = compare_fully(&rows(&made), &q.folds, LINE, &q);
+    for f in &all.folds {
+        assert!((f.with.result - f.plain.result).abs() < 0.02 * f.plain.result, "{f:?}");
+    }
+}
+
+#[test]
+fn trees_are_held_against_the_line() {
+    let q = question(Measure::Gain);
+    let straight = made(14, 5, |a, new, noise| 100.0 * (0.1 * a + 0.1 * new + noise));
+    let all = compare_fully(&rows(&straight), &q.folds, Model::Adds(Learner::Trees), &q);
+    assert!(all.over_line.unwrap() < 0.0, "{:?}", all.over_line);
+    let together = made(6, 5, |a, new, noise| 100.0 * (0.3 * a * new + noise));
+    let all = compare_fully(&rows(&together), &q.folds, Model::Adds(Learner::Trees), &q);
+    assert!(all.over_line.unwrap() > 0.0, "{:?}", all.over_line);
+}
+
 #[test]
 fn risk_a_better_volatility_forecast_is_found() {
     let q = question(Measure::Risk);
@@ -208,7 +296,7 @@ fn rows_with_gaps_are_left_out_for_both_and_counted() {
         }
     }
     let all = compare_fully(&rows(&made), &q.folds, LINE, &q);
-    assert_eq!(all.missing, 3 * 44, "of 4380 rows");
+    assert_eq!((all.missing, all.no_outcome), (3 * 44, 44), "of 4380 rows");
     assert!(all.points.iter().all(|p| p.better.is_finite()));
 }
 

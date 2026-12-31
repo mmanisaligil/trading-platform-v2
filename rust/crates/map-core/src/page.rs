@@ -6,8 +6,8 @@ use lab_core::day::{DAY, Day, HOUR};
 
 use crate::{
     answers::{Log, Record},
-    gate::{Check, Gate, Standing, Use, gate},
-    judge::{Answer, bar, mark},
+    gate::{Check, Gate, Standing, Use, candidate, clears, gate},
+    judge::{Answer, mark},
     register::{Family, Measure, Question, Register, Way},
 };
 
@@ -40,33 +40,35 @@ impl<'a> Results<'a> {
             let void = log.void(&q.id).map(str::to_owned);
             firsts.push((q, log.runs(&q.id)?.into_iter().next(), void));
         }
-        let mut clears = vec![false; firsts.len()];
+        let mut passed = vec![false; firsts.len()];
         for family in Family::ALL {
             let of: Vec<usize> = (0..firsts.len()).filter(|&i| firsts[i].0.family == family).collect();
             if of.is_empty() {
                 continue;
             }
             // Open, void and unanswerable questions count as 1. They still lengthen the family.
-            let ps: Vec<f64> = of
+            let all: Vec<(f64, Standing)> = of
                 .iter()
                 .map(|&i| match &firsts[i] {
-                    (_, Some(record), None) => record.p(),
-                    _ => 1.0,
+                    (q, Some(record), None) => match &record.answer {
+                        Some(answer) => (answer.p, candidate(answer, q, record.compared.as_ref())),
+                        None => (1.0, Standing::NotReal),
+                    },
+                    _ => (1.0, Standing::NotReal),
                 })
                 .collect();
-            for (&i, passes) in of.iter().zip(bar(&ps, register.shares[&family])) {
-                clears[i] = passes;
+            for (&i, passes) in of.iter().zip(clears(&all, register.shares[&family])) {
+                passed[i] = passes;
             }
         }
-        let states = (firsts.into_iter().zip(clears))
+        let states = (firsts.into_iter().zip(passed))
             .map(|((q, first, void), clears)| {
                 let state = match (void, first) {
                     (Some(reason), _) => State::Void(reason),
                     (None, None) => State::Open,
                     (None, Some(record)) => match (&record.answer, &record.too_few) {
                         (Some(answer), _) => {
-                            let direction = record.compared.as_ref().and_then(|c| c.direction);
-                            let gate = gate(answer, q, clears, direction, record.cost.as_ref());
+                            let gate = gate(answer, q, clears, record.compared.as_ref(), record.cost.as_ref());
                             State::Answered(Box::new((record, gate)))
                         }
                         (None, why) => State::NoAnswer(why.as_ref().map_or(String::new(), |t| t.why.clone())),
@@ -316,6 +318,14 @@ fn answered(results: &Results, q: &Question, record: &Record, gate: &Gate) -> St
         "\n{} moments on {} days, {} counting every coin.",
         a.moments, a.days, a.points
     );
+    if q.measure == Measure::Gain && a.mean > 0.0 {
+        let _ = writeln!(
+            text,
+            "\nThe worst moment gave {} bp. A loss that never came up in these years can't be seen here: a single one of {} bp would take the whole improvement away.",
+            signed(a.worst),
+            number(a.mean * a.moments as f64)
+        );
+    }
     if let Some(c) = &record.compared {
         models(&mut text, q, c);
     }
@@ -378,7 +388,7 @@ fn models(text: &mut String, q: &Question, c: &crate::Compared) {
         text.push('\n');
     }
     if q.measure == Measure::Gain {
-        text.push_str("\nThe result is the gain of each model for one moment and coin, at the same money.\n");
+        text.push_str("\nThe result is the gain of each model for one moment, coins averaged, at the same money.\n");
     }
     for f in &c.skipped {
         let _ = writeln!(
@@ -394,6 +404,21 @@ fn models(text: &mut String, q: &Question, c: &crate::Compared) {
             "\n{} rows were left out because a fact or the outcome is missing.",
             c.missing
         );
+    }
+    if c.no_outcome > 0 {
+        let _ = writeln!(
+            text,
+            "\n**{} of them have every fact and no outcome.** A coin that vanished may be among them, and then the result is too good.",
+            c.no_outcome
+        );
+    }
+    if let Some(better) = c.over_line {
+        let better = if q.measure == Measure::Gain {
+            format!("{} bp", signed(better))
+        } else {
+            signed(better)
+        };
+        let _ = writeln!(text, "\nTrees against the straight line with the same facts: {better}.");
     }
     if let Some(direction) = c.direction {
         let _ = writeln!(
