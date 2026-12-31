@@ -9,9 +9,17 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "recorder"
 path = "src/main.rs"
+
+# The same without a console window, for the long run.
+[[bin]]
+name = "recorder-hidden"
+path = "src/hidden.rs"
 
 [dependencies]
 jsnum.workspace = true
