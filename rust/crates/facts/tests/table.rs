@@ -17,7 +17,7 @@ use facts::{
     not_coins::{WERE_COINS, was_coin},
 };
 use lab_core::day::Day;
-use store::Data;
+use store::{Data, map::open_interest_faults};
 
 /// docs/research/map/TABLE.md lists every column, and names none in its list of questions that isn't there. KINDS.md sorts every one.
 #[test]
@@ -133,6 +133,41 @@ fn open_interest_is_the_newest_that_was_known() {
         }
     }
     assert!(holes > 0 && holes < held.len() / 25, "{holes}");
+}
+
+/// Every stretch on the list of faulty open interest, however short: no change that begins, ends or passes there is known.
+#[test]
+fn no_change_of_open_interest_across_a_faulty_stretch() {
+    let table = Table::load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let faults = open_interest_faults().unwrap();
+    assert!(faults.len() > 2000);
+    let row = |t: i64| ((t - disk::FROM).div_euclid(HOUR)).clamp(0, table.hours.len() as i64) as usize;
+    for (name, hours) in [
+        ("open-interest-change-1h", 1),
+        ("open-interest-change-4h", 4),
+        ("open-interest-change-1d", 24),
+        ("open-interest-change-3d", 72),
+    ] {
+        let list = table.fact(name).unwrap();
+        let mut looked = 0;
+        for fault in &faults {
+            for coin in [fault.contract.clone(), format!("{}#2", fault.contract)] {
+                let Some(coin) = table.coin(&coin) else { continue };
+                for h in row(fault.first)..row(fault.last) + hours + 2 {
+                    let Some(&now) = table.hours.get(h) else { continue };
+                    // The snapshots at both ends are stamped five minutes before their moments.
+                    let (from, to) = (now - 300_000 - hours as i64 * HOUR, now - 300_000);
+                    if from <= fault.last && fault.first <= to {
+                        assert!(list[table.at(coin, h)].is_nan(), "{name}, {fault}, row {now}");
+                        looked += 1;
+                    }
+                }
+            }
+        }
+        assert!(looked > 2000 * hours, "{looked}");
+        let known = list.iter().filter(|x| !x.is_nan()).count();
+        assert!(known > 1_500_000, "{name} is still there: {known}");
+    }
 }
 
 /// Depth the slow way: the last minute before the hour, and what came back after the worst minute, all within the hour.

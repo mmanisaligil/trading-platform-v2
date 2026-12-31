@@ -29,7 +29,7 @@ The percentages say in how many rows of busy coins the value is known. Written b
 
 <!-- columns: written by facts/examples/table.rs -->
 
-262 coins, 204 of them busy at some time. Files below `data/map` when this was written: open interest of 214 contracts, depth of 2, 23 months of Coinbase.
+262 coins, 204 of them busy at some time. Files below `data/map` when this was written: open interest of 214 contracts, depth of 2, 25 months of Coinbase.
 
 | Column | Meaning | From | Known | 2020 | 2021 | 2022 | 2023 |
 |---|---|---|---|---:|---:|---:|---:|
@@ -122,19 +122,19 @@ The percentages say in how many rows of busy coins the value is known. Written b
 | `funding-hours-usual` | The middle distance of settlements in the 30 days before the last one, hours. | funding | settlement | 100% | 98% | 99% | 100% |
 | `funding-age` | Hours since the last settlement. | funding | settlement | 100% | 98% | 99% | 100% |
 | `open-interest-change-1h` | Logarithmic change of the number of open contracts over the last hour, bp. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 100% |
-| `open-interest-change-1h-place` | Share of the 720 hours before in which that change over hour was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 3% | 98% | 95% |
+| `open-interest-change-1h-place` | Share of the 720 hours before in which that change over hour was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 3% | 97% | 95% |
 | `open-interest-change-4h` | Logarithmic change of the number of open contracts over the last 4 hours, bp. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 99% |
 | `open-interest-change-4h-place` | Share of the 720 hours before in which that change over 4 hours was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 2% | 97% | 95% |
-| `open-interest-change-1d` | Logarithmic change of the number of open contracts over the last day, bp. Not full years. | map/open-interest | snapshot | 1% | 8% | 99% | 96% |
-| `open-interest-change-1d-place` | Share of the 720 hours before in which that change over day was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 1% | 90% | 84% |
+| `open-interest-change-1d` | Logarithmic change of the number of open contracts over the last day, bp. Not full years. | map/open-interest | snapshot | 1% | 8% | 97% | 96% |
+| `open-interest-change-1d-place` | Share of the 720 hours before in which that change over day was lower. A drop in its top 10% is 0.1 or less. Not full years. | map/open-interest | snapshot | 1% | 0% | 88% | 84% |
 | `long-short` | Accounts that are long ÷ accounts that are short, over all accounts. Not full years. | map/open-interest | snapshot | 1% | 10% | 99% | 100% |
 | `long-short-units` | The same in units. Not full years. | map/open-interest | snapshot | 1% | 3% | 97% | 96% |
 | `crowded-longs` | Average of funding and premium, each in units. | funding, premium-1h | close | 85% | 88% | 97% | 95% |
-| `coinbase-gap` | Coinbase's last price in US dollars over Binance's spot price in USDT, bp. The price of USDT itself is in it. Bitcoin and Ether only. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
-| `coinbase-gap-change-1h` | The same gap minus the one a hour earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
-| `coinbase-gap-change-4h` | The same gap minus the one a 4 hours earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
-| `coinbase-gap-change-1d` | The same gap minus the one a day earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
-| `coinbase-move-1h-units` | Move of Coinbase's price over the last hour, in units. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 3% | 0% |
+| `coinbase-gap` | Coinbase's last price in US dollars over Binance's spot price in USDT, bp. The price of USDT itself is in it. Bitcoin and Ether only. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 4% | 0% |
+| `coinbase-gap-change-1h` | The same gap minus the one a hour earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 4% | 0% |
+| `coinbase-gap-change-4h` | The same gap minus the one a 4 hours earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 4% | 0% |
+| `coinbase-gap-change-1d` | The same gap minus the one a day earlier, bp. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 4% | 0% |
+| `coinbase-move-1h-units` | Move of Coinbase's price over the last hour, in units. Not full years. | map/coinbase-1m, spot-1h | close | 0% | 4% | 4% | 0% |
 | `depth-below` | Logarithm of the dollars of open orders within 1% below the price over the usual. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 3% |
 | `depth-below-change-1h` | Logarithm of those dollars below the price over the ones an hour earlier. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 4% |
 | `depth-above` | Logarithm of the dollars of open orders within 1% above the price over the usual. Not full years. | map/depth | snapshot | 0% | 0% | 0% | 3% |
@@ -192,7 +192,7 @@ The percentages say in how many rows of busy coins the value is known. Written b
 | `price-place-90d` | Share of the 90 days before the last day in which the price was lower. | 1h | close | 57% | 93% | 95% | 89% |
 | `price-change-3d` | The same place minus the one three days earlier (the price). | 1h | close | 56% | 92% | 95% | 89% |
 | `open-interest-place-90d` | Share of the 90 days before the last day in which the number of open contracts was lower. Not full years. | map/open-interest | snapshot | 0% | 2% | 81% | 89% |
-| `open-interest-change-3d` | The same place minus the one three days earlier. Not known when a hole lies between. Not full years. | map/open-interest | snapshot | 0% | 1% | 80% | 81% |
+| `open-interest-change-3d` | The same place minus the one three days earlier. Not known when a hole lies between. Not full years. | map/open-interest | snapshot | 0% | 1% | 77% | 81% |
 | `bitcoin-price-place-90d` | Share of the 90 days before the last day in which Bitcoin's price was lower. Market. | 1h | close | 87% | 100% | 100% | 100% |
 | `bitcoin-price-change-3d` | The same place minus the one three days earlier (Bitcoin's price). Market. | 1h | close | 87% | 100% | 100% | 100% |
 | `coins-rising-1d-place-90d` | Share of the 90 days before the last day in which the share of rising coins over a day was lower. Market. | 1h | close | 82% | 100% | 100% | 100% |
