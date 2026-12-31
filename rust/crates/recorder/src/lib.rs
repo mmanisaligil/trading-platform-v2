@@ -199,6 +199,8 @@ pub async fn run(setup: Setup) -> Result<String, String> {
         }
     };
     let result = tokio::select! {
+        // The keeper answers before it lets go of the queue. Without this order, another part could notice that first.
+        biased;
         end = end => end.unwrap_or_else(|_| Err("the keeper broke down".to_owned())),
         () = keep_open(Feed::Liquidations, Route::Market, streams.clone(), liquidations, anew_liquidations, pace, out.clone()) => broken("liquidations"),
         _ = select_all(books) => broken("the book"),
