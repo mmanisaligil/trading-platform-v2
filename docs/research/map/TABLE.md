@@ -224,7 +224,7 @@ The base facts of the design page are `move-1h`, `move-4h`, `move-1d`, `move-7d`
 | E03 | `rest-1d-units`, `spot-demand-1d-place` | |
 | E04 | `rest-1d-units`, `open-interest-change-1d`, `spot-demand-1d-place`; equal moves: `volatility-before-1d-units`, `bitcoin-move-1d-units` | |
 | E05 | `moves-down-together`, `rests-down-together` from 5 | |
-| F01 to F03, described | `crowded-longs` | Everything else comes from `macro-data` |
+| F01 to F03, described | `crowded-longs` | Everything else comes from the crate macro-data |
 | G01 | `rest-1h-units`, `open-interest-change-1h-place` up to 0.1; equal falls as in C01 | |
 | G02 | `rest-1h-units`, equal falls as in C01 | Depth |
 | G03 | `volatility-1d`, `volatility-7d`, `volatility-30d` | Deribit's trades |
@@ -234,7 +234,9 @@ The base facts of the design page are `move-1h`, `move-4h`, `move-1d`, `move-7d`
 
 D11, D12, E06 and E07 need stocks or funds and use nothing from here.
 
-**Waiting for data** (`facts::waiting`): Coinbase's gap, depth and its return after a loss, forced sales, the position of the option dealers. The readers for the first three stand in `store::map`.
+## Waiting for data
+
+Coinbase's gap, depth and its return after a loss, forced sales, the position of the option dealers. The list is `facts::waiting`; the readers for the first three stand in `store::map`.
 
 ## How a look into the future is excluded
 
@@ -249,7 +251,7 @@ D11, D12, E06 and E07 need stocks or funds and use nothing from here.
 
 - **"In units" doesn't take the average off,** as QUESTIONS defines it. For moves that makes no difference. Funding often stands still for weeks: then its unit isn't known, or a small change becomes hundreds of units, also in `crowded-longs`. The long/short ratio is always far from zero, so in units it is a large positive number.
 - **Open interest and the long/short ratio begin on 2021-12-01,** for Bitcoin on 2020-09-01. They are marked "Not full years" and `Fact::full_years` is false for them, so they stay out of C16, C17, I and Z.
-- **Open interest has holes.** Around Binance's outages the number was partly summed or frozen; for ANCUSDT it fell to a twentieth within five minutes on 2022-03-10 and 2022-03-15 while the price stood. What the reader marks as missing is missing here: an hour with one missing snapshot isn't known, and neither is a change with such an hour at either end or between.
+- **Open interest has holes.** Around Binance's outages the number was partly summed or frozen; for ANCUSDT it fell to a twentieth within five minutes on 2022-03-10 and 2022-03-15 while the price stood. What the reader marks as missing is missing here: an hour with one missing snapshot isn't known, and neither is a change with such an hour at either end or between. The list of faulty stretches was made with hindsight, from open interest alone: that a number was frozen shows only after a while. It takes rows away and never adds a number, but the leak check can't see it.
 - **Bitcoin has no rest** and Ether's is after Bitcoin alone; the design says neither. The 60 days of the shares include the measured span.
 - **A week in units** rests on about four independent weeks.
 - **Study D doesn't say which coin** D01 to D10 are about. The columns exist for every coin and for the market.
