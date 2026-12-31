@@ -95,13 +95,22 @@ Tardis gives away the first day of each month. Its terms allow research of one's
 - **When it is known:** at the end of the tenth of a second, or when its last change arrived in Tokyo if that was later.
 - `trades-1s/`: the trades of the same contracts and days by the second.
 
-BOOKS
+
+Checked for Bitcoin and Ether on all 48 days: best bid always below best ask, the five prices always in order, no message out of order, and the middle price agrees with the last trade of the second (0.001 to 0.5 hundredths of a percent apart, half the spread).
+
+- **2020-01-01 is too coarse:** 2 to 4 changes a second, from another kind of recording. Count it as missing, as for the forced sales.
+- **The stream got coarser.** Bitcoin has 40 to 120 messages a second until August 2020, 20 to 35 until the middle of 2023 and 13 to 15 at its end. What is added and taken away between two messages cancels out, so the flows added and taken away are lower bounds, and their size can't be compared across years. Measure them against the same day. Added minus taken away is exact.
+- **To tell orders taken back from trades use the best five, not the best price.** At the best price alone less was "taken away" than traded in up to 55% of a day's minutes (2020-12 to 2022-08 above all), because large orders go through several prices and new orders fill the gap between two messages. Within the best five that happens in at most 4% of a day's minutes.
+- **Late messages:** on 2020-04-01 and 2020-05-01 one message in a hundred came 36 seconds late or more, up to two minutes. `known` holds the arrival; use it and not `t`. On the other days the slowest came within 20 seconds.
+- **2022-05-01, 22:25 to 22:55 UTC:** 30 minutes without book and without trades. Binance stood still. Elsewhere the longest silence is 42 seconds (2020-04-01) and 126 seconds (2020-05-01).
 
 ### Coinbase (`coinbase-1m/`, BTC-USD and ETH-USD, 2021 to 2023)
 
 Public interface, one market and month at a time. A minute without a trade and a minute that Coinbase lost look the same: both have no bar.
 
-COINBASE
+
+- 492 of 1,576,800 minutes are missing for Bitcoin and 472 for Ether. Outages: 2023-03-04 17:00 (277 minutes), 2021-11-24 00:01 (57), 2023-05-19 07:42 (43), 2021-05-02 17:54 (9); the rest are at most 7 minutes long.
+- **Dollars, not USDT.** The gap to Binance also holds the price of USDT itself. At the full hours Coinbase is 0.04% above Binance's futures in the middle, and the gap reaches 3 to 4% in single hours (2021-04-18, 2022-05-12). For A28 to A30 and C10 use its change, not its level.
 
 ### Inflation and positions (`macro/`)
 
@@ -115,6 +124,10 @@ Alpaca, all US exchanges, adjusted for splits, not for dividends, each bar marke
 
 - QQQ: 391,204 bars in regular hours, 270,318 before and 172,586 after them.
 - **UUP is thin:** 283,147 of about 391,000 regular minutes have a bar, so more than a quarter of the minutes have no trade. A missing minute is no move, but its price is old.
+
+### Options (G03): not available
+
+Asked on 2026-12-31: Deribit's public archive (`history.deribit.com`, no account) answers, but has no option trades of Bitcoin or Ether between 2020-01-01 and 2024-01-01, neither by currency nor by single expired contract. Its first trades are from the second half of 2024. The hourly bars of single options, which it still has, don't say who bought. Tardis gives away one day a month, too few for a question by the day. So the dealers' position can't be estimated for the years of the map.
 
 ## Which question has its data
 
@@ -131,11 +144,11 @@ Against [QUESTIONS](QUESTIONS.md) as of 2026-12-31. Not named: hourly prices, fu
 | C05, C06, D03 to D06, E04, G01 | Open interest as number of contracts, every 5 minutes | From 2021-12-01: 25 months. Faulty rows are missing |
 | C07, C08 | Premium by the minute | Yes, from January 2020 |
 | C11, C12, G02 | Depth within 1% by the minute | 2023 only, contracts among the 52 busiest. July to December, the scored half, has every day |
-| C13, C14 | Orders added and taken away, trades, best five prices | Yes, for Bitcoin and Ether and ten more coins: 47 free days (2020-01-01 is too coarse), 36 of them from 2021 on. Orders taken back = "taken away" minus the trades of the same time; where that is below zero, orders were added and filled between two messages |
+| C13, C14 | Orders added and taken away, trades, best five prices | Yes, for Bitcoin and Ether: 47 free days (2020-01-01 is too coarse), 36 of them from 2021 on. Orders taken back = "taken away" within the best five minus the trades of the same time. Measure all flows against the same day |
 | C15 | Forced sales | 47 free days: 15 with every one, 32 with at most one a second for each contract. Rank them apart |
 | C16, C17, I01, I02, Z01, Z02 | Full-year facts | Premium counts as one. Open interest, ratios and depth don't |
 | D13 to D17 | All changes together | **Only from December 2021 if the changes of open interest are among them** |
 | E06 | QQQ and UUP by the minute | Yes, but UUP has no trade in more than a quarter of the regular minutes: leave out hours whose last price is old |
 | F01 to F03 | Forecast before the release, first published figure, release time | Yes: 48 releases from 2020 to 2023 |
 | D11, D12, E07 | Stocks 2016 to 2021 | **Not part of this download** |
-| G03 | Deribit's option trades | **Not part of this download** |
+| G03 | Deribit's option trades with their side | **No.** The public archive has none from 2020 to 2023: unanswerable |
