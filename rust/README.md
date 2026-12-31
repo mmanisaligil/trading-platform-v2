@@ -1,7 +1,8 @@
 # Trading Platform in Rust
 
 The plan, with what each part owns: [docs/RUST-TAURI-PLAN.md](../docs/RUST-TAURI-PLAN.md). Built so far: phase 0 (workspace, number
-library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)) and phase 2 (the research lab). Every other part is an empty shell that already lists its libraries.
+library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)), phase 2 (the research lab) and phase 3 (downloads and every lab
+command). Parts that aren't built yet are empty shells that already list their libraries. What still needs Node: [docs/NODE-LEFT.md](../docs/NODE-LEFT.md).
 
 Run these from this folder:
 
@@ -20,8 +21,8 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - **Five finished theories are here, to prove the move:** T14 (stocks), T18b (index), T19 (crypto) and T27 (Treasuries) with the first judge, T29
   (crypto) with today's. They give every bet and every day that the JavaScript lab gives, T29 also every fill. Only the core, the readers and
   these five are ported.
-- **`lab` without a command lists what it can do.** `lock`, `find` and `confirm` write to `lab/tests.jsonl`, for good. `replay` and
-  `count` never do.
+- **`lab` without a command lists what it can do.** `lock`, `find`, `confirm`, `note` and `void` write to `lab/tests.jsonl`, for good. `replay`,
+  `count`, `list` and `fetch` never do.
 - **Never run the JavaScript and the Rust lab at once** when either may write. Rust locks the test list while it writes, JavaScript
   doesn't. A theory is run by the program that locked it. Rust refuses a JavaScript lock, but JavaScript doesn't notice a Rust one.
 - **A lock covers every source, setting and library version of an engine,** and the program knows what it was built from. Changing
@@ -38,11 +39,36 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - **Market data** comes from the nearest `data/` folder above, or from `VIVIENNE_DATA_DIR`. It is only read. Without it the checks fail
   instead of being skipped. One check also needs `results/lab/` of the main checkout.
 
+## A new theory, without Node
+
+`crates/lab-stocks/src/rehearsal.rs` is the shortest example of a theory: made-up prices and one rule. A test takes it through all of this on a
+temporary copy of the test list (`crates/cli/tests/rehearsal.rs`). The program keeps it off any list inside a repository.
+
+1. Write one module in `lab-stocks` or `lab-crypto`, and add its id to the `match` in `crates/cli/src/main.rs`.
+2. `cargo test`, then `cargo build -r -p cli`.
+3. `lab count <id>` shows bets, dates and leaks, and no result. The leaks have to be 0.
+4. `lab lock <id>`: from here on the test counts, whatever happens.
+5. `lab find <id>`, and if it passes `lab confirm <id>`. The second one also judges both periods together.
+6. `lab note <id> <text>` for a remark, or `lab void <id> <text>` for a test that can't be run.
+
+## Downloads
+
+`lab fetch` lists them. Each writes the same files, byte for byte, as the JavaScript downloader it replaces.
+
+- **`--into` is required,** so that nobody refreshes the shared `data/` folder by accident. Finished tests were judged on the files there. A file
+  that exists stays as it is unless you say `--refresh`.
+- **A run can be stopped at any time.** Every file is written beside its place and moved there when it's complete. The next run goes on where the last one
+  stopped, but it doesn't look inside files that exist.
+- **They go as far as the JavaScript ones do.** Most end at the sealed date. Macro series and five-minute bars go past it, and `store` cuts them
+  while reading.
+- **Keys** come from the main checkout's `.env`. Only `net` reads them, and no message contains an address, because FRED's key is part of it.
+- **Not here:** SEC filings, which need a contact address, prices for the old engine in `data/perp`, and the one-off downloads of failed ideas.
+
 ## Comparing with JavaScript
 
 Node 22.14.0 is the reference. The scripts in `oracle/` save what the JavaScript answers in `crates/*/tests/*.json`, and the Rust tests
 compare with it. **Never edit a saved answer.** A test fails when the JavaScript behind one has changed: run its script again, then
-the Rust tests. **After every new lock run `histories.mjs`,** because the marks depend on the number of locks. The four theories of the first judge don't run under today's `lab/core`, so `then.mjs` gives them the one of `0b1165a` out of Git.
+the Rust tests. A new lock needs no run: `histories.mjs` begins with the first 84 lines of the test list, which never change. The four theories of the first judge don't run under today's `lab/core`, so `then.mjs` gives them the one of `0b1165a` out of Git.
 
 | Script | Saves |
 |---|---|
@@ -54,6 +80,7 @@ the Rust tests. **After every new lock run `histories.mjs`,** because the marks 
 | `lab.mjs T14 T18b T19 T27 T29` | Every bet and day of the five theories, and T29's fills. T14 takes a few minutes, the others 45 seconds together |
 | `futures.mjs` | Fingerprints of the two big price tables after the leak check has changed them |
 | `calendar.mjs` | The researchers' check of T27 with the corrected calendar |
+| `fetch.mjs` | Every file that the JavaScript downloaders write, from the made-up servers in `servers.mjs`. No request leaves the PC |
 
 `--check` compares without saving. `--dump` (for `jsnum` and `lab`) writes the full lists to `oracle/out/`, outside git, where a failing
 test finds the first difference.
@@ -61,6 +88,7 @@ test finds the first difference.
 ## House rules
 
 - **Who may use whom** is a table in `checks/src/lib.rs`. A new dependency has to be added there too.
+- **Who uses which JavaScript:** `node rust/checks/uses.mjs [part of a path]`, before anything is archived.
 - **The compiler version** is written in `Cargo.toml` and checked by a test. A `rust-toolchain.toml` would make rustup install a
   second copy.
 - **`Cargo.lock` fixes every library.** Update it in one session at a time, and never while a Rust test is locked.

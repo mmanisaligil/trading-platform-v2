@@ -2,6 +2,9 @@
 
 **Status: approved by the user on 2026-12-30.** Phases 0, 1 and 2 are built and merged into `feat/lab` (2026-12-31, `rust/README.md`), and phase 2 passed its gate
 (section 5). **Rust now has the repaired judge of 30 December as well,** so new theories can move there when you say so (section 10).
+**Phase 3 is ready, not finished:** all lab commands and downloads work without Node, and a made-up theory went from its lock to its last result on
+a copy of the test list. It is finished when a real theory has done the same, and none is worth locking now. What still needs Node is in
+[NODE-LEFT.md](NODE-LEFT.md).
 Written on commit `33d4635`, reviewed by Codex, and corrected.
 
 The move to Rust and Tauri is already decided. This plan says how to do it, how we prove the results stay the same, and what can
@@ -368,13 +371,13 @@ committed is written with JavaScript's number printing.
 | `jsnum` | Number rules copied from JavaScript: `log`, `exp`, rounding, number printing, the seeded random generator, ranks | nothing |
 | `us-session` | New York time and US trading sessions, one copy for the lab and the panel | nothing |
 | `lab-core` | Clock, sealed dates, account rules, judge, test list, learning models | `jsnum` |
-| `store` | Reading and writing the data files; cuts sealed data off while reading | `lab-core` |
+| `store` | Reading the data files; cuts sealed data off while reading | `lab-core` |
 | `macro-data` | Rates, inflation, event dates | `store`, `us-session` |
 | `lab-stocks` | The stock research engine, and which stock data it needs | `jsnum`, `lab-core`, `store`, `macro-data` |
 | `lab-crypto` | The crypto research engine, and which crypto data it needs | `jsnum`, `lab-core`, `store`, `macro-data` |
 | `net` | GET-only requests to a fixed list of hosts; the only part that reads keys | nothing |
 | `feeds` | Live Alpaca and Binance data | `net`, `jsnum` |
-| `fetch` | Downloads for the lab, ending at the sealed date; unpacking Binance archives; SEC records. The command line passes it the engines' lists | `net`, `lab-core`, `store` |
+| `fetch` | Downloads for the lab, the same files as the JavaScript ones write; unpacking Binance archives. The command line passes it the engines' lists | `net`, `lab-core`, `us-session`, `jsnum` |
 | `stocks-live` | The panel's stock maths: sizing, setups | `jsnum`, `us-session` |
 | `paper` | A future Rust paper book | `jsnum`, `feeds` and the one engine it trades |
 | `cli` | The commands we type (`lab find`, `lab confirm`, fetching) | the lab parts, `fetch`, `net` |
@@ -407,8 +410,8 @@ into types before use. The tests in `test/stocks.test.js` for `resolveAlpaca` ar
 **Sealed dates.** `lab-core::sealed` holds the dates and periods from `lab/core/sealed.js`. `store` exposes `open_stocks()` and
 `open_crypto()`, which drop sealed rows and take no date argument. `macro-data` cuts each series by the market that asks; US index and
 volatility series always use the stock date. Raw file readers are private. A test searches the lab crates for other file access.
-Downloads stop at the sealed date, including macro data, which they don't now. Rust makes the wrong path hard to write by accident;
-review still matters, because no language can stop someone who edits the rule itself.
+Downloads go as far as the JavaScript ones do, so that the files stay the same: macro series and five-minute bars reach past the sealed date,
+and `store` cuts them while reading. Rust makes the wrong path hard to write by accident; review still matters, because no language can stop someone who edits the rule itself.
 
 **Recent prices for a paper book.** A theory's rules are written as functions that receive data and never open a file themselves. In the
 lab, `store` hands them data cut at the sealed date. In a paper book, `paper` hands them live data from `feeds`. The sealed exam would
