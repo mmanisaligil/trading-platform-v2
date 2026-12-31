@@ -7,7 +7,8 @@
 //! - **Everything is decided before an outcome is looked at:** large moves, conditions, comparisons and how often one is used.
 //! - **The gain of E01 to E05 is that of the rest:** the coin's move minus the shares of Bitcoin's and Ether's moves, as they stood at the
 //!   decision. The intercept stays out. Nobody can earn it, and the fall itself is in its 60 days: a coin that fell by 1,200 bp has an
-//!   intercept 20 bp a day lower, so its rest would seem to recover by itself (`tests/events` shows it).
+//!   intercept 20 bp a day lower, so its rest would seem to recover by itself: E02 found 29 bp more
+//!   with it, on made-up markets without any effect.
 //!
 //! How the words of the questions were read, and what the data can answer: docs/research/map/events-data.md.
 
