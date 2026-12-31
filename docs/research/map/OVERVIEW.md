@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 1 | 0 | 1 | 17 | 0.037% |
+| risk | 19 | 2 | 0 | 1 | 16 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -77,6 +77,7 @@ Nothing.
 | [C16](C16.md) | All facts of study C with full years, trees: do they add to the base? | +0.049 ± 0.35 bp | 45% | 6 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.5 bp |
 | [C17](C17.md) | All facts of study C with full years, trees: do they add to the base? | +1.16 ± 2.47 bp | 32% | 7 of 12 | 54% | Not met: clears the bar of its family; the trees beat the straight line with the same facts | 17.5 bp |
 | [D01](D01.md) | Calm and thin (volatility and trading volume low, volume still falling): does knowing the change add to today's state alone, for volatility in the top fifth of the 90 days before? | +0.0018 ± 0.00047 Brier | 0.17% | 11 of 12 | 175% | Not met: clears the bar of its family | – |
+| [D02](D02.md) | Calm and thin (volatility and trading volume low, volume still falling): does knowing the change add to today's state alone, for volatility in the top fifth of the 90 days before? | +0.0025 ± 0.00083 Brier | 0.56% | 10 of 12 | 79% | Not met: clears the bar of its family | – |
 
 ## Without an answer
 
