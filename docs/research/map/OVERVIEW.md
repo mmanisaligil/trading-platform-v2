@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 11 | 0 | 1 | 7 | 0.037% |
+| risk | 19 | 12 | 0 | 1 | 6 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -87,6 +87,7 @@ Nothing.
 | [D09](D09.md) | Bitcoin strong while fewer coins rise: does knowing the change add to today's state alone, for the spread between coins (standard deviation of their moves) in its top fifth? | +0.000038 ± 0.00028 Brier | 45% | 6 of 12 | 879% | Not met: clears the bar of its family | – |
 | [D10](D10.md) | Bitcoin strong while fewer coins rise: does knowing the change add to today's state alone, for the spread between coins (standard deviation of their moves) in its top fifth? | +0.00018 ± 0.00051 Brier | 37% | 6 of 12 | -7% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D11](D11.md) | S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 day? | +0.00078 ± 0.00037 Brier | 2.5% | 12 of 16 | 863% | Not met: clears the bar of its family | – |
+| [D12](D12.md) | S&P 500 strong while fewer of the 500 busiest stocks rise. 2016 to 2021: does knowing the change add to today's state alone, for the chance of a fall of the index of more than one unit within 1 week? | -0.00023 ± 0.00023 Brier | 92% | 7 of 16 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 
 ## Without an answer
 
