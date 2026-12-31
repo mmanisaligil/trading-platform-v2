@@ -57,27 +57,21 @@ src/stocks/      instruments.js (TradFi perp ↔ US ticker), sizing.js (the $10 
 src/ui/          the panel: main.js (hash router), app-state.js, screens/, charts/, styles/
 index.html       Vite entry → npm run dev → http://127.0.0.1:5190
 src/legacy/      scoring.js                   — reference, not the live path
-tools/           run-sN.js (per-scenario backtests), fetch-klines.js, fetch-funding.js,
-                 walk-forward.js, funding-cost.js, portfolio.js, risk-allocator.js,
-                 stat-harden.js, paper-monitor.js, paper-run.js, golden-*.js, decide-*.js,
-                 analyze-ranking.js (does a run's score rank its trades?),
-                 rolling-carry.js (S9 carry by calendar window), measure-divergence.js,
-                 golden-coverage.js (which branches the legacy baseline.json reaches)
-tools/harness/   replay.js, simulator.js, htf-align.js, run-veto-scenario.js,
-                 regime-layer.js, carry.js, xsection.js, positioning.js,
+tools/           fetch-klines.js, golden-*.js, stock-trial.js (Rust against JavaScript on live prices)
+tools/harness/   replay.js, simulator.js, htf-align.js,
                  equity.js (intraday stock trades, random entries, 5-slot account)
-tools/paper/     book.js (frozen paper book + fingerprint), engine.js (forward
-                 recompute), ledger.js (merge, drift, decision rule)
-tools/lib/       binance.js (kline cache), funding.js (funding cache + holding cost),
+tools/lib/       binance.js (kline cache),
                  alpaca.js (SIP bars + calendar + assets cache), env.js (.env loader),
-                 args.js (command-line options), stats.js (shared statistics),
+                 args.js (command-line options),
                  significance.js (deflated Sharpe, clustered resampling, selection test),
                  equity-rth.js (regular-hours 5-minute store in data/equity/rth/)
-tools/           equity-universe.js (prints universe candidates), equity-diagnostics.js (P1),
+tools/           equity-p2.js, equity-history.js, equity-spread.js,
                  vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
 lab/             the new research core (docs/REBUILD-PLAN.md): core/ (clock, account, judge, test list, learners),
                  macro/, stocks/ and crypto/ (separate engines), cli.js, tests.jsonl (every locked test, append-only);
                  results in docs/LAB-FINDINGS.md
+rust/            the desktop app, the Rust lab, downloads and the base of a paper book (rust/README.md)
+archive/         node-2026-12/: the S1 to S10 backtests, the ended book's programs and other JavaScript nothing uses. A record, doesn't run
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
 test/            *.test.js + golden/ (byte-compared baseline)
 docs/            DECISIONS.md (binding), CHRONICLE.md (history, never binding), ROADMAP.md
@@ -95,19 +89,14 @@ npm run lint             # ESLint (eslint.config.js)
 npm run golden:verify    # byte-compare engine output vs test/golden/ baseline
 npm run golden:capture   # regenerate baseline — deliberate act only
 npm run fetch            # rebuild the kline cache in data/
-npm run fetch-funding    # rebuild the funding cache
-npm run s1 … s10         # per-scenario backtests (see each tools/run-sN.js header)
-npm run paper            # ENDED book paper-v1: do not run
 npm run dev              # the panel (Vite, 127.0.0.1:5190) — reads paper/ledger.json, never writes it
+npm run app              # build the desktop app: rust/target/release/trading-platform.exe
+npm run trial            # compare the stock answers of Rust and JavaScript on live prices
 npm run build            # production build of the panel → dist/
 npm run preview          # serve that build on 127.0.0.1:5191
-npm run divergence       # live vs v0.8-harness disagreement, by factor (docs/H-01-CALIBRATION-LOOP.md)
-npm run equity:universe  # stock track: print the eligible TradFi-perp universe (candidates only)
 npm run equity:history   # stock track: SIP 5-minute regular-hours history, 60 tickers (about 40 min)
 npm run equity:spread    # stock track: sample the live bid/ask spread while the US market is open
 npm run equity:p2        # stock track P2: the registered test (-- --slippage 3); spec is hash-locked
-npm run stat:strict      # crypto family: block bootstrap, equity-curve deflated Sharpe, selection test
-npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/equity-diagnostics.json
 ```
 
 ## Hard rules (this project's scar tissue)
@@ -123,7 +112,7 @@ npm run equity:diag      # stock track P1: perp vs tape diagnostics → results/
    fire or a number go positive. Report the distribution and let a human decide.
 4. **Costs are real by default.** A gross/`--costs none` run is a diagnostic that
    separates "no edge" from "an edge smaller than the cost of trading it" — never
-   a tradable result. Directional holds also pay funding (`tools/lib/funding.js`).
+   a tradable result. Directional holds also pay funding.
 5. **Every paper book is pre-registered.** Its rules and sources are frozen while it runs. `paper-v1` has ended: its
    ledger is a finished record. Never edit
    `paper/ledger.json` by hand, never `--accept-change` without a matching dated

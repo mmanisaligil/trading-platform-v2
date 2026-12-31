@@ -22,8 +22,9 @@ Archived logs:
   (`80ebf06`, 2026-12-30), approved by the user after a look at it.
 - **The move to Rust and Tauri is approved** (2026-12-30). Phase 1, the desktop app, and phase 2, the lab, are built and **merged
   into `feat/lab`** on 2026-12-31 (`998aa2d`, `50c3cad`), approved by the user. `npm run app` builds the program, `rust/README.md` explains both parts.
-  New theories stay in the JavaScript lab until the user agrees to move. **After every new lock,** run `node rust/oracle/histories.mjs`: the marks depend on
-  the number of locks, and the Rust tests fail until the saved answers follow.
+  **Phases 3 and 4 are merged too** (2026-12-31, `b44c549`, `f62ea59`): downloads, lab commands and the base of a paper book in Rust, and the stock screens answered by Rust. The unused JavaScript moved to
+  `archive/node-2026-12/`. What still needs Node: `docs/NODE-LEFT.md`. Open: comparing the stock answers on five US sessions (`npm run trial`, 0 of 5 done). A new lock no longer needs `histories.mjs`.
+  New theories stay in the JavaScript lab until the user agrees to move.
 - **Start with `docs/REBUILD-PLAN.md`**, approved 2026-12-29: a new core in `lab/` with separate stock and crypto engines.
   Its background is `docs/research/2026-12-29/MASTER-REPORT.md`, which found faults in the S1 and S9 backtests and in the
   stock account replay; none is fixed.
@@ -42,7 +43,7 @@ Archived logs:
   - **SEC data** in `data/sec/` (git-ignored): `fetch-sec.js` downloads, `build-sec.js` turns it into events, `company.js` ties
     companies to price series by date, `eventbook.js` is the shared event test, `fetch-offers.js` reads buyback offers. All SEC
     requests go through `sec-web.js`; its contact address never leaves `.env` except to sec.gov.
-- `master` is far behind. Fast-forward when the user says so. There's no remote. Commits are
+- `master` is far behind. Fast-forward when the user says so. The remote is `origin`, a **public** repository: nothing personal or secret may be committed. Pushes are
   user-triggered.
 - **`paper/` no longer changes.** The book ended on 2026-12-31 and its daily task is switched off.
 
@@ -52,10 +53,10 @@ Archived logs:
 - `golden:verify` and `golden:capture` read from `../legacy/`, relative to the repo.
 
 ### Crypto track: forward paper test (ended 2026-12-31)
-- **The user ended `paper-v1` early, without a verdict.** Protocol, Amendment 2. Never run `npm run paper` again and never edit the ledger.
+- **The user ended `paper-v1` early, without a verdict.** Protocol, Amendment 2. Its programs are archived; never edit the ledger.
   The next book is a new one in Rust. The points below describe the ended book.
 - Book **`paper-v1`**: S2 core plus S1 overlay, 4h, nine majors, from 2026-09-04. See
-  `tools/paper/book.js` and `docs/PAPER-TEST-PROTOCOL.md`.
+  `archive/node-2026-12/tools/paper/book.js` and `docs/PAPER-TEST-PROTOCOL.md`.
 - **Reading at the 2026-12-28 12:00 UTC bar (day 115 of 180), from `paper/REPORT.md` at
   `de4ac3d`:**
   - S1: 28 closed, E +0.128, CI [−0.931, 1.723], WR 17.9%, total +3.6R.

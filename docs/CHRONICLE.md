@@ -213,3 +213,9 @@ Built on 2026-12-28 from the archived handoffs
 - The user ended `paper-v1` on day 117 of 180, to be free of Node and start a new book in Rust. Claude had advised letting it run, because it was
   the only forward test. S2 stood at 9 losses out of 9, S1 at +0.128R over 28 trades. No verdict was due before 3 March 2027.
 - Phases 3 and 4 of the Rust plan were started the same morning in two parallel sessions.
+
+## 2026-12-31, afternoon: both Rust branches merged, unused JavaScript archived
+
+- The user approved the merge of phases 3 and 4 and the first archive step. No conflicts. 64 files went to `archive/node-2026-12/`, one of them a copy of a test whose other half stays.
+- The user refused the first new roadmap as too narrow for their review. Claude had put off several of its points for lack of data without checking. Checked now: Binance's liquidations are free for the first day of each month since 2020 (Tardis), the
+  Cleveland Fed publishes its daily inflation forecasts since 2013, and Alpaca has IEX history from mid-2020.

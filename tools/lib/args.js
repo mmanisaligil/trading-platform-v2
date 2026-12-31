@@ -11,10 +11,6 @@
 //
 // Neither checks whether the next word is itself a flag: in `--dir --label X`
 // the value of --dir is "--label".
-//
-// Two tools still have their own copy of `arg`: tools/paper-run.js (the daily
-// paper job, left alone while paper-v1 runs) and
-// tools/harness/run-veto-scenario.js.
 // ══════════════════════════════════════════════════════════════════
 
 /** arg('tf', '4h') → the word after --tf, or the fallback when it is absent or empty. */

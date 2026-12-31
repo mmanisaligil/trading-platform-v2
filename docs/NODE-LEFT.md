@@ -1,6 +1,6 @@
 # What still needs Node
 
-Written on 2026-12-31 for the state after both running branches are merged: the Rust downloads and lab commands (phase 3 of [RUST-TAURI-PLAN](RUST-TAURI-PLAN.md)) and the desktop program's stock hub (phase 4). Nothing has been archived or deleted; that is your decision.
+Written on 2026-12-31 for the state after both running branches are merged: the Rust downloads and lab commands (phase 3 of [RUST-TAURI-PLAN](RUST-TAURI-PLAN.md)) and the desktop program's stock hub (phase 4). **Later that day you approved the merge and the first archive step:** both branches are in `feat/lab`, and what this page marks **Now** moved to `archive/node-2026-12/`, except `equity:p2` (with `harness/equity.js` and its test) and `fetch-offers`, which you decide separately. `preview` stays too, because it is only a line in `package.json`. So "Now" below means: gone, unless it is one of these. The desktop program finds its folder by `paper/ledger.json` since then.
 
 ## The short version
 
@@ -22,7 +22,7 @@ Written on 2026-12-31 for the state after both running branches are merged: the 
 | **When you give up the three crypto screens** | TradeRecon, Watchdog and Predictive Engine, and the old engine they run (decision 1 of the plan) | `src/core`, `src/scenarios`, `src/live`, 6 files in `tools/` |
 | **Stays as a build tool** | Vite, the linter, `node --test` for the page | – |
 
-**Two things break if the paper book's programs simply move:**
+**Two things would have broken when the paper book's programs moved. Both were changed with it:**
 
 - **The desktop program finds its folder by looking for `tools/paper/book.js`** (`rust/app/src/project.rs`). It needs another mark in the same change, for example `paper/ledger.json` in a folder whose `.git` is a folder.
 - `test/min-risk.test.js` compares the page with `tools/paper/book.js` and `tools/harness/simulator.js`. That part goes along.

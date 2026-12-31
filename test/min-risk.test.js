@@ -18,7 +18,6 @@ import { buildBoard, focusOf, verdictOf, noSetupReasons } from '../src/ui/watchd
 import { compressionView } from '../src/ui/predictive/compression.js';
 import { simulateTrade, COST_DEFAULTS } from '../tools/harness/simulator.js';
 import { SL_BUFFER_ATR } from '../src/scenarios/s2-geometry.js';
-import { PAPER_BOOK } from '../tools/paper/book.js';
 
 // ATR 10, stop at 1000. `room` is the ATR distance from the ENTRY PRICE to the stop.
 const ATR = 10, SL = 1000;
@@ -47,8 +46,9 @@ test('the threshold is the simulator’s own default', () => {
   assert.equal(minRiskCheck(geoAt({ room: 1 })).minAtr, COST_DEFAULTS.minRiskAtr);
 });
 
-test('entry modes match the sleeves of the paper book', () => {
-  for (const s of PAPER_BOOK.sleeves) assert.equal(entryModeOf(s.code), s.entry, s.code);
+test('entry modes are the ones paper-v1 traded with: S1 by limit, S2 at market', () => {
+  assert.equal(entryModeOf('S1'), 'limit');
+  assert.equal(entryModeOf('S2'), 'market');
 });
 
 test('agrees with simulateTrade below, at and above the threshold, both modes and sides', () => {

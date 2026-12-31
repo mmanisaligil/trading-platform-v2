@@ -7,7 +7,7 @@ import globals from 'globals';
 
 export default defineConfig([
   // .claude/worktrees holds whole copies of this repo.
-  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/', 'rust/target/']),
+  globalIgnores(['dist/', 'data/', 'results/', 'historical-data/', '.claude/', 'rust/target/', 'archive/']),
 
   js.configs.recommended,
   {
@@ -35,7 +35,7 @@ export default defineConfig([
   // sNGeometry(ctx, cfg) is one signature for every scenario; not all read cfg.
   { files: ['src/scenarios/*-geometry.js'], rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^cfg$' }] } },
 
-  // Frozen by the running paper book (tools/paper/book.js), so its two unused
-  // names (`len`, `lastSwingH`) can't be removed. Delete this when paper-v1 ends.
+  // Part of the golden engine, kept as it was tested, with its two unused names
+  // (`len`, `lastSwingH`).
   { files: ['src/core/detectors.js'], rules: { 'no-unused-vars': 'off' } },
 ]);

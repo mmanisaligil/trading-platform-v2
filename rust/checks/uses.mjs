@@ -14,7 +14,7 @@ import { URL, fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', windowsHide: true }).trim().split('\n');
-const scripts = tracked.filter(f => /\.m?js$/.test(f)), known = new Set(scripts), scriptsOf = JSON.parse(read('package.json')).scripts;
+const scripts = tracked.filter(f => /\.m?js$/.test(f) && !f.startsWith('archive/')), known = new Set(scripts), scriptsOf = JSON.parse(read('package.json')).scripts;
 
 /** The text without comments, and its strings. Good enough for this repository: `//` inside a string stays. */
 function strings(text) {

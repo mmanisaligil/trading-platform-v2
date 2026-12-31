@@ -2,8 +2,8 @@
 // PAPER · BOOK STATE — the decision rule, and a sleeve read against it   (pure)
 //
 // The rule (GO / WATCH / KILL / INSUFFICIENT) is the one fixed in
-// docs/PAPER-TEST-PROTOCOL.md. The panel and the tools (tools/paper/ledger.js,
-// tools/paper-monitor.js) use this one copy.
+// docs/PAPER-TEST-PROTOCOL.md. The panel uses this one copy; so did the programs of
+// paper-v1, now in archive/node-2026-12/.
 // ══════════════════════════════════════════════════════════════════
 
 import { summarize } from './summary.js';

@@ -34,7 +34,7 @@ pub fn find(program: Option<&Path>, setting: Option<OsString>) -> Result<PathBuf
 
 /// In a worktree `.git` is a file, not a folder.
 fn is_main_checkout(folder: &Path) -> bool {
-    folder.join(".git").is_dir() && folder.join("tools/paper/book.js").is_file()
+    folder.join(".git").is_dir() && folder.join("paper/ledger.json").is_file()
 }
 
 /// The paper ledger as it is on disk, once it is known to be whole.
@@ -69,8 +69,8 @@ mod tests {
         let main = folder("find").join("main");
         let worktree = main.join(".claude/worktrees/some-name");
         for checkout in [&main, &worktree] {
-            fs::create_dir_all(checkout.join("tools/paper")).unwrap();
-            fs::write(checkout.join("tools/paper/book.js"), "").unwrap();
+            fs::create_dir_all(checkout.join("paper")).unwrap();
+            fs::write(checkout.join("paper/ledger.json"), "").unwrap();
         }
         fs::create_dir_all(main.join(".git")).unwrap();
         fs::write(worktree.join(".git"), "gitdir: elsewhere").unwrap();
