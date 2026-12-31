@@ -91,7 +91,8 @@ A book is a folder. `PROTOCOL.md` in it is written by hand, says what is expecte
 - **Drift is logged and never applied.** What is logged stays. A trade that the rules now see differently gets nothing new until both agree again.
   A trade that an earlier run should have seen is logged as drift and doesn't count.
 - **The book belongs to one program:** every source file in `crates/`, `Cargo.lock`, compiler and target. Run it from the copy in its folder, and
-  later work on the sources can't disturb it. The copy isn't committed, because it holds folder names of this PC. The same commit builds an equal one.
+  later work on the sources can't disturb it. The copy isn't committed, because it holds folder names of this PC. If it is lost, the same commit
+  built with the same compiler is accepted.
 - **The page's block is fixed once the book is open.** The words around it may grow, for amendments. The ledger notes when they change.
 - **No result without fees and funding.** `paper::earned` computes both from the fills. A closed trade waits until its funding is known.
 - **What the ledger can't show:** whole lines cut off its end. Commit it after each run, then Git shows that.

@@ -223,10 +223,10 @@ fn a_difference_is_logged_and_never_applied() {
         (|t| drop(t.remove(1)), &[("COIN 2", "gone")]),
         (
             |t| {
-                t.push(trade(2, 0));
-                t[3].key = "OTHER 2".into();
+                t.push(trade(3, 0)); // at the very moment up to which the last run knew everything
+                t[3].key = "OTHER 3".into();
             },
-            &[("OTHER 2", "late")],
+            &[("OTHER 3", "late")],
         ),
     ];
     for (i, (change, expected)) in cases.into_iter().enumerate() {
@@ -256,7 +256,7 @@ fn a_difference_is_logged_and_never_applied() {
     assert!(book.drift.is_empty());
     assert_eq!(
         book.drifted.iter().collect::<Vec<_>>(),
-        ["COIN 1", "COIN 2", "COIN 3", "OTHER 2"]
+        ["COIN 1", "COIN 2", "COIN 3", "OTHER 3"]
     );
 }
 

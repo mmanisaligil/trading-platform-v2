@@ -138,6 +138,8 @@ fn show(book: &Book) {
             sum(|e| e.funding.unwrap_or(0.0)),
             sum(|e| e.net())
         );
+        let without = earned.iter().filter(|e| e.funding.is_none()).count();
+        println!("{without} of them on a market without funding");
     }
     if !book.drifted.is_empty() {
         println!("trades that drifted so far: {}. In the last run:", book.drifted.len());

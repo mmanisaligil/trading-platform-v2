@@ -154,6 +154,7 @@ fn a_book_from_its_page_to_its_last_trade() {
         "1 closed, 0 open, 1 never filled",
         "its last day has passed",
         "+0.00186 net",
+        "0 of them on a market without funding",
     ];
     assert!(code == 0 && words.iter().all(|w| text.contains(w)), "{text}");
     desk.refuses("the book ended on 2027-02-08", || desk.paper("run", "2027-02-09"));
