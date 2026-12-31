@@ -92,6 +92,30 @@ fn a_row_of_open_interest_is_known_five_minutes_after_its_stamp() {
     assert!(!a.rows()[0].is_there() && a.rows()[0].contracts.is_nan());
 }
 
+/// 2022-03-10 from 18:10 to 21:00 is on the list of faults for every contract that traded then.
+#[test]
+fn open_interest_after_an_outage_is_missing_and_its_ratios_stay() {
+    let made = Made::new("faults");
+    let start = Day::of(2022, 3, 10).start();
+    for contract in ["BTCUSDT", "MADEUPUSDT"] {
+        made.grid(&format!("open-interest/{contract}"), start, 5 * MINUTE, 288, |i| {
+            [100.0 + i as f32, 2.0, 3.0, 4.0, 5.0, 6.0]
+        });
+    }
+    let map = made.map();
+    let missing = |contract: &str| -> Vec<usize> {
+        let all = map.open_interest(contract).unwrap().unwrap();
+        assert!(all.rows().iter().all(|r| r.all_accounts == 5.0 && r.taker == 6.0));
+        let gone = |i: &usize| !all.rows()[*i].is_there() && all.rows()[*i].dollars.is_nan();
+        (0..288).filter(gone).collect()
+    };
+    // 18:10 is row 218, 21:00 is row 252.
+    assert_eq!(missing("BTCUSDT"), (218..=252).collect::<Vec<_>>());
+    assert!(missing("MADEUPUSDT").is_empty());
+    let raw = map.open_interest_as_delivered("BTCUSDT").unwrap().unwrap();
+    assert_eq!(raw.rows()[218].contracts, 318.0);
+}
+
 #[test]
 fn depth_is_turned_so_that_the_nearest_comes_first() {
     let made = Made::new("depth");
