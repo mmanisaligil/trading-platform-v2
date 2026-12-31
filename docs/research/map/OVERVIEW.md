@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 35 | 0 | 0 | 17 | 0.021% |
+| money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -75,6 +75,7 @@ Nothing.
 | [C13](C13.md) | Order-flow imbalance from orders added, orders taken back and trades, each by itself, within the best five prices of Bitcoin and Ether. Taken back = what went away minus what was traded in the same time: does it add to the base? | -0.0011 ± 0.0024 bp | 70% | 5 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 | [C15](C15.md) | After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days | -4.27 ± 11.3 bp | 65% | 9 of 15 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 18.3 bp |
 | [C16](C16.md) | All facts of study C with full years, trees: do they add to the base? | +0.049 ± 0.35 bp | 45% | 6 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.5 bp |
+| [C17](C17.md) | All facts of study C with full years, trees: do they add to the base? | +1.16 ± 2.47 bp | 32% | 7 of 12 | 54% | Not met: clears the bar of its family; the trees beat the straight line with the same facts | 17.5 bp |
 
 ## Without an answer
 
