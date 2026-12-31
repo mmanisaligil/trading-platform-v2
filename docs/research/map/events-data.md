@@ -6,7 +6,7 @@
 
 - **Four questions can't reach their least number:** E02, E03 and E04, read at midnight, and G04. All others can.
 - **E02 and E04 miss it by a hair.** Decided at every full hour instead of at midnight, E02 to E04 have enough dates. QUESTIONS.md says midnight for daily questions, so that is how they are built; the other reading is one word in the program (`When` in `asked.rs`), and has to be chosen before the freeze.
-- **The leak check is silent** in all twelve. It covers which events are chosen; that the choice of equal moves knows nothing of the future is checked by tests that change the raw prices.
+- **The leak check is silent** in all twelve, but it doesn't see everything. For events it covers only which ones are chosen, and for E06 it would miss a position that knows the next hour, because it compares a gain only once it is over. Tests of our own cover both on made-up markets: they change the raw prices after a moment, build everything again and compare events, equal moves and positions (`tests/events/main.rs`).
 - **Each takes 3 to 11 seconds with its leak check,** on two or three threads, and G02 needed 0.8 GB of memory. All read the same table of facts.
 
 | Question | Least | Dates that don't overlap | Events | Days | Smallest effect it can see, in scatters of one date |
@@ -155,12 +155,12 @@ Only E03 loses events by it: 30 of 352 keep fewer than five.
 | Outcome already over | Strictly before the decision. An outcome that ends at this very hour isn't used |
 | Without the condition | The condition is known to be false. Not known: neither event nor equal |
 | Nearest | The straight distance over the three numbers in units. Equal moves may be of any coin |
-| The gain of the rest | The coin minus its shares of Bitcoin and Ether, as simple returns. **The intercept isn't taken off:** nobody can earn it, and the fall itself is in its 60 days. With it, E02 found 29 bp more on the same 24 made-up markets without any effect |
+| The gain of the rest | **Not the words of QUESTIONS.md, which define a rest as logarithmic and minus an intercept.** The event is found by that rest. Its gain is the coin minus its shares of Bitcoin and Ether, as simple returns and without the intercept: nobody can earn that, and the fall itself is in its 60 days. With it, E02 found 29 bp more on the same 24 made-up markets without any effect (measured before and after the change; the code with it is gone). To be decided before the freeze |
 | C01, C02 | Gain of the coin itself, event minus its five. "Lower half" and "top 30%" are counted in the direction of the move |
 | C15, a wave | Forced sales above zero, in the top 5% of all hours of busy coins on the free days of the same part so far, in an hour in which the coin fell. Equal falls are all other falling hours, not only large ones |
 | E03, less than the others | The others are five equal falls with stronger spot demand. The bet is that the difference is negative |
 | E05 | The large falls of the rest in such hours, against large falls in other hours. Two-sided |
-| G02, normal depth | Everything above the lowest third |
+| G02, normal depth | Everything above the lowest third. All of 2023 is scored; nothing is learned, so no months are set aside as in C11 |
 | G04, the first | The settlement before it wasn't sooner than usual. Decided at the next full hour, against the side that paid at that settlement |
 | E06 | Every full hour whose hour before and after lie inside the session. The bet is the last rest with its sign turned, in units, cut at ±1. A price older than five minutes leaves the hour out. The dollar's share isn't in the gain that costs are held against, since no contract follows it |
 | Short | E04 and G01 are scored from July 2022 on, as C05. The months before only serve as comparison |
