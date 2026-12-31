@@ -363,12 +363,47 @@ fn ticker(world: &World, name: &'static str, from: usize, market: [&[Option<Day>
     Ok(found)
 }
 
-/// The tables of the page.
-pub fn report(world: &World) -> Result<String, String> {
+/// The session with the first IEX days, and every ticker that has SIP days after it.
+fn all_tickers(world: &World) -> Result<(usize, Vec<Ticker>), String> {
     let from = beginning(world)?;
     let market = [world.sip("SPY")?, world.iex("SPY")?];
-    let tickers = world.each(|name| ticker(world, name, from, [&market[0], &market[1]]))?;
-    let tickers: Vec<Ticker> = tickers.into_iter().filter(|t| t.days > 0).collect();
+    let mut tickers = world.each(|name| ticker(world, name, from, [&market[0], &market[1]]))?;
+    tickers.retain(|t| t.days > 0);
+    Ok((from, tickers))
+}
+
+/// Every day with a trade on either side as a line of text, to check the tables with another program. Returns are shares of the
+/// price, at SIP prices and before costs. The last column names the parts that would each make IEX decide as SIP does.
+pub fn list(world: &World) -> Result<String, String> {
+    let mut lines = String::from("rule,ticker,date,both,slot,sip,iex,silent,dollars,mended\n");
+    for t in all_tickers(world)?.1 {
+        for (rule, cases) in RULES.iter().zip(&t.cases) {
+            for c in cases {
+                let ret = |t: Option<Trade>| t.map_or(String::new(), |t| t.ret.to_string());
+                let parts = PARTS.iter().zip(c.mended.unwrap_or_default()).filter(|p| p.1);
+                let cells = [
+                    format!("{:?}", rule.code),
+                    t.name.to_owned(),
+                    world.sessions[c.session].date.clone(),
+                    format!("{:?}", c.both),
+                    c.slot.to_string(),
+                    ret(c.sip),
+                    ret(c.iex),
+                    c.silent.map_or(String::new(), |s| format!("{s:?}")),
+                    format!("{:.0}", c.dollars),
+                    parts.map(|p| format!("{:?}", p.0.0)).collect::<Vec<_>>().join(" "),
+                ];
+                lines.push_str(&cells.join(","));
+                lines.push('\n');
+            }
+        }
+    }
+    Ok(lines)
+}
+
+/// The tables of the page.
+pub fn report(world: &World) -> Result<String, String> {
+    let (from, tickers) = all_tickers(world)?;
     let mut page = Page::default();
     decisions(world, &tickers, from, &mut page);
     reasons(&tickers, &mut page);
