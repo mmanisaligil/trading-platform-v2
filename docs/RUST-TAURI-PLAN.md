@@ -21,7 +21,7 @@ reasons, and the appendix has the measurements and technical details.
   45 to 48 seconds there, against 173 to 177 in JavaScript (section 8).
 - **The same results are achievable, and I tested it.** In throwaway code, a Rust copy of the engine core matched all 245 golden
   records (the old score was left out). A Rust copy of T14 reproduced its recorded result to every recorded digit.
-- **The running paper book is not touched.** `paper-v1` stays on Node until you decide it has ended. There is no date for that yet
+- **The paper book `paper-v1` ended on 2026-12-31,** on Node and untouched by this work. You ended it early, for a fresh start in Rust
   (section 6).
 - **Research doesn't wait for Rust.** T27, the month-end Treasuries theory, came closest so far, but it isn't proven (section 10). Any
   further work on it stays in JavaScript.
@@ -87,7 +87,7 @@ at it once in a browser.
 | **3. New theories in Rust** | New tests run in Rust | One module per theory; `fetch`, as theories need new downloads | The first new theory is locked, run and recorded from Rust | Write the next theory in JavaScript | As today, per theory |
 | **4. Live data and stock maths** | Stock maths and live data outside the page; Binance's request count becomes visible, which the browser hides | `feeds` for Binance, only for screens that will survive; `stocks-live`; `src/adapters`, `src/ui/stocks` and the three stock screens | Same saved input gives the same output; late or outdated answers never show; five US sessions side by side without a difference | A switch in `host.js`. The Binance permission stays until the trial is over, so the switch really works | 1–1.5 h, plus five US sessions of waiting |
 | **5. Old crypto engine (only if you want it)** | S1–S10 in Rust | New crate `engine-v09` | All golden records; the eight bar-by-bar scenarios, each with real signals; S8 and S9 separately, because they are portfolio tests; the existing ledger reproduced read-only | Keep the JavaScript engine | 2–3 h |
-| **6. Rust paper book (when a theory passes)** | A forward test of that theory | `paper` | Section 6 | It is a new book, so nothing old depends on it | 45–90 min |
+| **6. Rust paper book (its base is built; the rest when you choose its rules)** | A forward test of those rules | `paper` | Section 6 | It is a new book, so nothing old depends on it | 45–90 min |
 | **7. Retire Node** | One language behind the window | Archive JavaScript that nothing uses any more | A written list shows what still depends on it; a fresh copy builds and passes its tests | Git | 20–30 min |
 
 **What can run at the same time:**
@@ -162,28 +162,23 @@ no option to turn it off, and the Nasdaq and volatility indexes always follow th
 Opening the sealed period for a theory that earned it is a separate step that you approve, once per theory. Paper and live code must
 see recent prices, which is why the lab isn't allowed to depend on them.
 
-## 6. The running paper book
+## 6. The paper book
 
-`paper-v1` keeps running exactly as today: Node, the main checkout, the daily Windows task at 15:10. The Rust work adds a folder
-beside it and changes none of its files.
+**`paper-v1` is over.** You ended it on 2026-12-31, without a verdict (Amendment 2 in `docs/PAPER-TEST-PROTOCOL.md`). Its ledger and report stay
+as the record. Its programs can be archived ([NODE-LEFT](NODE-LEFT.md)).
 
-**Nobody can say yet when it ends.** The first possible decision is 3 March 2027, but a decision isn't the end: a good result means keep
-collecting. S2 is the difficulty. It has 9 closed trades in 116 days, all losses. At that pace:
+**A Rust paper book is always a new book,** with its own name, ledger and start date. No trade of `paper-v1` counts in it.
 
-- It reaches 20 trades around 20 May 2027.
-- The rule judges 180 days at a time and needs 20 trades in them. S2 would have about 14, so **the rule may never give a verdict on S2**.
+| A new book needs | State on 2026-12-31 |
+|---|---|
+| A fingerprint of its rules, its Rust source, the exact library versions and the compiler version, plus a saved copy of the program | Built |
+| A ledger that only grows, written in a way a crash can't damage, with the same drift check | Built, stricter than before: a trade that turns up too late is drift too |
+| Funding and fees from the start, and trades recorded only from its start date on | Built |
+| A dated protocol page before the first trade | The program refuses to open a book without one. The page itself is yours to decide |
+| Its rules, and live prices for them | Open. Rules plug in through one small interface, whether they come from the lab or from the old engine |
+| Its own Windows task | Open |
 
-Node, the daily task and the frozen files therefore stay until you end the book. What ends it is decision 5.
-
-**A Rust paper book is always a new book,** with its own name, ledger and start date. We never switch a running book to Rust, even if
-the numbers match, because the rule is that a book's code doesn't change. A new book needs:
-
-- A fingerprint of its rules, its Rust source, the exact library versions and the compiler version, plus a saved copy of the program
-- A ledger that only grows, written in a way a crash can't damage, with the same drift check
-- Funding and fees from the start, and trades recorded only from its start date on
-- Its own Windows task, and a dated protocol page before the first trade
-
-If a theory passes before Rust is ready, its book is written in JavaScript and stays there.
+How to use it is in `rust/README.md`. So far it knows only made-up rules.
 
 ## 7. Keys and safety
 
@@ -296,7 +291,7 @@ the roadmap says how to resolve it. It also stores the fonts locally, which the 
 | 2 | Start with today's panel in a Tauri window, without Node, and replace parts one by one? | **Yes** |
 | 3 | Merge the frontend rework before phase 1? | **Yes,** after you've looked at it |
 | 4 | When do new theories move to Rust? | **Now, between two rounds.** Both conditions are met: the gate is passed and Rust has the repaired judge. Until you say yes, research goes on in JavaScript |
-| 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decide before 3 March 2027,** together with the open question about the GO threshold. I'd keep the book running unchanged until then |
+| 5 | What ends `paper-v1`, if the rule can't judge S2? | **Decided:** you ended it on 2026-12-31 |
 | 6 | An installer, or just the program file? | **Just the program file.** An installer needs the Tauri command-line tool, which isn't installed. I'd install it only with your yes |
 | 7 | Use the faster three-line loading in the JavaScript lab now? | **Yes, between two theories,** because it changes a file that locks depend on |
 
@@ -379,8 +374,8 @@ committed is written with JavaScript's number printing.
 | `feeds` | Live Alpaca and Binance data | `net`, `jsnum` |
 | `fetch` | Downloads for the lab, the same files as the JavaScript ones write; unpacking Binance archives. The command line passes it the engines' lists | `net`, `lab-core`, `us-session`, `jsnum` |
 | `stocks-live` | The panel's stock maths: sizing, setups | `jsnum`, `us-session` |
-| `paper` | A future Rust paper book | `jsnum`, `feeds` and the one engine it trades |
-| `cli` | The commands we type (`lab find`, `lab confirm`, fetching) | the lab parts, `fetch`, `net` |
+| `paper` | The base of a paper book: ledger, fingerprint, drift, fees and funding. It knows no rules, so the window can show a book without getting the lab | `jsnum`, `feeds` |
+| `cli` | The commands we type (`lab find`, `lab confirm`, fetching, `lab paper`). It hands a paper book its rules | the lab parts, `fetch`, `net`, `paper` |
 | `app` | The Tauri window and its short list of commands | `feeds`, `stocks-live`, `paper` (reading) |
 
 **Workspace.** `rust/Cargo.toml` with crates in `rust/crates/` and the window in `rust/app/`. `Cargo.lock` is committed.
@@ -414,7 +409,7 @@ Downloads go as far as the JavaScript ones do, so that the files stay the same: 
 and `store` cuts them while reading. Rust makes the wrong path hard to write by accident; review still matters, because no language can stop someone who edits the rule itself.
 
 **Recent prices for a paper book.** A theory's rules are written as functions that receive data and never open a file themselves. In the
-lab, `store` hands them data cut at the sealed date. In a paper book, `paper` hands them live data from `feeds`. The sealed exam would
+lab, `store` hands them data cut at the sealed date. In a paper book, `cli` hands them live data from `feeds`. The sealed exam would
 work the same way, through its own command that you approve.
 
 **Locks from Rust.** A line in `tests.jsonl` keeps today's shape and adds `lang`, compiler version and target. The hashed files are all

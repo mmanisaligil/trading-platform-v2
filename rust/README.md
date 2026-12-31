@@ -1,8 +1,8 @@
 # Trading Platform in Rust
 
 The plan, with what each part owns: [docs/RUST-TAURI-PLAN.md](../docs/RUST-TAURI-PLAN.md). Built so far: phase 0 (workspace, number
-library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)), phase 2 (the research lab) and phase 3 (downloads and every lab
-command). Parts that aren't built yet are empty shells that already list their libraries. What still needs Node: [docs/NODE-LEFT.md](../docs/NODE-LEFT.md).
+library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)), phase 2 (the research lab), phase 3 (downloads and every lab
+command) and the base of a paper book. Parts that aren't built yet are empty shells that already list their libraries. What still needs Node: [docs/NODE-LEFT.md](../docs/NODE-LEFT.md).
 
 Run these from this folder:
 
@@ -63,6 +63,42 @@ temporary copy of the test list (`crates/cli/tests/rehearsal.rs`). The program k
   while reading.
 - **Keys** come from the main checkout's `.env`. Only `net` reads them, and no message contains an address, because FRED's key is part of it.
 - **Not here:** SEC filings, which need a contact address, prices for the old engine in `data/perp`, and the one-off downloads of failed ideas.
+
+## A paper book
+
+`lab paper` runs a forward test whose rules, start and program are fixed before its first trade. **No real book can be opened yet.** The
+program knows only made-up rules (`crates/cli/src/made_up.rs`), and which rules a real book holds is the user's decision.
+
+A book is a folder. `PROTOCOL.md` in it is written by hand, says what is expected and when to stop, and holds one block that the program reads:
+
+````markdown
+```json book
+{ "name": "...", "start": "2027-02-01", "end": "2028-02-01", "rules": "...", "settings": { "cost": 0.0005 } }
+```
+````
+
+`end` may be left out. The rest is required, and an unknown word is refused.
+
+| Command | What it does |
+|---|---|
+| `lab paper open <folder>` | Starts the ledger and keeps a copy of the program. Refused without a page, on or after the start day, and for rules that the program doesn't have |
+| `lab paper run <folder>` | Computes every trade again from the start and adds what is new. Code 3 means drift |
+| `lab paper show <folder>` | The book so far |
+| `lab paper end <folder> <why>` | Ends it early, for good |
+
+- **`ledger.jsonl` only grows.** A run is one line, forced to the disk. Every line carries the hash of the one before, so a changed line stops
+  everything. If the power fails while a line is written, that line stays as it is, and the next run notes that it skips it.
+- **Drift is logged and never applied.** What is logged stays. A trade that the rules now see differently gets nothing new until both agree again.
+  A trade that an earlier run should have seen is logged as drift and doesn't count.
+- **The book belongs to one program:** every source file in `crates/`, `Cargo.lock`, compiler and target. Run it from the copy in its folder, and
+  later work on the sources can't disturb it. The copy isn't committed, because it holds folder names of this PC. The same commit builds an equal one.
+- **The page's block is fixed once the book is open.** The words around it may grow, for amendments. The ledger notes when they change.
+- **No result without fees and funding.** `paper::earned` computes both from the fills. A closed trade waits until its funding is known.
+- **What the ledger can't show:** whole lines cut off its end. Commit it after each run, then Git shows that.
+
+To add rules, implement `paper::Rules` in `cli` and name them in `crates/cli/src/book.rs`. `paper` itself never uses the lab or an engine, because the
+window uses `paper`. **Still missing for a real book:** its rules, their live prices, a place for its folder (with `-text` for the ledger in
+`.gitattributes`), a daily Windows task that opens no console, and the rule that judges it.
 
 ## Comparing with JavaScript
 

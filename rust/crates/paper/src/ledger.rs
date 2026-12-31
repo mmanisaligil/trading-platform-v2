@@ -276,6 +276,30 @@ mod tests {
         }
     }
 
+    /// Someone who changes a line and gives it a new hash has to change every line after it, and Git shows that.
+    #[test]
+    fn a_new_hash_does_not_hide_a_change() {
+        let whole = String::from_utf8(three()).unwrap();
+        let lines: Vec<&str> = whole.split_inclusive('\n').collect();
+        let forged = |line: &str, from: &str, to: &str| {
+            let line = line.trim_end().replace(from, to);
+            let hash = own_hash(line.as_bytes());
+            format!("{}{hash}\"}}\n", &line[..line.len() - 66])
+        };
+        let same = [lines[0], lines[1], &forged(lines[2], "?", "!")].concat();
+        assert_eq!(same, whole);
+        let middle = [lines[0], &forged(lines[1], "x, ö", "x, o"), lines[2]].concat();
+        let number = [lines[0], lines[1], &forged(lines[2], "\"n\":3", "\"n\":4")].concat();
+        for text in [middle, number] {
+            assert!(
+                Content::parse(text.as_bytes())
+                    .unwrap_err()
+                    .contains("line 3 was changed"),
+                "{text}"
+            );
+        }
+    }
+
     /// What was skipped is still there and can't be changed afterwards. Nor can a sound line be declared skipped.
     #[test]
     fn a_skipped_line_stays_as_it_was() {
