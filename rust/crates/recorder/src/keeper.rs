@@ -367,6 +367,9 @@ impl Keeper {
                 self.relist(feed, at)?;
             }
             Event::Failed { feed, at, why } => {
+                if self.watch(feed).gap.as_ref().is_some_and(|gap| gap.rest) {
+                    self.open_in_vain(feed, at, &why)?;
+                }
                 let watch = self.watch(feed);
                 watch.trouble = Some((at, why));
                 if let Some(gap) = &mut watch.gap {
@@ -511,6 +514,12 @@ impl Keeper {
             }
         }
         self.journal_days(at, to, at, line)
+    }
+
+    /// The exchange has opened, but there is no answer. The rest ends here and a gap begins.
+    fn open_in_vain(&mut self, feed: Feed, at: i64, why: &str) -> Result<(), String> {
+        self.resume(feed, at, None)?;
+        self.interrupt(feed, at, why, false)
     }
 
     /// Watched again from `at` on. If there was a gap, it is written down now, also in the exchange's time: a connection

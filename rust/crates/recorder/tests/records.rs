@@ -597,7 +597,6 @@ async fn full_line(name: &str, hole: i64) {
         .iter()
         .filter(|l| l["what"] == "lost" && l["contract"] == "AAAUSDT");
     let lost: Vec<&Value> = lost.collect();
-    assert_eq!(lost.len(), usize::from(hole > 1500), "{}", report.text);
     let asked = server.world.lock().unwrap().asked.clone();
     let asked: Vec<&String> = asked.iter().filter(|a| a.contains("aaausdt")).collect();
     assert!(
@@ -611,7 +610,6 @@ async fn full_line(name: &str, hole: i64) {
         .chain(&lost)
         .filter_map(|l| Some((l["event_from"].as_i64()?, l["event_to"].as_i64()?)))
         .collect();
-    assert!(gaps.iter().any(|(from, to)| to - from >= 1400), "{gaps:?}");
     let rows = kept(&folder.0, &day, Kind::Best, "AAAUSDT").rows;
     let rows = rows.iter().filter(|r| r[3] == "AAAUSDT");
     let moments: Vec<i64> = rows.map(|r| r[4].parse().unwrap()).collect();
@@ -625,6 +623,8 @@ async fn full_line(name: &str, hole: i64) {
             "{moment} is missing, {gaps:?}"
         );
     }
+    assert_eq!(lost.len(), usize::from(hole > 1500), "{}", report.text);
+    assert!(gaps.iter().any(|(from, to)| to - from >= 1400), "{gaps:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -779,6 +779,46 @@ async fn iex_is_asked_while_it_is_open_and_left_alone_when_it_refuses() {
         "{}",
         report.text
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_iex_that_opens_and_refuses_is_a_gap() {
+    let (folder, asked) = (Folder::new("opens"), Arc::new(AtomicU32::new(0)));
+    let open = parse_day("2027-01-06").unwrap() + 13 * HOUR; // eight o'clock in New York
+    let clock = Clock {
+        ahead: open - 2000 - Clock::default().now(),
+    };
+    let server = Server::start(clock);
+    let mut early = setup(&folder, &server, pace(), clock);
+    early.ask_list = list(&["AAAUSDT", "STOCKUSDT"]);
+    let refusal = Err(("Alpaca refused the keys or the request (HTTP 403)", true));
+    early.ask_quotes = Some(quotes(vec![refusal, refusal, Ok(FIRST)], asked.clone()));
+    let running = start(early);
+    until_watching(&folder, clock).await;
+    while asked.load(Ordering::Relaxed) < 1 {
+        pause(20).await;
+    }
+    pause(300).await;
+    let (text, good) = status(&folder.0, clock.now());
+    assert!(!good && text.contains("HTTP 403"), "{text}");
+    let report = check(&folder.0, "2027-01-06", clock.now()).unwrap();
+    assert!(
+        later_gaps(&report, "iex").iter().any(|w| w.contains("403")),
+        "{}",
+        report.text
+    );
+    while asked.load(Ordering::Relaxed) < 4 {
+        pause(20).await;
+    }
+    stop(&folder, running).await;
+    let report = check(&folder.0, "2027-01-06", clock.now()).unwrap();
+    assert_eq!(report.faults, 0, "{}", report.text);
+    let gap = report
+        .gaps
+        .iter()
+        .find(|g| g.0 == "iex" && g.3.contains("403"))
+        .unwrap();
+    assert!((open..open + 300).contains(&gap.1) && gap.2 - gap.1 > 1000, "{gap:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
