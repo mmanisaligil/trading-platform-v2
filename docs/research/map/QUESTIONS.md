@@ -103,7 +103,7 @@ added = the change of the same measurements over the last three days, and their 
 | D14 | All of these changes together | Tomorrow's spread between coins | 1 day | line |
 | D15 | Added to D13's facts: probabilities of a hidden Markov model with three states and changing transition chances, from the past only | Tomorrow's volatility | 1 day | line |
 | D16 | Added to D13's facts: the probability of a break point, updated by Bayes' rule each day | Tomorrow's volatility | 1 day | line |
-| D17 | D13's facts | Tomorrow's volatility: do trees beat the line? | 1 day | both |
+| D17 | D13's facts | Tomorrow's volatility: do trees beat the line? A yes can also mean only that one coin is calmer than the rest | 1 day | both |
 
 **Described, no bar:** how often a direction lasts after each change; the few days from 2018 to 2021 with a strong index and weak members (8 by the program's definition; 7 were counted here at first).
 

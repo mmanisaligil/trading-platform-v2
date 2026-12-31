@@ -286,8 +286,11 @@ is right.
   every model that could have been learned. A fitted, shrunk model can also improve by luck of its shape and without any news. The tables above show how rarely.
 - **Shared controls.** When many events are compared with the same few controls, distant events depend on each other, and no block length sees that. A study has to
   limit how often one control is used, and say so.
-- **Events outside the leak check.** For events the check covers the decisions, not the gains, because equal moments may lie later. The study has to
-  test the choice of its equals itself.
+- **What a study doesn't tell.** Of events and trades the check sees what the study says it decided, and the result once it is over. A choice that is left out of `decided` is
+  checked only through that result.
+- **When a figure was published.** The check trusts the moment a reader gives with each number. A figure dated by its period instead of its publication looks clean. Only the
+  readers can prevent that: they keep first-published figures with their moment.
+- **A bent copy.** With the line, a new fact that is a curved function of a base fact can add something without being news. An exact copy can't.
 - **Settings are chosen by squared error,** by rows and not by the score of the measure. That can cost power, not honesty: both models get the same.
 - **An answer that was never committed** can be taken off the end unseen. Commit the list after every answer.
 
@@ -302,3 +305,6 @@ From `rust/`: `cargo run -p map-core --example simulate -- <table>`, with one of
   ([events](events-data.md)). So the judge makes the error of every question of the way "events" a quarter larger, also in the smallest visible effect. Decided on 2026-12-31, before anything was frozen.
 - **The direction of a new fact** was read from the difference of both models. When the new fact is much like a base fact (the leader and the follower did almost the same), that difference follows the noise of the model without it, and a true
   lead came out as "against" in 10 of 20 made-up markets: gate 2 would have refused it. Now it is the learned forecast with the fact alone raised from the bottom to the top of its range. Gains and p never depended on it. Test: `map-crypto/tests/leads.rs`.
+- **Decisions of finished trades.** Events and study I hand over results, not facts, and the leak check compared a result only once it was over. A side chosen with a number up to one span too late passed
+  (E06, study I). Now each trade carries what was decided: side, hedge, chosen coins, and each equal move with its result. Any change of it up to the cut is a leak. Test: `map-core/tests/study.rs`.
+- **Signs.** The changed future only made numbers larger or smaller, so a side chosen by the sign of a later number never changed. Now negative numbers turn positive. Positive ones can't turn, because prices are among them.

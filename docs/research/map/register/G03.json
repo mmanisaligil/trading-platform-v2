@@ -1,0 +1,85 @@
+{
+ "version": 1,
+ "frozen": false,
+ "note": "G03 can't be answered and has no study. It is here because it stays in the count.",
+ "families": {
+  "money": {
+   "share": 0.05
+  },
+  "timing": {
+   "share": 0.025
+  },
+  "risk": {
+   "share": 0.025
+  }
+ },
+ "folds": {
+  "crypto": [
+   {
+    "learn": [
+     "2020-01-01",
+     "2021-01-01"
+    ],
+    "score": [
+     "2021-01-01",
+     "2022-01-01"
+    ]
+   },
+   {
+    "learn": [
+     "2020-01-01",
+     "2022-01-01"
+    ],
+    "score": [
+     "2022-01-01",
+     "2023-01-01"
+    ]
+   },
+   {
+    "learn": [
+     "2020-01-01",
+     "2023-01-01"
+    ],
+    "score": [
+     "2023-01-01",
+     "2024-01-01"
+    ]
+   }
+  ]
+ },
+ "facts": {},
+ "questions": [
+  {
+   "id": "G03",
+   "study": "G",
+   "family": "risk",
+   "asks": "Option dealers who must follow the price (their position estimated from Deribit's trades): is tomorrow's volatility of Bitcoin and Ether higher than forecast? Can't be answered: Deribit's free archive no longer has trades from before 2024, and no other free source names the side. It stays in the count",
+   "measure": "risk",
+   "way": "adds",
+   "learner": "line",
+   "side": 1,
+   "direction": 1,
+   "span": "1d",
+   "who": "Bitcoin and Ether, averaged at each moment",
+   "market": "crypto",
+   "moments": "Every midnight UTC",
+   "outcome": "Volatility of the next 24 hours: root of the average squared hourly move",
+   "folds": "crypto",
+   "least": 200,
+   "base": [
+    "volatility-1d",
+    "volatility-7d",
+    "volatility-30d",
+    "volatility-1d-place-90d",
+    "volume-1d-place-90d",
+    "move-per-dollar-1d-place-90d",
+    "bitcoin-price-place-90d",
+    "coins-rising-1d-place-90d"
+   ],
+   "new": [
+    "dealers-follow-the-price"
+   ]
+  }
+ ],
+ "described": []
+}

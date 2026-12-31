@@ -76,3 +76,63 @@ pub fn slope(work: &Work, fact: usize) -> f64 {
     let own: f64 = known.iter().map(|p| (p.0 - middle.0).powi(2)).sum();
     both / own
 }
+
+/// For the questions of `models`: a made-up market, and the answer of one question on it.
+pub mod models {
+    use std::sync::Arc;
+
+    use map_core::{Answer, Compared, Study};
+    use map_crypto::models::{
+        ask::ask,
+        made_up::{Plant, market},
+        market::Shelf,
+        register,
+    };
+
+    use super::{Judged, judge};
+
+    pub fn shelf(plant: Plant, seed: u64) -> Arc<Shelf> {
+        Shelf::given(market(plant, seed))
+    }
+
+    /// The answer, and how the models did. Study I has none of the latter.
+    pub fn told(shelf: &Arc<Shelf>, id: &str) -> (Answer, Option<Compared>) {
+        judged(&*map_crypto::models::study(ask(id), shelf.clone()), id)
+    }
+
+    pub fn judged(study: &dyn Study, id: &str) -> (Answer, Option<Compared>) {
+        let Judged { answer, compared } = judge(study, &register::asked(id));
+        println!(
+            "{id}: {:.4} ± {:.4}, p {:.5}, by year {:?}, over line {:?}, missing {:?}",
+            answer.mean,
+            answer.error,
+            answer.p,
+            answer
+                .by_year
+                .iter()
+                .map(|y| (y.0, (y.2 * 1e4).round() / 1e4))
+                .collect::<Vec<_>>(),
+            compared.as_ref().and_then(|c| c.over_line),
+            compared.as_ref().map(|c| c.missing),
+        );
+        (answer, compared)
+    }
+
+    /// Found, and in every year.
+    pub fn found(shelf: &Arc<Shelf>, id: &str) -> Answer {
+        let (answer, _) = told(shelf, id);
+        assert!(
+            answer.mean > 0.0 && answer.p < 0.001,
+            "{id}: {} with p {}",
+            answer.mean,
+            answer.p
+        );
+        assert!(answer.by_year.iter().all(|y| y.2 > 0.0), "{id}: {:?}", answer.by_year);
+        answer
+    }
+
+    pub fn not_found(shelf: &Arc<Shelf>, id: &str) {
+        let (answer, _) = told(shelf, id);
+        assert!(answer.p > 0.01, "{id}: {} with p {}", answer.mean, answer.p);
+    }
+}

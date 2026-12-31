@@ -31,6 +31,21 @@ refusal with a reason, once, at the edge; (5) a saved answer or fingerprint name
 **Recommendation: defer.** Check the fields once in `Rows::parse` and record `RUSTFLAGS` when `lab-core` is next opened for another reason: its files are in the
 fingerprints of locked tests, and none of the gaps can give a wrong answer today. Until then: **lock tests only in the main checkout, never on a branch.**
 
+### map-judge, step-back review of 2026-12-31 (11 fixes, blind review, then checked against the code)
+
+**Rules behind the faults:** (1) a family has one bar and every question in it one p; (2) two models may differ only in what they know; (3) equal money is settled from earlier forecasts only;
+(4) one number is estimated, and size, direction and p all belong to it; (5) decisions are checked at the moment they are made, not when they are over; (6) a guard counts only once it was seen to fail.
+
+| Predicted fault | Found |
+|---|---|
+| A late fact decides whether or how to trade, and the result hides it | **Was a GAP, closed:** `map_core::Trade::decided`, compared by `study::leaks`; the sign of later negative numbers turns |
+| Facts dated by their period, not their publication | **GAP** the judge can't see. The readers keep first-published figures with their moment |
+| A curved copy of a base fact adds something to the line | **GAP**, small. Written down in `JUDGE.md`, "What it can't see" |
+| More money through holding longer | HANDLED: every question has a fixed span |
+| Studies arrive one by one and the bar moves | HANDLED: unanswered questions count with p = 1 |
+
+**Recommendation: keep the design.** All rules now have a test with a planted fault. No further change of the judge after the freeze.
+
 ## Current state (keep this block accurate)
 
 ### Git
@@ -71,9 +86,9 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
 - **Stage 1 is built and merged into `feat/lab`:** judge, table of facts, outcomes, costs, recorder, SIP against IEX, study 0. Only downloads are left (`claude/map-data`: minutes, seconds, Coinbase, depth); progress is what lies in `data/map/`.
 - **The recorder runs** since 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`. It ends with a reboot or when the app is quit. See it with
   `data/recorder-program/recorder.exe status --into data/recorded`; start it again with the words at the top of `rust/crates/recorder/src/lib.rs`. No Windows task is installed (needs the user's yes).
-- **Stage 2:** the 88 questions are in `docs/research/map/QUESTIONS.md`, NOT frozen; `map/register.json` doesn't exist yet. **Nobody looks at a result on real data before it is frozen.** Studies are built on `claude/map-a` (A), `claude/map-stock-studies` (E07, D11, D12),
-  `claude/map-models` (B, most of C, D, I, Z), `claude/map-events` (C01, C02, C15, E, G). Not started: C11 to C14 and F. G03 can't be answered. Rules for them: `docs/research/map/briefs/studies.md`.
-- **Then:** merge, join the parts of `docs/research/map/register/` into `map/register.json`, `map check`, `map count`, freeze, commit, ask one question at a time in the main checkout, commit after each.
+- **Stage 2:** every study is built and merged. All 88 questions are in `docs/research/map/QUESTIONS.md` and `map/register.json` (joined from `docs/research/map/register/`), **NOT frozen. Nobody looks at a result on real data before that.**
+  Waiting for downloads: A01 to A18 (seconds), C11 and C12 (depth), G02 (counted again with all depth). G03, F02 and G04 can't be answered and stay in the count.
+- **Then:** the table of usable days into `DATA.md`, `cargo run --locked -p facts --example table` (commit TABLE.md, KINDS.md and full_years.rs together), `map count` for the waiting questions, `map freeze`, commit; ask one question at a time in the main checkout, commit after each.
 
 ### Location (moved 2026-12-28)
 - The repo is `C:\MM\trading-platform\strategy-selector`. Beside it: `../legacy/`,

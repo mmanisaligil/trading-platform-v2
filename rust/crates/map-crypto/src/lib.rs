@@ -6,4 +6,5 @@ pub mod equals;
 pub mod events;
 pub mod leads;
 pub mod macro_surprises;
+pub mod models;
 pub mod near;
