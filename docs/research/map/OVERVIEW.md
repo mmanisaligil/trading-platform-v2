@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 14 | 0 | 0 | 38 | 0.021% |
+| money | 52 | 15 | 0 | 0 | 37 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -52,6 +52,7 @@ Nothing.
 | [A26](A26.md) | QQQ → Bitcoin, regular US hours, 15min: does the leader's last move say where the follower goes over the same span? | +0.56 ± 0.23 bp | 1.8% | 9 of 12 | -26% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 10.5 bp |
 | [A27](A27.md) | QQQ → Bitcoin, regular US hours, 1h: does the leader's last move say where the follower goes over the same span? | -0.29 ± 0.35 bp | 82% | 4 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 | [A29](A29.md) | Coinbase → Binance, Bitcoin and Ether together, from 2021, 15min: does the leader's last move say where the follower goes over the same span? | +0.035 ± 0.020 bp | 5.7% | 8 of 8 | 164% | Not met: clears the bar of its family | 10.5 bp |
+| [A30](A30.md) | Coinbase → Binance, Bitcoin and Ether together, from 2021, 1h: does the leader's last move say where the follower goes over the same span? | +0.12 ± 0.087 bp | 10% | 6 of 8 | 115% | Not met: clears the bar of its family | 10.5 bp |
 
 ## Without an answer
 
