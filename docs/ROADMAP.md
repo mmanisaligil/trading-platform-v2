@@ -35,10 +35,10 @@ Known results of the locked tests and of E3, not a new test. "Recent" is 2024 to
 | T20: the same from 5% on, picked by a model | 29.0 ± 4 | 11.3 ± 4 | 18 | It shrank; the model didn't bring it back |
 | T33: coins before a large funding payment | 38.8 ± 11 | not opened | 21 | Costs, and the wrong instrument: the gap to the coin closed, the coin itself didn't reliably rise |
 | T1c: stock shock, boosted trees | 11.1, corrected from 13.4 ± 5 | not opened | 16 | Costs |
-| E3: stock gap continues | 11.4 ± 4 | not opened | 15 | Costs |
+| E3: stock gap continues | 11.4 ± 6 | not opened | 15 | Costs |
 | T29: resting orders 10% below, a day on the whole account | 13.0 ± 3 | 7.5 ± 3 | 0.5 to 0.7 | Almost gone since 2025 |
 
-E1 earned 5.7 ± 2.0 and E2 0.2 ± 2.3 before costs. Whether that beats random entries is worked out properly in study 0.
+E1 earned 5.7 ± 3.6 and E2 0.2 ± 3.1 before costs (errors by day; an earlier version of this page counted them by trade and had them too small). None of the three is clearly above zero: [study 0](research/map/0-stocks.md).
 
 ### Are Binance's costs low?
 
