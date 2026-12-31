@@ -43,6 +43,8 @@ const PARTS = {
     await app.stop();
     app = await start({ port: 9383, env: { TRADING_PLATFORM_DIR: path.join(above, 'gone') } });
     expect('a setting that names no folder', await app.page.ask('paper_ledger'), "TRADING_PLATFORM_DIR doesn't name a folder");
+    await app.page.open('#/stockrecon', 3500);
+    expect('without a project folder there is no US tape, but Binance is still read', await app.page.text(), 'US tape not read', 'SPCXUSDT', /\$?\d+\.\d\d/);
     await app.stop();
   },
 
@@ -63,8 +65,11 @@ const PARTS = {
       expect(`offline, ${hash} (${Math.round((Date.now() - from) / 1000)} s)`, text, ...parts);
     };
     await says('#/', 'OFFLINE', 'CALENDAR UNAVAILABLE');
-    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', NET], ['#/stockwatch/NVDA', NET], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ']]) await says(hash, ...parts);
+    for (const [hash, ...parts] of [['#/traderecon', 'BINANCE NOT REACHABLE'], ['#/watchdog/BTCUSDT/4h', 'SCAN FAILED'], ['#/predictive', 'BINANCE NOT REACHABLE'], ['#/stockrecon', NET], ['#/stockwatch/NVDA', NET], ['#/ticket/NVDAUSDT', 'CONTRACT NOT READ', '— retrying']]) await says(hash, ...parts);
     fs.rmSync(cut); await offline(false);
+    let ticket = '';
+    for (let i = 0; i < 160 && !ticket.includes('SIZE AND LIMITS'); i++) { await sleep(500); ticket = await page.text(); }
+    expect('network back: the order ticket recovers without a click', ticket, 'SIZE AND LIMITS · NVDAUSDT');
     await page.open('#/', 100);
     const OPEN = /MARKET (OPEN|CLOSED)|PRE-MARKET|AFTER-HOURS/;
     let text = '';

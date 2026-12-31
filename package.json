@@ -36,7 +36,8 @@
     "equity:history": "node tools/equity-history.js",
     "equity:spread": "node tools/equity-spread.js",
     "equity:p2": "node tools/equity-p2.js",
-    "equity:diag": "node tools/equity-diagnostics.js"
+    "equity:diag": "node tools/equity-diagnostics.js",
+    "trial": "node tools/stock-trial.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
