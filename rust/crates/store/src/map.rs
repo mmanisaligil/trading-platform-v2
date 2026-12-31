@@ -64,7 +64,8 @@ pub struct Interest {
     /// Number of contracts, which for `1000…` contracts are a thousand coins each.
     pub contracts: f32,
     pub dollars: f32,
-    /// Long ÷ short, by accounts of the 20% largest traders, by their positions, and by all accounts.
+    /// Long ÷ short, by accounts of the 20% largest traders, by their positions, and by all accounts. The first two are empty
+    /// for most of 2022, the last one is almost always there.
     pub top_accounts: f32,
     pub top_positions: f32,
     pub all_accounts: f32,
@@ -121,9 +122,11 @@ pub struct CoinbaseBar {
 impl Row for Interest {
     const N: usize = 6;
     fn of(n: &[f32]) -> Self {
+        // The archive says zero for some minutes of about 30 days (2023-11-20, 2022-03-07, …) while the contract traded.
+        let or_missing = |x: f32| if x > 0.0 { x } else { f32::NAN };
         Self {
-            contracts: n[0],
-            dollars: n[1],
+            contracts: or_missing(n[0]),
+            dollars: or_missing(n[1]),
             top_accounts: n[2],
             top_positions: n[3],
             all_accounts: n[4],

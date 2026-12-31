@@ -7,12 +7,15 @@ use lab_core::day::{DAY, Day};
 use lab_crypto::not_coins::is_coin;
 use store::Data;
 
+use crate::map_check;
+
 pub const HELP: &str = "\
 lab fetch map <what> [CONTRACT,...] --into <the folder data/map>    2020 to 2023 only; run it again to go on
     open-interest | premium | depth | minutes    one file for each busy contract
     spot-seconds | futures-seconds               Bitcoin and Ether, one file a month
     liquidations | books | first-day-trades      the first day of each month
-    coinbase | figures | funds                   Coinbase; inflation and positions; QQQ and UUP";
+    coinbase | figures | funds                   Coinbase; inflation and positions; QQQ and UUP
+    check                                        how many days each source has";
 
 const FROM: Day = Day::of(2020, 1, 1);
 const END: Day = Day::of(2024, 1, 1);
@@ -30,6 +33,9 @@ const TWO: [&str; 2] = ["BTCUSDT", "ETHUSDT"];
 
 pub fn run(root: &Path, keys: &Path, words: &[&str], into: &Path) -> Result<(), String> {
     let (what, rest) = words.split_first().ok_or(HELP)?;
+    if *what == "check" {
+        return map_check::run(&Data::find(root)?);
+    }
     let picked: Option<Vec<String>> = rest.first().map(|names| names.split(',').map(str::to_owned).collect());
     if rest.len() > 1 {
         return Err(HELP.into());
@@ -72,6 +78,7 @@ pub fn run(root: &Path, keys: &Path, words: &[&str], into: &Path) -> Result<(), 
                 .into_iter()
                 .filter(|n| !TWO.contains(&&n[..]));
             names.extend(others.take(BOOKS));
+            names.retain(|n| picked.as_ref().is_none_or(|picked| picked.contains(n)));
             days.push((day, names));
             day = day.plus(31).month();
         }

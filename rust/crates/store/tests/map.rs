@@ -84,10 +84,12 @@ fn a_row_of_open_interest_is_known_five_minutes_after_its_stamp() {
     assert_eq!(a.newest(END), Some(3 * 288 - 1));
     assert_eq!(a.newest(END + 5 * MINUTE), None);
     assert_eq!(a.missing_days(), [Day::at(start).plus(1)]);
-    assert_eq!(a.days().iter().map(|d| d.1).collect::<Vec<_>>(), [288, 0, 288]);
+    assert_eq!(a.days().iter().map(|d| d.1).collect::<Vec<_>>(), [287, 0, 288]);
     let row = a.rows()[7];
     assert_eq!((row.contracts, row.dollars, row.taker), (7.0, 2.0, 6.0));
     assert!(row.is_there() && !a.rows()[300].is_there());
+    // Zero open interest is a hole in the archive, not a contract without positions.
+    assert!(!a.rows()[0].is_there() && a.rows()[0].contracts.is_nan());
 }
 
 #[test]
