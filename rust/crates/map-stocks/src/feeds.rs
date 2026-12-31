@@ -558,6 +558,7 @@ fn numbers(tickers: &[Ticker], page: &mut Page) {
     let middle = |t: &Ticker| quantile(&mut t.numbers.before.clone(), 0.5).abs();
     let worst = tickers
         .iter()
+        .filter(|t| !t.numbers.before.is_empty())
         .max_by(|a, b| middle(a).total_cmp(&middle(b)))
         .expect("tickers");
     page.text(&format!(
@@ -735,7 +736,11 @@ fn groups(world: &World, tickers: &[Ticker], page: &mut Page) {
     for t in tickers {
         let mut line = vec![
             t.name.to_owned(),
-            format!("{:.1}%", 100.0 * t.volume.1 / t.volume.0),
+            if t.volume.0 > 0.0 {
+                format!("{:.1}%", 100.0 * t.volume.1 / t.volume.0)
+            } else {
+                "–".into()
+            },
             percent(t.bars[2].0 - t.bars[2].1.min(t.bars[2].0), t.bars[2].0),
         ];
         for cases in &t.cases {
