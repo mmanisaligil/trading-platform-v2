@@ -1,0 +1,22 @@
+[package]
+name = "facts"
+description = "The one table of facts for the map. Every fact carries the moment it could be known."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+jsnum.workspace = true
+lab-core.workspace = true
+store.workspace = true
+macro-data.workspace = true
+us-session.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true

@@ -38,6 +38,12 @@ feeds = { path = "crates/feeds" }
 fetch = { path = "crates/fetch" }
 stocks-live = { path = "crates/stocks-live" }
 paper = { path = "crates/paper" }
+costs = { path = "crates/costs" }
+outcomes = { path = "crates/outcomes" }
+facts = { path = "crates/facts" }
+map-core = { path = "crates/map-core" }
+map-crypto = { path = "crates/map-crypto" }
+map-stocks = { path = "crates/map-stocks" }
 
 # Cargo.lock fixes the exact versions. Change them in one session at a time, and never while a Rust test is locked.
 flate2 = "1.2"
@@ -69,6 +75,14 @@ store = { opt-level = 3 }
 macro-data = { opt-level = 3 }
 lab-stocks = { opt-level = 3 }
 lab-crypto = { opt-level = 3 }
+costs = { opt-level = 3 }
+outcomes = { opt-level = 3 }
+facts = { opt-level = 3 }
+map-core = { opt-level = 3 }
+map-crypto = { opt-level = 3 }
+map-stocks = { opt-level = 3 }
+map = { opt-level = 3 }
+recorder = { opt-level = 3 }
 crossbeam-deque = { opt-level = 3 }
 crossbeam-epoch = { opt-level = 3 }
 crossbeam-utils = { opt-level = 3 }

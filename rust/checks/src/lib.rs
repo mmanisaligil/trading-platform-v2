@@ -70,6 +70,57 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
             "tauri-plugin-single-instance",
         ],
     ),
+    // The map (docs/MAP-DESIGN.md) and the recorder.
+    ("costs", &[], &["serde", "serde_json"]),
+    ("outcomes", &["lab-core"], &["rayon", "serde_json"]),
+    (
+        "facts",
+        &["jsnum", "lab-core", "store", "macro-data", "us-session"],
+        &["rayon", "serde_json", "sha2"],
+    ),
+    (
+        "map-core",
+        &["jsnum", "lab-core"],
+        &["rayon", "serde", "serde_json", "sha2"],
+    ),
+    (
+        "map-crypto",
+        &[
+            "costs",
+            "facts",
+            "lab-core",
+            "macro-data",
+            "map-core",
+            "outcomes",
+            "store",
+        ],
+        &["rayon", "serde", "serde_json"],
+    ),
+    (
+        "map-stocks",
+        &[
+            "costs",
+            "facts",
+            "lab-core",
+            "macro-data",
+            "map-core",
+            "outcomes",
+            "stocks-live",
+            "store",
+            "us-session",
+        ],
+        &["rayon", "serde", "serde_json"],
+    ),
+    (
+        "map",
+        &["lab-core", "map-core", "map-crypto", "map-stocks", "store"],
+        &["rayon", "serde_json"],
+    ),
+    (
+        "recorder",
+        &["jsnum", "net", "us-session"],
+        &["flate2", "futures-util", "serde", "serde_json", "sha2", "tokio"],
+    ),
     ("checks", &[], &["serde_json", "sha2"]),
 ];
 
@@ -82,8 +133,17 @@ const THE_LAB: &[&str] = &[
     "lab-crypto",
     "fetch",
     "cli",
+    "costs",
+    "outcomes",
+    "facts",
+    "map-core",
+    "map-crypto",
+    "map-stocks",
+    "map",
 ];
 const OUTSIDE_THE_LAB: &[&str] = &["net", "feeds", "fetch", "stocks-live", "paper", "app", "cli"];
+/// Everything that can reach the internet or belongs to a paper book.
+const ONLINE: &[&str] = &["net", "feeds", "fetch", "paper", "app", "cli", "recorder"];
 const NEVER: &[(&str, &[&str])] = &[
     ("lab-core", OUTSIDE_THE_LAB),
     ("store", OUTSIDE_THE_LAB),
@@ -92,6 +152,16 @@ const NEVER: &[(&str, &[&str])] = &[
     ("lab-stocks", &["lab-crypto"]),
     ("lab-crypto", OUTSIDE_THE_LAB),
     ("lab-crypto", &["lab-stocks"]),
+    // The map reads stored data only, and its two halves stay apart like the two engines.
+    ("facts", ONLINE),
+    ("outcomes", ONLINE),
+    ("map-core", ONLINE),
+    ("map-crypto", ONLINE),
+    ("map-crypto", &["map-stocks", "stocks-live"]),
+    ("map-stocks", ONLINE),
+    ("map-stocks", &["map-crypto"]),
+    ("map", ONLINE),
+    ("recorder", THE_LAB),
     // The stock hub shows live prices, and nothing of the research or of crypto.
     ("stocks-live", THE_LAB),
     ("stocks-live", &["net", "feeds", "paper", "app"]),

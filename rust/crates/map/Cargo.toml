@@ -1,0 +1,23 @@
+[package]
+name = "map"
+description = "The command for the map: count, run and show a study."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "map"
+path = "src/main.rs"
+
+[dependencies]
+lab-core.workspace = true
+map-core.workspace = true
+map-crypto.workspace = true
+map-stocks.workspace = true
+store.workspace = true
+rayon.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,18 @@
+[package]
+name = "map-core"
+description = "The rules of the map: register of questions, learning and scoring years, statistics, result pages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+jsnum.workspace = true
+lab-core.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

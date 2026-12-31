@@ -1,0 +1,27 @@
+[package]
+name = "recorder"
+description = "Records what nobody archives: liquidations, best prices and depth. Read-only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "recorder"
+path = "src/main.rs"
+
+[dependencies]
+jsnum.workspace = true
+net.workspace = true
+us-session.workspace = true
+flate2.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true

@@ -1,6 +1,6 @@
 # Roadmap
 
-**Proposed on 2026-12-31, second version, waiting for the user's approval. Nothing new in it has started.** The first version of the same day held one experiment; the user found it too
+**Approved by the user on 2026-12-31 (second version). Stage 1 is being built;** the shared design is in [MAP-DESIGN](MAP-DESIGN.md). The first version of the same day held one experiment; the user found it too
 narrow. This one takes up every point of the user's review; [section 9](#9-every-point-of-the-review-and-where-it-is) shows where, and names the few it answers differently. Codex attacked it too ([its review](research/2026-12-31-roadmap/codex-review-2.md)). It replaces the [old roadmap](archive/ROADMAP-2026-12-31.md).
 An item here is a plan, not a decision; decisions are in [DECISIONS.md](DECISIONS.md).
 
@@ -317,7 +317,7 @@ How new data for T27, T29 and T32 could be followed: [FORWARD](research/2026-12-
 
 ### Decisions for the user
 
-1. **Approve this roadmap,** or change it.
+1. ~~Approve this roadmap.~~ Approved on 2026-12-31, with the word not to wait for further decisions. Until the user says otherwise: regular fees, the recorder on this PC, 10% and 25% in gate 3, no slower mandate.
 2. **The account's real fees:** one look at Binance's fee page, for crypto and stock contracts.
 3. **Where the recorder runs:** on this PC, which must then stay on, or on a server, which needs a separate yes.
 4. **Slower strategies:** no mandate (as now), or a one-page proposal.
