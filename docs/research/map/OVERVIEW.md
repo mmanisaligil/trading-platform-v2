@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 16 | 0 | 1 | 2 | 0.037% |
+| risk | 19 | 17 | 0 | 1 | 1 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -92,6 +92,7 @@ Nothing.
 | [D14](D14.md) | All of these changes together: do they add to today's state alone, for tomorrow's spread between coins? | -0.0037 ± 0.0050 QLIKE | 80% | 2 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D15](D15.md) | Added to D13's facts: probabilities of a hidden Markov model with three states and changing transition chances, from the past only. Do they improve the forecast of tomorrow's volatility? | +0.0059 ± 0.0024 QLIKE | 1.6% | 8 of 12 | 269% | Not met: clears the bar of its family | – |
 | [D16](D16.md) | Added to D13's facts: the probability of a break point, updated by Bayes' rule each day. Does it improve the forecast of tomorrow's volatility? | +0.00025 ± 0.00032 QLIKE | 22% | 7 of 12 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
+| [D17](D17.md) | D13's facts, tomorrow's volatility: do trees beat the line? | -0.0051 ± 0.021 QLIKE | 64% | 7 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 
 ## Without an answer
 
