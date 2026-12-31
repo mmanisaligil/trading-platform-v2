@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 1 | 0 | 0 | 51 | 0.021% |
+| money | 52 | 2 | 0 | 0 | 50 | 0.021% |
 | timing | 17 | 3 | 0 | 0 | 14 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -27,6 +27,7 @@ Nothing.
 |---|---|---:|---:|---:|---:|---|---:|
 | [A03](A03.md) | Bitcoin → Ether, 15min: does the leader's last move say where the follower goes over the same span? | +0.072 ± 0.099 bp | 24% | 6 of 12 | -6% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before; goes in the direction that was asked | 10.5 bp |
 | [A04](A04.md) | Bitcoin → Ether, 1h: does the leader's last move say where the follower goes over the same span? | +0.053 ± 0.16 bp | 37% | 6 of 12 | 103% | Not met: clears the bar of its family; goes in the direction that was asked | 10.5 bp |
+| [A05](A05.md) | Bitcoin → Ether, 4h: does the leader's last move say where the follower goes over the same span? | +0.24 ± 0.29 bp | 21% | 6 of 12 | -52% | Not met: clears the bar of its family; the last year keeps at least half of the years before; goes in the direction that was asked | 10.5 bp |
 
 ## Without an answer
 
