@@ -10,13 +10,13 @@ cargo run -r -p cli -- fetch map <what> --into C:/MM/trading-platform/strategy-s
 
 `<what>`: `open-interest`, `premium`, `depth`, `minutes`, `spot-seconds`, `futures-seconds`, `liquidations`, `books`, `first-day-trades`, `coinbase`, `figures`, `funds`. After it, contracts can be named (`depth BTCUSDT,ETHUSDT`). `check` prints the table of usable days below, `faults` the list of faulty open interest.
 
-**Still loading on 2026-12-31, 16:15:** futures seconds from June 2021 on, spot seconds from February 2020 on, depth beyond Bitcoin, Ether, SOL, DOGE and 1000SHIB, and books and trades of the free days beyond Bitcoin and Ether. About 80 GB to fetch at 5 to 6 MB/s, four to five hours. **To go on,** from `rust/` in Git Bash, as often as needed:
+**Still loading on 2026-12-31, 16:20,** in this order: futures seconds from June 2021 on, spot seconds from February 2020 on, depth beyond Bitcoin, Ether, SOL, DOGE and 1000SHIB, then trades and books of the free days beyond Bitcoin and Ether. That is about 75 GB. The program takes at most 4 MB/s, two thirds of the line, because the recorder shares it: five to six hours. **To go on,** from `rust/` in Git Bash, as often as needed (a second run beside a first one is refused):
 
 ```
-for w in futures-seconds spot-seconds first-day-trades depth books; do cargo run -r -p cli -- fetch map $w --into C:/MM/trading-platform/strategy-selector/data/map; done
+for w in futures-seconds spot-seconds depth first-day-trades books; do cargo run -r -p cli -- fetch map $w --into C:/MM/trading-platform/strategy-selector/data/map; done
 ```
 
-One after the other, on purpose: Tardis' server is far away and gets only 30 kB/s while another download fills the line. When all is there, `check` gives the final table below.
+**How far it is:** `fetch map check` prints the table of usable days from what is on the disk (a minute). One kind after the other, on purpose: Tardis' server is far away and gets only 30 kB/s while another download fills the line. When all is there, put the output of `check` in place of the table below.
 
 **Not checked yet, because it isn't there:** spot seconds after January 2020; futures seconds after May 2021 (every month so far has all its days; the archive also holds odd files named `part-…` for Bitcoin, which are not used); depth of thin contracts, where empty levels are most likely; the books of the ten coins beside Bitcoin and Ether.
 
