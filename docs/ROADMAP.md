@@ -52,7 +52,10 @@ were opened in a browser with live data. The Tauri desktop app starts from it (p
 **Open, found by the frontend session:** the panel still shows some S1 setups as signals although the paper book refuses
 them for too little reward (159 in the ledger).
 
-## 2. Crypto: forward paper test (running)
+## 2. Crypto: forward paper test (ended 2026-12-31)
+
+**The user ended `paper-v1` early**, without a verdict (protocol, Amendment 2). A new book in Rust follows. What it holds is open. The points
+below are kept for whoever uses S1 or S2 again; dates and the GO threshold no longer apply.
 
 - **Commit the ledger regularly**, when the user asks. The daily task updates `paper/` but doesn't commit, and the
   ledger's git history is the evidence that results were recorded under the rules.
