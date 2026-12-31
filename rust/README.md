@@ -48,6 +48,16 @@ cargo build -p app                  # the desktop window, from phase 1 on
 - `cargo run --locked -p facts --example table` renews the lists in TABLE.md, KINDS.md and `facts/src/full_years.rs` after a download, in about
   three minutes. Commit all three together.
 
+## The map: judge and questions
+
+`cargo run -p map -- check | count | freeze | ask | list | page | void | describe` works with `map/register.json`. How it judges and how far that can be trusted: [JUDGE.md](../docs/research/map/JUDGE.md);
+the order of work: [MAP-DESIGN.md](../docs/MAP-DESIGN.md). The studies are in `map-crypto` and `map-stocks`. `cargo run -r -p map-stocks -- H1` writes the comparison of all exchanges with IEX, `lab fetch iex` gets its bars.
+
+## The recorder
+
+`recorder` writes down liquidations, best prices, depth and IEX prices, which nobody archives. How to start, look at and stop it: the top of `crates/recorder/src/lib.rs`. It runs from a copy in
+`data/recorder-program/` and writes to `data/recorded/`.
+
 ## A new theory, without Node
 
 `crates/lab-stocks/src/rehearsal.rs` is the shortest example of a theory: made-up prices and one rule. A test takes it through all of this on a
@@ -71,6 +81,8 @@ temporary copy of the test list (`crates/cli/tests/rehearsal.rs`). The program k
 - **They go as far as the JavaScript ones do.** Most end at the sealed date. Macro series and five-minute bars go past it, and `store` cuts them
   while reading.
 - **Keys** come from the main checkout's `.env`. Only `net` reads them, and no message contains an address, because FRED's key is part of it.
+- **The map's data** (`lab fetch map <what> --into <the folder data/map>`) is new: 2020 to 2023 only, read through `Data::open_map()`. What there is, what
+  is wrong with it and how to complete it: [DATA](../docs/research/map/DATA.md).
 - **Not here:** SEC filings, which need a contact address, prices for the old engine in `data/perp`, and the one-off downloads of failed ideas.
 
 ## A paper book

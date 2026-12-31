@@ -32,6 +32,13 @@ impl Internet {
             turns: Mutex::default(),
         }
     }
+
+    /// The same, but all answers together at most this fast.
+    #[must_use]
+    pub fn at_most(mut self, bytes_a_second: u32) -> Self {
+        self.downloads = self.downloads.at_most(bytes_a_second);
+        self
+    }
 }
 
 impl Outside for Internet {

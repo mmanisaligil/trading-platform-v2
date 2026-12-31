@@ -112,7 +112,8 @@ pub struct Compared {
     /// Gain: the improvement in bp when both models hold the smaller of their two positions of each coin at every moment.
     /// The rest came through size. Told, not judged: a fact that says when to bet works through size alone.
     pub not_through_size: Option<f64>,
-    /// One new fact: did the learned model go with it (+1) or against it (-1)?
+    /// One new fact: does the learned forecast rise (+1) or fall (-1) when the fact alone is raised? Not taken from the difference of
+    /// both models: when the new fact is much like a base fact, that follows the noise in the one without it.
     pub direction: Option<i8>,
     /// Chance: stated against real frequencies, of the model with the new facts.
     pub stated: Vec<Stated>,
@@ -392,6 +393,9 @@ struct Says {
     settings: Settings,
     /// Gain: the average size of its positions in the learning years.
     money: f64,
+    /// One new fact: how much higher the forecast is with the fact at the top of its range than at the bottom, while the base facts
+    /// stay as they are. 0 for a model that doesn't see it.
+    raised: f64,
 }
 
 fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure: Measure) -> Says {
@@ -407,6 +411,15 @@ fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure:
     let weights = moment_weights(learn);
     let over_learning =
         |f: &dyn Fn(&Row, f64) -> f64| (learn.iter().zip(&weights)).fold(0.0, |s, (r, w)| s + w * f(r, forecast(r)));
+    let raised = match (sees, score.first().map_or(0, |r| r.new.len())) {
+        (Sees::All, 1) => {
+            let (low, high) = prepared.glasses.ranges[score[0].base.len()];
+            let some = score.iter().step_by((score.len() / 1000).max(1));
+            some.map(|r| forecast(&Row { new: &[high], ..**r }) - forecast(&Row { new: &[low], ..**r }))
+                .sum()
+        }
+        _ => 0.0,
+    };
     let mut money = 0.0;
     let values = match measure {
         Measure::Gain => {
@@ -429,6 +442,7 @@ fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure:
         values,
         settings,
         money,
+        raised,
     }
 }
 
@@ -665,14 +679,8 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
                 losses.1 += log_loss(y, b.values[i]);
             }
         }
-        if let (Model::Adds(_), [_]) = (model, score[0].new) {
-            let n = score.len() as f64;
-            let middle = score.iter().map(|r| f64::from(r.new[0])).sum::<f64>() / n;
-            let moved: Vec<f64> = a.values.iter().zip(&b.values).map(|(a, b)| b - a).collect();
-            let shift = moved.iter().sum::<f64>() / n;
-            goes_with += (score.iter().zip(&moved))
-                .map(|(r, moved)| (f64::from(r.new[0]) - middle) * (moved - shift))
-                .sum::<f64>();
+        if matches!(model, Model::Adds(_)) {
+            goes_with += b.raised;
         }
         let side = |says: &Says, results: &[f64], money| Side {
             settings: says.settings.text(),
@@ -734,6 +742,7 @@ mod tests {
             values,
             settings: Settings::Line(1.0),
             money,
+            raised: 0.0,
         }
     }
 
