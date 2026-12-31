@@ -552,11 +552,22 @@ async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_told() {
-    let (folder, clock) = (Folder::new("late"), noon());
+async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_a_gap() {
+    full_line("late", 1000).await;
+}
+
+/// The same when what is missing is too short for a gap: then every contract says so.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_full_line_makes_a_group_thrifty_and_a_little_that_was_on_its_way_is_lost() {
+    full_line("little", 4000).await;
+}
+
+async fn full_line(name: &str, hole: i64) {
+    let (folder, clock) = (Folder::new(name), noon());
     let server = Server::start(clock);
     let pace = Pace {
-        late: 1000,
+        late: 1500,
+        hole,
         thrifty: 1500,
         ..pace()
     };
@@ -564,7 +575,7 @@ async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_told() {
     until_watching(&folder, clock).await;
     pause(500).await;
     server.world.lock().unwrap().full_since = Some(server.moment());
-    pause(3500).await;
+    pause(4500).await;
     server.world.lock().unwrap().full_since = None;
     pause(3000).await;
     stop(&folder, running).await;
@@ -582,7 +593,11 @@ async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_told() {
         "{}",
         report.text
     );
-    assert!(!journal.iter().any(|l| l["what"] == "lost"), "{}", report.text);
+    let lost = journal
+        .iter()
+        .filter(|l| l["what"] == "lost" && l["contract"] == "AAAUSDT");
+    let lost: Vec<&Value> = lost.collect();
+    assert_eq!(lost.len(), usize::from(hole > 1500), "{}", report.text);
     let asked = server.world.lock().unwrap().asked.clone();
     let asked: Vec<&String> = asked.iter().filter(|a| a.contains("aaausdt")).collect();
     assert!(
@@ -590,12 +605,13 @@ async fn a_full_line_makes_a_group_thrifty_and_what_was_on_its_way_is_told() {
         "{asked:?}"
     );
 
-    // Every half second of Binance's time is in the files or in the line of a gap.
+    // Every half second of Binance's time is in the files or in the line of a gap or a loss.
     let gaps: Vec<(i64, i64)> = of("gap")
         .iter()
+        .chain(&lost)
         .filter_map(|l| Some((l["event_from"].as_i64()?, l["event_to"].as_i64()?)))
         .collect();
-    assert!(gaps.iter().any(|(from, to)| to - from >= 900), "{gaps:?}");
+    assert!(gaps.iter().any(|(from, to)| to - from >= 1400), "{gaps:?}");
     let rows = kept(&folder.0, &day, Kind::Best, "AAAUSDT").rows;
     let rows = rows.iter().filter(|r| r[3] == "AAAUSDT");
     let moments: Vec<i64> = rows.map(|r| r[4].parse().unwrap()).collect();

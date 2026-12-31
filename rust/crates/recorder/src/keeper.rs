@@ -175,6 +175,8 @@ struct Watch {
 struct Seen {
     group: u8,
     update: Option<u64>,
+    /// Binance's time of that snapshot, and the connection it came from.
+    event: i64,
     conn: u64,
     best: String,
     best_slot: i64,
@@ -183,6 +185,8 @@ struct Seen {
     quiet: bool,
     lost: u32,
     lost_from: i64,
+    /// The same in Binance's time, from the last snapshot before to the first one after.
+    lost_events: (i64, i64),
     /// Not on the current list. It goes with the next one.
     old: bool,
 }
@@ -663,15 +667,17 @@ impl Keeper {
             if d.update <= last {
                 return; // two connections overlap
             }
-            // Another connection counts in steps of its own. What is missing between two is in the gap's line.
-            if d.before > last && seen.conn == conn {
+            // A connection that takes over may count in other steps, of half a second at most. If more than that is
+            // missing, the old one was behind, and what it still had to bring is lost.
+            if d.before > last && (seen.conn == conn || d.event - seen.event > SECOND) {
                 if seen.lost == 0 {
-                    seen.lost_from = at;
+                    (seen.lost_from, seen.lost_events.0) = (at, seen.event);
                 }
                 seen.lost += 1;
+                seen.lost_events.1 = d.event;
             }
         }
-        (seen.update, seen.conn) = (Some(d.update), conn);
+        (seen.update, seen.event, seen.conn) = (Some(d.update), d.event, conn);
         let start = format!("{at},{},{},{}", d.event, d.trade, d.contract);
         let best = d.best();
         let slot = if best_every == 0 {
@@ -875,6 +881,7 @@ impl Keeper {
             if seen.lost > 0 {
                 lines.push(
                     json!({"what": "lost", "contract": contract, "times": seen.lost, "from": seen.lost_from, "to": at,
+                    "event_from": seen.lost_events.0, "event_to": seen.lost_events.1,
                     "why": "Binance's numbers jump: snapshots are missing"}),
                 );
                 seen.lost = 0;

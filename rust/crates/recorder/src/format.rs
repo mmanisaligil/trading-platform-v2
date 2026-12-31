@@ -50,7 +50,8 @@
 //! - A group whose messages come more than 5 s late asks for `depth20@500ms` instead, for a quarter of an hour or longer. The journal says so (`thrifty`,
 //!   `thrifty-over`), and `best` then has at most two rows a second.
 //!
-//! Every snapshot carries the number of the one before. If one is missing, the journal has a `lost` line for that contract. The
+//! Every snapshot carries the number of the one before. If one is missing, the journal has a `lost` line for that contract, with
+//! `event_from` and `event_to`. The
 //! separate stream of best prices has no such number and needs three times the traffic.
 //!
 //! # Disk
