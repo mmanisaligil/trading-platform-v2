@@ -8,6 +8,7 @@
 mod crypto;
 mod figures;
 mod iex;
+pub mod map;
 mod stocks;
 
 use std::{
@@ -17,6 +18,7 @@ use std::{
 
 pub use crypto::Crypto;
 pub use figures::{Figure, Figures};
+pub use map::Map;
 pub use stocks::{Bar, CalendarDay, Stocks};
 
 /// A folder with this file is a market data folder.
@@ -55,6 +57,11 @@ impl Data {
 
     pub fn open_crypto(&self) -> Crypto {
         Crypto::new(self.0.clone())
+    }
+
+    /// The data of the map, which ends with 2023.
+    pub fn open_map(&self) -> Map {
+        Map::new(self.0.clone())
     }
 }
 

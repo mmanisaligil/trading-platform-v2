@@ -48,7 +48,19 @@ pub enum Source<'a> {
     CboeOldFuture(&'a str),
     /// FINRA's short sales of a day, `YYYYMMDD`.
     ShortSales(&'a str),
+    /// A file of Tardis about Binance's futures, without its ending: `liquidations/2022/06/01/PERPETUALS`. The first day
+    /// of each month is free and needs no key.
+    Tardis(&'a str),
+    /// Bars of a market of Coinbase, `BTC-USD`.
+    CoinbaseBars(&'a str),
+    /// The Cleveland Fed's daily inflation forecasts, all months in one file.
+    InflationForecasts,
+    /// The CFTC's weekly positions in financial futures.
+    TraderPositions,
 }
+
+/// Where Tardis sends every request on to, with a signature that is good for a few minutes.
+const TARDIS_STORE: &str = "https://s3.us-east-1.wasabisys.com";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Key {
@@ -105,14 +117,35 @@ impl Source<'_> {
                 format!("/equity/regsho/daily/CNMSshvol{day}.txt"),
                 Key::None,
             ),
+            Source::Tardis(name) => (
+                "https://datasets.tardis.dev",
+                format!("/v1/binance-futures/{name}.csv.gz"),
+                Key::None,
+            ),
+            Source::CoinbaseBars(market) => (
+                "https://api.exchange.coinbase.com",
+                format!("/products/{market}/candles"),
+                Key::None,
+            ),
+            Source::InflationForecasts => (
+                "https://www.clevelandfed.org",
+                "/-/media/files/webcharts/inflationnowcasting/nowcast_month.json".into(),
+                Key::None,
+            ),
+            Source::TraderPositions => (
+                "https://publicreporting.cftc.gov",
+                "/resource/gpe5-46if.json".into(),
+                Key::None,
+            ),
         }
     }
 
     /// The changing part of the name, if there is one, may not lead anywhere else.
     fn usable(&self) -> bool {
         let (name, folders) = match self {
-            Source::BinanceFile(name) => (name, true),
+            Source::BinanceFile(name) | Source::Tardis(name) => (name, true),
             Source::AlpacaBarsOf(name)
+            | Source::CoinbaseBars(name)
             | Source::French(name)
             | Source::CboeIndex(name)
             | Source::CboeFuture(name)
@@ -151,6 +184,8 @@ pub enum Trouble {
     UnusableKey,
     /// A name that could lead to another address.
     BadName,
+    /// An answer that points to an address we don't know.
+    SentElsewhere,
     NoConnection,
     TimedOut,
     Interrupted,
@@ -162,6 +197,7 @@ impl fmt::Display for Trouble {
             Trouble::NoKey(name) => write!(f, "{name} missing from .env"),
             Trouble::UnusableKey => write!(f, "a key in .env contains characters that can't be sent"),
             Trouble::BadName => write!(f, "not a name that can be asked for"),
+            Trouble::SentElsewhere => write!(f, "the server sends us to an unknown address"),
             Trouble::NoConnection => write!(f, "no connection"),
             Trouble::TimedOut => write!(f, "no answer for {} seconds", SILENCE.as_secs()),
             Trouble::Interrupted => write!(f, "the answer broke off"),
@@ -224,11 +260,23 @@ impl Downloads {
                 request = request.query(&[("api_key", key)]);
             }
         }
-        let answer = request.send().await.map_err(|e| trouble(&e))?;
+        let mut answer = request.send().await.map_err(|e| trouble(&e))?;
+        if matches!(source, Source::Tardis(_)) && answer.status().as_u16() == 302 {
+            let to = moved(answer.headers(), &path).ok_or(Trouble::SentElsewhere)?;
+            answer = self.client.get(to).send().await.map_err(|e| trouble(&e))?;
+        }
         let (status, wait) = (answer.status().as_u16(), wait(answer.headers()));
         let body = answer.bytes().await.map_err(|e| trouble(&e))?.to_vec();
         Ok(Answer { status, body, wait })
     }
+}
+
+/// The address that Tardis sends us on to, if it is the same file in its own store. Any other one is refused.
+fn moved(headers: &HeaderMap, path: &str) -> Option<String> {
+    let to = headers.get("location")?.to_str().ok()?;
+    let rest = to.strip_prefix(TARDIS_STORE)?.strip_prefix("/datasets.tardis.dev")?;
+    rest.strip_prefix(path)?.strip_prefix('?')?;
+    Some(to.to_owned())
 }
 
 /// `retry-after` in seconds, or Alpaca's `x-ratelimit-reset` as seconds since 1970.
@@ -280,7 +328,17 @@ mod tests {
         Downloads::at(project, |_| None, Some(address.to_owned()))
     }
 
-    const ALL: [(Source, &str); 14] = [
+    const ALL: [(Source, &str); 18] = [
+        (
+            Source::Tardis("liquidations/2022/06/01/PERPETUALS"),
+            "/v1/binance-futures/liquidations/2022/06/01/PERPETUALS.csv.gz",
+        ),
+        (Source::CoinbaseBars("BTC-USD"), "/products/BTC-USD/candles"),
+        (
+            Source::InflationForecasts,
+            "/-/media/files/webcharts/inflationnowcasting/nowcast_month.json",
+        ),
+        (Source::TraderPositions, "/resource/gpe5-46if.json"),
         (Source::BinanceList, "/data.binance.vision"),
         (
             Source::BinanceFile("data/spot/A-1h-2024-01.zip"),
@@ -365,6 +423,8 @@ mod tests {
                 Source::CboeOldFuture(name),
                 Source::ShortSales(name),
                 Source::BinanceFile(name),
+                Source::Tardis(name),
+                Source::CoinbaseBars(name),
             ];
             for source in sources {
                 assert_eq!(downloads.get(source, &[]).await, Err(Trouble::BadName), "{source:?}");
@@ -395,6 +455,30 @@ mod tests {
             );
         }
         fs::remove_dir_all(project).unwrap();
+    }
+
+    /// Tardis answers every request with a signed address in its own store. Nothing else may be behind it.
+    #[tokio::test]
+    async fn tardis_is_followed_only_to_its_own_store() {
+        let name = "liquidations/2022/06/01/PERPETUALS";
+        let (_, path, _) = Source::Tardis(name).parts();
+        let file = format!("/datasets.tardis.dev{path}");
+        let to = |address: &str| HeaderMap::from_iter([(reqwest::header::LOCATION, address.parse().unwrap())]);
+        let good = format!("{TARDIS_STORE}{file}?Signature=x%2F");
+        assert_eq!(moved(&to(&good), &path), Some(good));
+        assert_eq!(moved(&HeaderMap::new(), &path), None);
+        for bad in [
+            format!("https://elsewhere.example{file}?Signature=x"),
+            format!("{TARDIS_STORE}.example{file}?Signature=x"),
+            format!("{TARDIS_STORE}/other/file.csv.gz?Signature=x"),
+            format!("{TARDIS_STORE}{file}/../other?Signature=x"),
+            format!("{TARDIS_STORE}{file}"),
+        ] {
+            assert_eq!(moved(&to(&bad), &path), None, "{bad}");
+            let (address, _asked) = server(reply("302 Found", &format!("location: {bad}\r\n"), ""));
+            let answer = local(Path::new("."), &address).get(Source::Tardis(name), &[]).await;
+            assert_eq!(answer, Err(Trouble::SentElsewhere));
+        }
     }
 
     #[tokio::test]
