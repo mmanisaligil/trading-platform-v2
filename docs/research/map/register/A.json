@@ -1,0 +1,1015 @@
+{
+  "version": 1,
+  "frozen": false,
+  "note": "Study A's part of map/register.json. The coordinating session puts the parts together. Group of facts 'own' and plan of folds 'crypto-from-2021' are new here.",
+  "families": {
+    "money": {
+      "share": 0.05
+    },
+    "timing": {
+      "share": 0.025
+    },
+    "risk": {
+      "share": 0.025
+    }
+  },
+  "folds": {
+    "crypto": [
+      {
+        "learn": [
+          "2020-01-01",
+          "2021-01-01"
+        ],
+        "score": [
+          "2021-01-01",
+          "2022-01-01"
+        ]
+      },
+      {
+        "learn": [
+          "2020-01-01",
+          "2022-01-01"
+        ],
+        "score": [
+          "2022-01-01",
+          "2023-01-01"
+        ]
+      },
+      {
+        "learn": [
+          "2020-01-01",
+          "2023-01-01"
+        ],
+        "score": [
+          "2023-01-01",
+          "2024-01-01"
+        ]
+      }
+    ],
+    "crypto-from-2021": [
+      {
+        "learn": [
+          "2021-01-01",
+          "2022-01-01"
+        ],
+        "score": [
+          "2022-01-01",
+          "2023-01-01"
+        ]
+      },
+      {
+        "learn": [
+          "2021-01-01",
+          "2023-01-01"
+        ],
+        "score": [
+          "2023-01-01",
+          "2024-01-01"
+        ]
+      }
+    ]
+  },
+  "facts": {
+    "own": [
+      "own-move-units",
+      "own-volatility",
+      "own-volume",
+      "hour-sine",
+      "hour-cosine"
+    ]
+  },
+  "questions": [
+    {
+      "id": "A01",
+      "study": "A",
+      "family": "timing",
+      "asks": "Bitcoin → Ether, 10s: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "10s",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each 10 seconds, but only every 7th of them, counted from 1970",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 1 second after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A02",
+      "study": "A",
+      "family": "timing",
+      "asks": "Bitcoin → Ether, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each minute",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A03",
+      "study": "A",
+      "family": "timing",
+      "asks": "Bitcoin → Ether, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A04",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin → Ether, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A05",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin → Ether, 4h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "4h",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A06",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin → Ether, 1d: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1d",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A07",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin → Ether, 1w: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1w",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Ether's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 100,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-move-units"
+      ]
+    },
+    {
+      "id": "A08",
+      "study": "A",
+      "family": "timing",
+      "asks": "Ether → Bitcoin, 10s: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "10s",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each 10 seconds, but only every 7th of them, counted from 1970",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 1 second after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A09",
+      "study": "A",
+      "family": "timing",
+      "asks": "Ether → Bitcoin, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each minute",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A10",
+      "study": "A",
+      "family": "timing",
+      "asks": "Ether → Bitcoin, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A11",
+      "study": "A",
+      "family": "money",
+      "asks": "Ether → Bitcoin, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A12",
+      "study": "A",
+      "family": "money",
+      "asks": "Ether → Bitcoin, 4h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "4h",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A13",
+      "study": "A",
+      "family": "money",
+      "asks": "Ether → Bitcoin, 1d: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1d",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A14",
+      "study": "A",
+      "family": "money",
+      "asks": "Ether → Bitcoin, 1w: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1w",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 100,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "ether-move-units"
+      ]
+    },
+    {
+      "id": "A15",
+      "study": "A",
+      "family": "timing",
+      "asks": "Futures → spot, Bitcoin and Ether together, 10s: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "10s",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto",
+      "moments": "At the end of each 10 seconds, but only every 7th of them, counted from 1970",
+      "outcome": "The next move of the spot price over a full span from its entry: the first trade from 1 second after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "futures-ahead-units"
+      ]
+    },
+    {
+      "id": "A16",
+      "study": "A",
+      "family": "timing",
+      "asks": "Futures → spot, Bitcoin and Ether together, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto",
+      "moments": "At the end of each minute",
+      "outcome": "The next move of the spot price over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "futures-ahead-units"
+      ]
+    },
+    {
+      "id": "A17",
+      "study": "A",
+      "family": "timing",
+      "asks": "Futures → spot, Bitcoin and Ether together, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes",
+      "outcome": "The next move of the spot price over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "futures-ahead-units"
+      ]
+    },
+    {
+      "id": "A18",
+      "study": "A",
+      "family": "money",
+      "asks": "Futures → spot, Bitcoin and Ether together, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of the spot price over a full span from its entry: the first trade from 5 seconds after the decision on",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "futures-ahead-units"
+      ]
+    },
+    {
+      "id": "A19",
+      "study": "A",
+      "family": "timing",
+      "asks": "Bitcoin and Ether → 20 coins, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each minute, but only every 13th of them, counted from 1970",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A20",
+      "study": "A",
+      "family": "timing",
+      "asks": "Bitcoin and Ether → 20 coins, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A21",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin and Ether → 20 coins, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A22",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin and Ether → 20 coins, 4h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "4h",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A23",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin and Ether → 20 coins, 1d: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1d",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A24",
+      "study": "A",
+      "family": "money",
+      "asks": "Bitcoin and Ether → 20 coins, 1w: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1w",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of each coin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 100,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "bitcoin-and-ether-move-units"
+      ]
+    },
+    {
+      "id": "A25",
+      "study": "A",
+      "family": "timing",
+      "asks": "QQQ → Bitcoin, regular US hours, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto",
+      "moments": "At the end of each minute in regular US hours",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "qqq-move-units"
+      ]
+    },
+    {
+      "id": "A26",
+      "study": "A",
+      "family": "timing",
+      "asks": "QQQ → Bitcoin, regular US hours, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes in regular US hours",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "qqq-move-units"
+      ]
+    },
+    {
+      "id": "A27",
+      "study": "A",
+      "family": "money",
+      "asks": "QQQ → Bitcoin, regular US hours, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto",
+      "moments": "Every full hour UTC in regular US hours",
+      "outcome": "The next move of Bitcoin's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "qqq-move-units"
+      ]
+    },
+    {
+      "id": "A28",
+      "study": "A",
+      "family": "timing",
+      "asks": "Coinbase → Binance, Bitcoin and Ether together, from 2021, 1min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1min",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto",
+      "moments": "At the end of each minute",
+      "outcome": "The next move of Binance's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto-from-2021",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "coinbase-move-units"
+      ]
+    },
+    {
+      "id": "A29",
+      "study": "A",
+      "family": "timing",
+      "asks": "Coinbase → Binance, Bitcoin and Ether together, from 2021, 15min: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "15min",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto",
+      "moments": "At the end of each 15 minutes",
+      "outcome": "The next move of Binance's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto-from-2021",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "coinbase-move-units"
+      ]
+    },
+    {
+      "id": "A30",
+      "study": "A",
+      "family": "money",
+      "asks": "Coinbase → Binance, Bitcoin and Ether together, from 2021, 1h: does the leader's last move say where the follower goes over the same span?",
+      "measure": "gain",
+      "way": "adds",
+      "learner": "line",
+      "side": 1,
+      "direction": 1,
+      "span": "1h",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto",
+      "moments": "Every full hour UTC",
+      "outcome": "The next move of Binance's contract over a full span from its entry: the first trade of the next minute",
+      "folds": "crypto-from-2021",
+      "least": 200,
+      "base": [
+        "@own"
+      ],
+      "new": [
+        "coinbase-move-units"
+      ]
+    }
+  ],
+  "described": [
+    {
+      "id": "A01-later",
+      "study": "A",
+      "asks": "A01 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A02-later",
+      "study": "A",
+      "asks": "A02 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A03-later",
+      "study": "A",
+      "asks": "A03 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A04-later",
+      "study": "A",
+      "asks": "A04 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A05-later",
+      "study": "A",
+      "asks": "A05 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A06-later",
+      "study": "A",
+      "asks": "A06 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A07-later",
+      "study": "A",
+      "asks": "A07 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin's contract leads, Ether's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A08-later",
+      "study": "A",
+      "asks": "A08 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A09-later",
+      "study": "A",
+      "asks": "A09 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A10-later",
+      "study": "A",
+      "asks": "A10 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A11-later",
+      "study": "A",
+      "asks": "A11 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A12-later",
+      "study": "A",
+      "asks": "A12 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A13-later",
+      "study": "A",
+      "asks": "A13 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A14-later",
+      "study": "A",
+      "asks": "A14 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Ether's contract leads, Bitcoin's contract follows (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A15-later",
+      "study": "A",
+      "asks": "A15 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto"
+    },
+    {
+      "id": "A16-later",
+      "study": "A",
+      "asks": "A16 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto"
+    },
+    {
+      "id": "A17-later",
+      "study": "A",
+      "asks": "A17 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto"
+    },
+    {
+      "id": "A18-later",
+      "study": "A",
+      "asks": "A18 with entry 5 and 30 seconds later, and the bounce between bid and ask, estimated from trades",
+      "who": "Bitcoin and Ether: Binance's contract leads its spot market; the new fact is the contract's move minus the spot market's",
+      "market": "crypto"
+    },
+    {
+      "id": "A19-later",
+      "study": "A",
+      "asks": "A19 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A20-later",
+      "study": "A",
+      "asks": "A20 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A21-later",
+      "study": "A",
+      "asks": "A21 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A22-later",
+      "study": "A",
+      "asks": "A22 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A23-later",
+      "study": "A",
+      "asks": "A23 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A24-later",
+      "study": "A",
+      "asks": "A24 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "The average of Bitcoin's and Ether's moves, each in units, leads the first 20 busy coins without them, chosen every midnight (Binance futures)",
+      "market": "crypto"
+    },
+    {
+      "id": "A25-later",
+      "study": "A",
+      "asks": "A25 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto"
+    },
+    {
+      "id": "A26-later",
+      "study": "A",
+      "asks": "A26 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto"
+    },
+    {
+      "id": "A27-later",
+      "study": "A",
+      "asks": "A27 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "QQQ leads, Bitcoin's contract follows; QQQ's move and the span after the decision lie within one regular session",
+      "market": "crypto"
+    },
+    {
+      "id": "A28-later",
+      "study": "A",
+      "asks": "A28 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto"
+    },
+    {
+      "id": "A29-later",
+      "study": "A",
+      "asks": "A29 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto"
+    },
+    {
+      "id": "A30-later",
+      "study": "A",
+      "asks": "A30 with entry one minute later, and the bounce between bid and ask, estimated from trades",
+      "who": "Coinbase's dollar price leads Binance's contract, Bitcoin and Ether",
+      "market": "crypto"
+    }
+  ]
+}
