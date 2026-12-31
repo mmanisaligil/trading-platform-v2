@@ -77,7 +77,7 @@ A book is a folder. `PROTOCOL.md` in it is written by hand, says what is expecte
 ```
 ````
 
-`end` may be left out. The rest is required, and an unknown word is refused.
+`end` may be left out, and `settings` if the rules need none. The rest is required, and an unknown word is refused.
 
 | Command | What it does |
 |---|---|
