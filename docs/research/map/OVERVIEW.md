@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 26 | 0 | 0 | 26 | 0.021% |
+| money | 52 | 27 | 0 | 0 | 25 | 0.021% |
 | timing | 17 | 15 | 0 | 0 | 2 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -64,6 +64,7 @@ Nothing.
 | [C03](C03.md) | All hours, line: do spot demand and futures demand add to the base? | +0.14 ± 0.092 bp | 8.3% | 8 of 12 | 43% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 17.4 bp |
 | [C04](C04.md) | All hours, line: do spot demand and futures demand add to the base? | +0.77 ± 0.84 bp | 19% | 8 of 12 | -23% | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.4 bp |
 | [C05](C05.md) | Does the change of open interest add to those? From December 2021, learning until June 2022 and then on all earlier months, scored by half-years | +0.0069 ± 0.023 bp | 39% | 3 of 6 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.6 bp |
+| [C06](C06.md) | Does the change of open interest add to those? From December 2021, learning until June 2022 and then on all earlier months, scored by half-years | +0.025 ± 0.15 bp | 46% | 4 of 6 | – | Not met: clears the bar of its family; stays positive whichever year is left out; the last year keeps at least half of the years before | 17.6 bp |
 
 ## Without an answer
 
