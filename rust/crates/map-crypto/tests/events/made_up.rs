@@ -16,7 +16,7 @@ pub enum Kind {
     /// Single hours with a large move of the coin itself. Half of them are marked: bought on both markets, open contracts fall, and
     /// the book was thin before. The others are bought with futures only.
     Hourly,
-    /// Moves as large as those of a day, within one hour. Marked: spot demand of the hours before and open contracts go with it.
+    /// Moves as large as those of a day, within one hour. Marked: spot demand and open contracts go with it.
     Crash,
     /// As `Hourly` without the marks, and hours in which seven coins fall together. Those are the marked ones.
     Together,
@@ -112,9 +112,8 @@ impl Truth {
                 Kind::Crash if rare < 0.003 => {
                     s.own[h] = 30.0 * way * OWN;
                     if half {
-                        s.spot[h.saturating_sub(11)..=h]
-                            .iter_mut()
-                            .for_each(|x| *x += 0.6 * way);
+                        // Six usual hours of buying or selling in this one. Earlier hours must not foretell it.
+                        s.spot[h] = 6.0 * way;
                     }
                     s.contracts[h] = if half { 0.1 } else { -0.1 };
                     after(&mut s.own, h + 1, way, half);
@@ -188,15 +187,18 @@ impl Truth {
                 let open = price;
                 // Steps in simple returns: with steps in logs every holder would gain half the variance, 20 bp a day here.
                 price *= 1.0 + bp / 1e4;
-                let bar = |usual: f64, demand: f64, noise: &mut Rng| Hourly {
-                    hour,
-                    o: open as f32,
-                    h: open.max(price) as f32,
-                    l: open.min(price) as f32,
-                    c: price as f32,
-                    dollars: (usual * (0.9 + 0.2 * noise.draw())) as f32,
-                    trades: 100.0,
-                    bought: (usual * (1.0 + demand.clamp(-0.9, 0.9)) / 2.0) as f32,
+                let bar = |usual: f64, demand: f64, noise: &mut Rng| {
+                    let usual = usual * (demand.abs() / 0.9).max(1.0);
+                    Hourly {
+                        hour,
+                        o: open as f32,
+                        h: open.max(price) as f32,
+                        l: open.min(price) as f32,
+                        c: price as f32,
+                        dollars: (usual * (0.9 + 0.2 * noise.draw())) as f32,
+                        trades: 100.0,
+                        bought: (usual * (1.0 + demand.clamp(-0.9, 0.9)) / 2.0) as f32,
+                    }
                 };
                 let usual = 1e7 * (30 - k) as f64;
                 raw.futures.push(bar(usual, story.futures[h], noise));
