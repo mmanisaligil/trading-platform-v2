@@ -193,7 +193,7 @@ Built on 2026-12-28 from the archived handoffs
 - T29 (resting buy orders 10% below busy coins) passed every mark, the first rule to do so. Since 2025 it earned 2.6 ± 2.8 bp a day, most of it funding, and stood 52% down for some minutes on 10 October 2025.
 - T30 (Tokyo fixing) failed its first period. T32 (stocks against Treasuries ahead of 60/40 funds) missed its second mark by a hair: p 0.64% against 0.56%.
 - T33 (coins before a large funding payment) was first left unlocked, because Claude put its chance at 25%, then locked when the main session lifted its own limit, and failed the first period: +17.5 ± 10.7 bp, p 6.9%.
-  Its reason held at full size (the contract closed its gap to the coin by 55 bp, in training by 59). The other half of the training gain, the coin itself rising, did not come back.
+  The contract closed its gap to the coin by 55 bp, as in training (59), but Codex could tie only about a quarter of that to the payment itself. The other half of the training gain, the coin itself rising, did not come back.
 - Claude's first feeling for T33's chance was 45%. Written out as assumptions it came to 25%.
 - Codex measured twelve new ideas on the training years, written down beforehand. None came near the bar. Grok found no public forward record that beats holding the market under our conditions.
 - Lighter, the cheapest venue found, had added Turkey to its barred countries two weeks earlier. On coins that have just moved, a venue without fees was about three times as dear as Binance for small coins and about equal for the busiest.
