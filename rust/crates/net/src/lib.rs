@@ -4,6 +4,9 @@
 //! method, it never sees a key, and no error from here contains a key or an address.
 
 mod alpaca;
+mod binance;
 mod keys;
+mod web;
 
 pub use alpaca::{Alpaca, AlpacaPath, Failure};
+pub use binance::{Binance, BinanceAnswer, BinanceFailure, BinancePath};
