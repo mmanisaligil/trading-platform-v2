@@ -27,7 +27,7 @@ export default defineConfig([
   // Research scripts are records, kept as they were run: Node programs in which a leftover name is no fault.
   { files: ['docs/research/**/*.mjs'], languageOptions: { globals: globals.node }, rules: { 'no-unused-vars': 'off' } },
 
-  // The two lab engines stay apart (docs/REBUILD-PLAN.md, section 3): they share lab/core and lab/macro only.
+  // The two lab engines stay apart (docs/archive/REBUILD-PLAN.md, section 3): they share lab/core and lab/macro only.
   { files: ['lab/stocks/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/crypto/*', '**/src/core/*', '**/src/scenarios/*'] }] } },
   { files: ['lab/crypto/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/stocks/*', '**/src/core/*', '**/src/scenarios/*'] }] } },
   { files: ['lab/core/**', 'lab/macro/**'], rules: { 'no-restricted-imports': ['error', { patterns: ['**/lab/stocks/*', '**/lab/crypto/*', '../stocks/*', '../crypto/*'] }] } },

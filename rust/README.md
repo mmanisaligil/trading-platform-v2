@@ -2,7 +2,7 @@
 
 The plan, with what each part owns: [docs/RUST-TAURI-PLAN.md](../docs/RUST-TAURI-PLAN.md). Built so far: phase 0 (workspace, number
 library `jsnum`, checks), phase 1 (the desktop program, [app/README.md](app/README.md)), phase 2 (the research lab), phase 3 (downloads and every lab
-command) and the base of a paper book. Parts that aren't built yet are empty shells that already list their libraries. What still needs Node: [docs/NODE-LEFT.md](../docs/NODE-LEFT.md).
+command) the base of a paper book, the map and the recorder. What still needs Node: [docs/NODE-LEFT.md](../docs/NODE-LEFT.md).
 
 Run these from this folder:
 

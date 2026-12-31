@@ -16,7 +16,7 @@ Built on 2026-12-28 from the archived handoffs
   [ENGINE-CHANGELOG-v5-v8](ENGINE-CHANGELOG-v5-v8.md). One open-gate calibration value was left in the config on
   several timeframes and had to be found again each time.
 - **The v0.8 audit** estimated that backtest and live disagreed on 25.8% of bars.
-  **Corrected 2026-08-31:** measured one factor at a time, the gap is 34.6% ([H-01](H-01-CALIBRATION-LOOP.md)).
+  **Corrected 2026-08-31:** measured one factor at a time, the gap is 34.6% ([H-01](archive/H-01-CALIBRATION-LOOP.md)).
 
 ## 2026-08-14: v0.9 starts
 
@@ -26,7 +26,7 @@ Built on 2026-12-28 from the archived handoffs
 ## 2026-08-31: harness and S1 calibration
 
 - **Divergence.** Two switched-off engine flags caused most of the live-vs-backtest gap (30.0% of bars alone). The
-  higher-timeframe score bucket had never fired with the old data shape ([H-01](H-01-CALIBRATION-LOOP.md)).
+  higher-timeframe score bucket had never fired with the old data shape ([H-01](archive/H-01-CALIBRATION-LOOP.md)).
 - **FIX-01, a deliberate engine change.** `fvg.priceInFVG` could never be true. The fix changed 22 of 245 golden
   records, so `test/golden/baseline-v09.json` became the comparison target ([ENGINE-FIXES-v09](ENGINE-FIXES-v09.md)).
 - **S1, first runs.** No timeframe gave a gate worth committing. On 1h the whole loss was trading cost
@@ -60,7 +60,7 @@ Built on 2026-12-28 from the archived handoffs
   **Corrected the same day:** it was built in the scenario layer. 4h gave +0.074R [−0.001, 0.152]; 1h was negative
   ([S6-FINDINGS](S6-FINDINGS.md)).
 - **S8 to S10** came from the reading that trades with momentum pay and trades against it lose
-  ([S8-S10-DESIGN](S8-S10-DESIGN.md)).
+  ([S8-S10-DESIGN](archive/S8-S10-DESIGN.md)).
 - **S10** was planned with a trailing exit. **Corrected by its first run:** a fixed target did better, +0.055 against
   −0.016 on 4h ([S10-FINDINGS](S10-FINDINGS.md)).
 - **S9** looked like the first clean edge: +8.1% a year, and still +0.75% on 2024–2026
@@ -113,7 +113,7 @@ Built on 2026-12-28 from the archived handoffs
 
 - The project moved to `C:\MM\trading-platform` and was renamed Trading Platform.
 - An audit found 16 issues, the most urgent being that the dev server could hand out `.env`
-  ([audit](HYGIENE-AUDIT-2026-12-28.md)). Five parallel sessions started on the fixes.
+  ([audit](archive/HYGIENE-AUDIT-2026-12-28.md)). Five parallel sessions started on the fixes.
 - The work done since 2026-09-14 was committed on `feat/stock-trading`, `9dd2bb5` to `de4ac3d`.
 - The paper book ran through the 12:00 UTC bar with no drift: day 115 of 180. A daily Windows task was set up for it.
 - Four of the five audit branches were merged. The leak is closed: Vite 8.4.6 answers 403 where 5.4.21 returned `.env`.

@@ -29,7 +29,8 @@ It has two tracks (two hubs on the landing page):
 Ten scenarios are built (S1–S10). The architecture was designed as score-then-gate;
 the evidence says otherwise — **every tradeable edge is veto + geometry, and the
 score is telemetry** (`docs/S1-SCORING-DECISION.md`, `docs/S4-FINDINGS.md`).
-Paper book `paper-v1` ended early on 2026-12-31, without a verdict (`docs/PAPER-TEST-PROTOCOL.md`, Amendment 2). A new book in Rust is next.
+Paper book `paper-v1` ended early on 2026-12-31, without a verdict (`docs/PAPER-TEST-PROTOCOL.md`, Amendment 2).
+**Research is paused since 2027-01-01** (the user's decision) until the recorder has some months of data.
 Nothing trades real capital.
 
 The engine core (`src/core/analyze.js`) was extracted **byte-identical** from the
@@ -54,7 +55,8 @@ src/stocks/      instruments.js (TradFi perp ↔ US ticker), sizing.js (the $10 
                  50/50 legs, order ticket), universe.js (research universe us-eq-v1, FROZEN),
                  strategies.js + days.js (E1–E3, one path for backtest and panel), verdicts.js
                  (their results, set by hand from docs/STOCKS-P2-FINDINGS.md)
-src/ui/          the panel: main.js (hash router), app-state.js, screens/, charts/, styles/
+src/ui/          the panel: main.js (hash router), app-state.js, screens/, charts/, styles/, and one folder
+                 per module (recon, watchdog, predictive, stocks, paper, research, macro)
 index.html       Vite entry → npm run dev → http://127.0.0.1:5190
 src/legacy/      scoring.js                   — reference, not the live path
 tools/           fetch-klines.js, golden-*.js, stock-trial.js (Rust against JavaScript on live prices)
@@ -67,17 +69,18 @@ tools/lib/       binance.js (kline cache),
                  equity-rth.js (regular-hours 5-minute store in data/equity/rth/)
 tools/           equity-p2.js, equity-history.js, equity-spread.js,
                  vite-alpaca-proxy.js (GET-only allowlisted proxy; keys stay server-side)
-lab/             the new research core (docs/REBUILD-PLAN.md): core/ (clock, account, judge, test list, learners),
+lab/             the JavaScript research core (docs/archive/REBUILD-PLAN.md): core/ (clock, account, judge, test list, learners),
                  macro/, stocks/ and crypto/ (separate engines), cli.js, tests.jsonl (every locked test, append-only);
                  results in docs/LAB-FINDINGS.md
-rust/            the desktop app, the Rust lab, downloads and the base of a paper book (rust/README.md)
+rust/            the desktop app, the Rust lab, downloads, the map, the recorder and the base of a paper book (rust/README.md)
+map/             register.json (the 88 frozen questions), answers.jsonl, results.json (for the Research screen). Written by Rust only
 archive/         node-2026-12/: the S1 to S10 backtests, the ended book's programs and other JavaScript nothing uses. A record, doesn't run
 paper/           ledger.json + REPORT.md — the forward record (COMMITTED)
 test/            *.test.js + golden/ (byte-compared baseline)
 docs/            DECISIONS.md (binding), CHRONICLE.md (history, never binding), ROADMAP.md
-                 (what's next), findings, protocol; docs/archive/ for retired handoff logs
-data/            kline + funding cache, data/equity/ Alpaca cache (git-ignored, regenerable)
-.env             Alpaca keys (git-ignored; template .env.example). Never in the browser.
+                 (what's next), findings, protocol; README.md is the index; docs/archive/ for finished documents
+data/            git-ignored. Mostly regenerable, but data/recorded/ (the recorder's output) can NOT be downloaded again
+.env             Alpaca and FRED keys (git-ignored; template .env.example). Never in the browser.
 results/         backtest output (git-ignored)
 ```
 
@@ -121,9 +124,9 @@ npm run equity:p2        # stock track P2: the registered test (-- --slippage 3)
 
 ## Where the work stands
 
-Historical testing is exhausted and **no scenario is a confirmed edge**
-(`docs/STAT-HARDENING-FINDINGS.md`). The only untouched evidence is **forward data**:
-the paper book `paper-v1` (S2 core + S1 overlay, 4h, nine majors) ran from 2026-09-04 to 2026-12-30. Its last status is in
+**No scenario is a confirmed edge** (`docs/STAT-HARDENING-FINDINGS.md`), no locked lab test gave a method for real money
+(`docs/LAB-FINDINGS.md`), and the map found only effects far below costs (`docs/research/map/GATE-2.md`).
+The paper book `paper-v1` (S2 core + S1 overlay, 4h, nine majors) ran from 2026-09-04 to 2026-12-30. Its last status is in
 `paper/REPORT.md`, session state in `AGENT-HANDOFF.md`, next steps in `docs/ROADMAP.md`.
 
 ## The panel (frontend)

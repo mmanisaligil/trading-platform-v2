@@ -18,18 +18,6 @@
 // Full v5.1→v8.1 calibration lineage: docs/ENGINE-CHANGELOG-v5-v8.md
 // ══════════════════════════════════════════════════════════════════
 
-// ── CIRCUIT BREAKER — regime-aware ────────────────────────────────
-export const CIRCUIT_BREAKER = {
-  maxConsecLoss: 5,    // NORMAL: pause after N consecutive losses
-  resetOnWin:    true,
-  regimeThresholds: {
-    LOW:      6,       // more tolerant in calm markets
-    NORMAL:   5,
-    ELEVATED: 4,
-    CHAOS:    3,       // hair-trigger in chaotic conditions
-  },
-};
-
 // ── TF CONFIG ─────────────────────────────────────────────────────
 // Fields:
 //   label          — display string

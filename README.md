@@ -1,16 +1,19 @@
 # Trading Platform
 
 A Windows desktop app and research lab for trading ideas, built on the Strategy Selector engine (v0.9). It evaluates rule-based
-trade setups on closed price bars and records how they do on data that didn't exist when the rules were set.
+trade setups on closed price bars and tests ideas on data that wasn't used to find them.
 
 **Paper only.** Nothing here places orders or trades real money, and nothing here is investment advice. No strategy in
 this repository is a confirmed edge.
 
-- **Crypto:** Binance USDT-M majors. A forward paper test of two setups was ended early on 2026-12-31, without a verdict.
+- **Crypto:** Binance USDT-M contracts. A forward paper test of two setups was ended early on 2026-12-31, without a verdict.
 - **Stocks:** US equities, researched on Alpaca data. The panel plans an order; the user enters it by hand on Binance.
   No stock setup has passed its test.
-- **Research lab:** every idea is written down and locked before it is tested. 35 tests so far, no method for real money.
-  Results: [docs/LAB-FINDINGS.md](docs/LAB-FINDINGS.md).
+- **Research lab:** every idea is written down and locked before it is tested. 35 tests, no method for real money
+  ([findings](docs/LAB-FINDINGS.md)).
+- **The map:** 88 questions about what moves crypto prices, frozen before the first answer. Nine effects are real, all within a minute and
+  far smaller than the cost of a trade ([result](docs/research/map/GATE-2.md)).
+- **Now:** research is paused while a recorder collects data that nobody archives: liquidations, best prices and order book depth.
 
 ## Rust and JavaScript
 
@@ -18,13 +21,13 @@ The project is moving from Node to Rust and Tauri 2, one part at a time ([plan](
 
 | Part | Runs in |
 |---|---|
-| Desktop window, Alpaca access, keys, reading the paper ledger | Rust |
-| Research lab: judge, leak check, data readers and five finished tests | Rust, checked against the JavaScript lab |
+| Desktop window, API keys, access to Alpaca and the macro sources, stock answers | Rust |
+| Research lab, data downloads, the map, the recorder | Rust |
 | Screens | JavaScript, inside the desktop window |
-| Engine and scenarios S1 to S10, Binance data | JavaScript, inside the desktop window |
-| New lab tests, data downloads, backtests | JavaScript on Node |
+| Engine and scenarios S1 to S10, Binance data for the crypto screens | JavaScript, inside the desktop window |
+| Building and testing the screens; the old lab, kept to check the Rust one | JavaScript on Node |
 
-The finished program needs no Node to run. Building it and everything in the last row do.
+The finished program needs no Node to run. What still needs it, and until when: [docs/NODE-LEFT.md](docs/NODE-LEFT.md).
 
 ## Desktop app
 
@@ -35,39 +38,35 @@ npm ci
 npm run app
 ```
 
-This builds `rust/target/release/trading-platform.exe`. Leave it in that folder: it looks from there for `.env` and the paper
-ledger. Details: [rust/app/README.md](rust/app/README.md).
+This builds `rust/target/release/trading-platform.exe`. Leave it in that folder: it looks from there for `.env` and the project's data.
+Details: [rust/app/README.md](rust/app/README.md).
 
-The stock screens need Alpaca keys: copy [.env.example](.env.example) to `.env` and fill it in. `.env` is git-ignored.
+The stock screens need Alpaca keys, and some Macro figures need a FRED key: copy [.env.example](.env.example) to `.env` and fill it in.
+`.env` is git-ignored.
 
-## In the browser, for development
+## For development
 
-```powershell
-npm run dev
-```
-
-The same screens open at http://127.0.0.1:5190.
+`npm run dev` opens the screens in a browser at http://127.0.0.1:5190. The Macro screen works in the desktop app only.
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs the JavaScript tests |
-| `cargo test` in `rust/` | Runs the Rust tests. Needs the market data, which isn't in the repository |
+| `npm test`, `npm run lint` | Tests and checks the JavaScript |
+| `cargo test`, `cargo clippy --all-targets` in `rust/` | Tests and checks the Rust code. The tests need the market data, which isn't in the repository |
 | `npm run golden:verify` | Checks that engine output hasn't changed. Needs the `../legacy/` folder |
 
-The full command list is in [CLAUDE.md](CLAUDE.md).
+The full command lists are in [CLAUDE.md](CLAUDE.md) and [rust/README.md](rust/README.md).
 
 ## Where things are
 
 | Path | Content |
 |---|---|
-| [rust/](rust/) | The desktop app and the lab in Rust |
+| [rust/](rust/) | The desktop app, the lab, the downloads, the map and the recorder |
 | [src/](src/) | Engine, scenarios, data adapters and the screens |
-| [lab/](lab/) | The JavaScript research lab and the list of locked tests |
-| [tools/](tools/) | Backtests, data fetchers and the paper book |
+| [map/](map/) | The map's frozen questions and their answers |
+| [lab/](lab/) | The list of locked tests, and the old JavaScript lab |
+| [tools/](tools/) | Checks and data tools that still run on Node |
 | [paper/REPORT.md](paper/REPORT.md) | Last results of the ended paper book. Never edited by hand |
+| [archive/](archive/node-2026-12/README.md) | JavaScript that nothing uses any more |
+| [docs/](docs/README.md) | Plans, decisions and findings, with an index |
 | [AGENT-HANDOFF.md](AGENT-HANDOFF.md) | Live state of the work |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | What is next |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | What has been decided |
-| [docs/CHRONICLE.md](docs/CHRONICLE.md) | What happened, including what turned out wrong |
-| [docs/PAPER-TEST-PROTOCOL.md](docs/PAPER-TEST-PROTOCOL.md) | The paper test's rules |
 | [AGENTS.md](AGENTS.md) | Working rules for AI agents |

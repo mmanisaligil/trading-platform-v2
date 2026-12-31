@@ -2,7 +2,7 @@
 
 **Status: approved by the user on 2026-12-29.** Nothing here has been built or registered yet. The AI
 layer in section 8 was approved the same night, with the instruction to keep looping through research, building and testing.
-Background: [master report](research/2026-12-29/MASTER-REPORT.md).
+Background: [master report](../research/2026-12-29/MASTER-REPORT.md).
 
 **Set by the user on 2026-12-29:** no trading until a theory is proven; the stock track stays; stocks get their own engine,
 separate from crypto; look at inflation and Fed interest rates, not only at each price's own past.
@@ -160,7 +160,7 @@ The unfinished frontend branch waits. It doesn't help to prove a theory.
 
 ## 8. AI layer (approved 2026-12-29)
 
-Evidence and reasons: [AI report](research/2026-12-29-ai/AI-REPORT.md). It fits into the steps above and delays none of them.
+Evidence and reasons: [AI report](../research/2026-12-29-ai/AI-REPORT.md). It fits into the steps above and delays none of them.
 
 | Step | Addition |
 |---|---|

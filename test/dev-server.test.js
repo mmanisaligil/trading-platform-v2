@@ -3,7 +3,7 @@
 //
 // Vite 5.4.21 refused /.env but served /.env::$DATA on Windows: the NTFS
 // alternate-stream suffix changes the name the deny list sees and opens the
-// same file (docs/HYGIENE-AUDIT-2026-12-28.md, finding 1). This starts the
+// same file (docs/archive/HYGIENE-AUDIT-2026-12-28.md, finding 1). This starts the
 // real vite.config.js on a throwaway root, so it also catches a later
 // server.fs.deny edit that drops one of Vite's defaults.
 //

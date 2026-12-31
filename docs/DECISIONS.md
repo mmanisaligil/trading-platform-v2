@@ -10,7 +10,7 @@ source doesn't say, the row is in group 2.
 
 Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-08-31_to_2026-09-03.md)),
 **H2** ([2026-09-13 to 09-14](archive/AGENT-HANDOFF-2026-09-13_to_2026-09-14.md)) and
-**H3** ([current](../AGENT-HANDOFF.md)).
+**H3** ([2026-10-11 to 2027-01-01](archive/AGENT-HANDOFF-2026-10-11_to_2027-01-01.md)).
 
 ## 1. Decided by the user
 
@@ -25,14 +25,14 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | 2026-10-11 | Stock data comes from Alpaca's free tier. | [STOCKS-PLAN](STOCKS-PLAN.md) |
 | 2026-12-28 | The project is **Trading Platform**. Strategy Selector is its engine; V.I.V.I.E.N.N.E. is the AI analyst persona. | [CLAUDE.md](../CLAUDE.md), Naming |
 | 2026-12-28 | The hygiene audit's whole fix plan is approved. | Coordinating session's brief, recorded in H3 |
-| 2026-12-29 | No trading until a theory is proven. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md) |
-| 2026-12-29 | The rebuild plan is approved, with a first round of six theories. | [REBUILD-PLAN](REBUILD-PLAN.md) |
-| 2026-12-29 | Research continues in rounds beyond the first six theories. Every attempt is counted. The AI layer is approved. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md), section 8 |
-| 2026-12-29 | The stock track stays, on an engine separate from crypto. | Chat; [REBUILD-PLAN](REBUILD-PLAN.md) |
+| 2026-12-29 | No trading until a theory is proven. | Chat; [REBUILD-PLAN](archive/REBUILD-PLAN.md) |
+| 2026-12-29 | The rebuild plan is approved, with a first round of six theories. | [REBUILD-PLAN](archive/REBUILD-PLAN.md) |
+| 2026-12-29 | Research continues in rounds beyond the first six theories. Every attempt is counted. The AI layer is approved. | Chat; [REBUILD-PLAN](archive/REBUILD-PLAN.md), section 8 |
+| 2026-12-29 | The stock track stays, on an engine separate from crypto. | Chat; [REBUILD-PLAN](archive/REBUILD-PLAN.md) |
 | 2026-12-31 | The roadmap with nine studies before costs is approved, to be built in parallel without waiting for further decisions, with a report at each build stage. | Chat; [ROADMAP](ROADMAP.md) |
 | 2027-01-01 | After gate 2: wait for new data. The recorder keeps collecting for some months, and no new research is done until then. | Chat; [GATE-2](research/map/GATE-2.md) |
 | 2027-01-01 | The panel gets a full Macro screen, without any trading signal. | Chat; `src/ui/macro/` |
-| standing | Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code" line. | [AGENTS.md](../AGENTS.md), Attribution; [audit](HYGIENE-AUDIT-2026-12-28.md), finding 5 |
+| standing | Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code" line. | [AGENTS.md](../AGENTS.md), Attribution; [audit](archive/HYGIENE-AUDIT-2026-12-28.md), finding 5 |
 
 ## 2. Recorded as decided, decider not stated
 
@@ -43,7 +43,7 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | standing | The five hard rules: no auto-committed gate, golden engine output, diagnose instead of fitting, real costs by default, a pre-registered paper book. | [CLAUDE.md](../CLAUDE.md), Hard rules |
 | 2026-09-02 | A scenario may propose a gate only after a `decide-*-score.js` experiment beats its own veto-only baseline, with a paired-bootstrap lift interval that excludes zero. Until then it ships veto-only. | [AGENTS.md](../AGENTS.md), rule 1; [S1-SCORING-DECISION](S1-SCORING-DECISION.md) |
 | 2026-08-31 | A deliberate engine change is first checked with `golden-verify.js --legacy`, field by field, and only then rebaselined. | [ENGINE-FIXES-v09](ENGINE-FIXES-v09.md) |
-| 2026-08-31 | Only perp klines are admissible for calibrating a gate. Spot is for structure and regime checks. | [H-01](H-01-CALIBRATION-LOOP.md), Data admissibility |
+| 2026-08-31 | Only perp klines are admissible for calibrating a gate. Spot is for structure and regime checks. | [H-01](archive/H-01-CALIBRATION-LOOP.md), Data admissibility |
 | 2026-08-31 | `detectAbsorption` is not retuned to make it fire. It needs a designed decision, still open. | [ENGINE-FIXES-v09](ENGINE-FIXES-v09.md) |
 | standing | The panel imports the engine and never copies it, shows no score headline, and is read-only. | [CLAUDE.md](../CLAUDE.md), The panel |
 | standing | Commits and pushes happen only when the user asks. | [AGENTS.md](../AGENTS.md), Attribution |
