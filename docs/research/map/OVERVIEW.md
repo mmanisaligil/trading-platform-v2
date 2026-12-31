@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 33 | 0 | 0 | 19 | 0.021% |
+| money | 52 | 34 | 0 | 0 | 18 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -73,6 +73,7 @@ Nothing.
 | [C11](C11.md) | Depth within 1% on both sides, and its change over an hour: do they add to the base? 2023, learning January to June, scored July to December | -0.0061 ± 0.14 bp | 52% | 1 of 2 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days | 24.0 bp |
 | [C12](C12.md) | How much of the depth lost in the minute of the hour with the largest loss was back 10 minutes later, both ended before the decision: does it add to the base? Same months and dates as C11 | -0.073 ± 0.032 bp | 98% | 0 of 2 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days | 24.0 bp |
 | [C13](C13.md) | Order-flow imbalance from orders added, orders taken back and trades, each by itself, within the best five prices of Bitcoin and Ether. Taken back = what went away minus what was traded in the same time: does it add to the base? | -0.0011 ± 0.0024 bp | 70% | 5 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
+| [C15](C15.md) | After a wave of forced sales (an hour's liquidated longs in USDT, against usual trading volume, in the top 5% of the free days so far): does the price come back, compared with equal falls? Ranked apart before and after 2021-04-27, because Binance reports at most one liquidation a second for each contract since then; the first four days of each part only serve as comparison, and 2020-01-01 is missing. At least 20 days | -4.27 ± 11.3 bp | 65% | 9 of 15 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 18.3 bp |
 
 ## Without an answer
 
