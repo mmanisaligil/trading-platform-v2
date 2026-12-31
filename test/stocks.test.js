@@ -15,8 +15,7 @@ import { UNIVERSE } from '../src/stocks/universe.js';
 import { resolveAlpaca } from '../tools/vite-alpaca-proxy.js';
 import { parseEnv } from '../tools/lib/env.js';
 import { barIntegrity } from '../tools/lib/alpaca.js';
-import { referenceClose } from '../src/ui/screens/stock-recon.js';
-import { levelsFromR } from '../src/ui/screens/order-ticket.js';
+import { fundingExposure, levelsFromR, referenceClose } from '../src/ui/stocks/in-js.js';
 import { longCountdown } from '../src/ui/stocks/session-view.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
@@ -166,8 +165,7 @@ test('env parsing, bar integrity, countdown', () => {
   assert.equal(longCountdown(59_000), '00:00:59');
 });
 
-test('fundingExposure: longs pay a positive rate inside the hold, nothing after the close', async () => {
-  const { fundingExposure } = await import('../src/ui/screens/order-ticket.js');
+test('fundingExposure: longs pay a positive rate inside the hold, nothing after the close', () => {
   const base = { qty: 0.12, entry: 250, rate: 0.01, nextAt: 1000, closeAt: 2000 };     // 1% (a capped print)
   near(fundingExposure({ ...base, side: 'LONG' }).usd, -0.3);
   near(fundingExposure({ ...base, side: 'SHORT' }).usd, 0.3);

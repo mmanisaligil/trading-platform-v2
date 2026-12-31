@@ -37,7 +37,11 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
         &["lab-core", "net", "store"],
         &["flate2", "serde", "serde_json", "tokio"],
     ),
-    ("stocks-live", &["jsnum", "us-session"], &["serde"]),
+    (
+        "stocks-live",
+        &["jsnum", "us-session"],
+        &["serde", "serde_json", "sha2"],
+    ),
     // The one engine a paper book trades is added when there is a theory to trade.
     ("paper", &["feeds", "jsnum"], &["serde", "serde_json", "sha2"]),
     (
@@ -68,6 +72,15 @@ const ALLOWED: &[(&str, &[&str], &[&str])] = &[
 ];
 
 /// Never reachable, however long the chain and whatever the table above says.
+const THE_LAB: &[&str] = &[
+    "lab-core",
+    "store",
+    "macro-data",
+    "lab-stocks",
+    "lab-crypto",
+    "fetch",
+    "cli",
+];
 const OUTSIDE_THE_LAB: &[&str] = &["net", "feeds", "fetch", "stocks-live", "paper", "app", "cli"];
 const NEVER: &[(&str, &[&str])] = &[
     ("lab-core", OUTSIDE_THE_LAB),
@@ -77,6 +90,9 @@ const NEVER: &[(&str, &[&str])] = &[
     ("lab-stocks", &["lab-crypto"]),
     ("lab-crypto", OUTSIDE_THE_LAB),
     ("lab-crypto", &["lab-stocks"]),
+    // The stock hub shows live prices, and nothing of the research or of crypto.
+    ("stocks-live", THE_LAB),
+    ("stocks-live", &["net", "feeds", "paper", "app"]),
 ];
 
 const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";

@@ -2,7 +2,7 @@
 // ADAPTER · HOST: where the page runs, and who answers for it
 //
 // The only file that knows whether the panel is in the desktop window
-// (rust/app) or in a browser. Both offer the same four questions:
+// (rust/app) or in a browser. Both offer these four questions:
 //
 //   calendar({ start, end })                       Alpaca calendar rows
 //   snapshots({ symbols })                         { ticker: snapshot }
@@ -13,14 +13,26 @@
 // the address and adds the keys itself, so the page can send neither an
 // address nor a path. In a browser they are the addresses that `npm run dev`
 // serves (tools/vite-alpaca-proxy.js). There is no order path in either.
+//
+// The stock hub's own questions, at the end, exist in the window only. Rust
+// reads the prices and calculates (rust/crates/stocks-live). In a browser, or
+// when the program was started with --stocks-in-javascript,
+// src/ui/stocks/in-js.js answers them instead.
 // ══════════════════════════════════════════════════════════════════
 
 // Asked on every call, so tests can switch and nothing is touched on import.
 const app = () => globalThis.__TAURI__?.core;
 
-/** Tauri rejects with plain text. The screens read `error.message`. */
+/**
+ * Tauri rejects with plain text, or with { message, lost } where it matters whether the connection was lost.
+ * The screens read `error.message` and `error.lost`.
+ */
 async function command(name, args) {
-  try { return await app().invoke(name, args); } catch (e) { throw new Error(typeof e === 'string' ? e : `${name} failed`); }
+  try { return await app().invoke(name, args); } catch (e) {
+    const error = new Error(typeof e === 'string' ? e : typeof e?.message === 'string' ? e.message : `${name} failed`);
+    if (e?.lost === true) error.lost = true;
+    throw error;
+  }
 }
 
 async function alpaca(path, params) {
@@ -60,4 +72,39 @@ export async function paperLedger() {
   if (res.status === 404) throw new Error('no ledger yet — run `npm run paper` in v0.9');
   if (!res.ok) throw new Error(`ledger HTTP ${res.status}`);
   return res.json();
+}
+
+// ── the stock hub, answered by Rust ─────────────────────────────
+
+/** THE SWITCH. The way back is to start the program with --stocks-in-javascript (rust/app/README.md). */
+export const stocksInRust = () => Boolean(app()) && globalThis.__STOCKS_IN_JAVASCRIPT__ !== true;
+
+/** JSON has no NaN, so Rust writes null. A missing bar read as a number would be a price of zero. */
+const orNaN = (x) => x ?? NaN;
+const sized = (size) => size && { ...size, ...Object.fromEntries(['steps', 'qty', 'notional', 'margin', 'tp1Qty', 'tp2Qty'].map(k => [k, orNaN(size[k])])) };
+/** An answer names what it is about. One about something else is never shown. */
+function about(answer, key, wanted) {
+  if (answer?.[key] !== wanted) throw new Error(`an answer about something other than ${wanted}`);
+  return answer;
+}
+
+export const tradingDays = ({ start, end }) => command('trading_days', { start, end });
+
+export async function stockRecon({ days = null, tape = null }) {
+  const answer = await command('stock_recon', { days, tape });
+  return { ...answer, rows: answer.rows?.map(r => ({ ...r, size: sized(r.size) })) ?? null };
+}
+
+export async function stockWatch({ ticker }) {
+  const answer = about(await command('stock_watch', { ticker }), 'ticker', ticker), { day } = answer;
+  return { ...answer, day: day && { ...day, ...Object.fromEntries(['o', 'h', 'l', 'c', 'v'].map(k => [k, day[k].map(orNaN)])) } };
+}
+
+export const ticketContract = async ({ symbol }) => about(await command('ticket_contract', { symbol }), 'symbol', symbol);
+export const lastPrice = async ({ symbol }) => about(await command('last_price', { symbol }), 'symbol', symbol);
+export const ticketLevels = (question) => command('ticket_levels', { question });
+
+export async function ticketPlan(question) {
+  const plan = await command('ticket_plan', { question });
+  return { ...plan, size: sized(plan.size) };
 }
