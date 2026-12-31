@@ -52,6 +52,7 @@ export function mountOrderTicket(root, { params = [] }) {
     open: Number.isInteger(prefs.open) ? prefs.open : 0,
   };
   let loadId = 0;        // the newest load: older answers are dropped
+  let priceAsked = 0, priceShown = 0;   // questions that bring a price, in order: a slow one never replaces a newer price
   let lost = false;      // the last load lost its connection: the price poll tries again
   let refused = false;   // Binance answered with a refusal: asking again by itself can turn a rate limit into a ban
   let contract = null, last = null, err = null, copied = '', copiedTimer = null, closed = false;
@@ -230,7 +231,7 @@ export function mountOrderTicket(root, { params = [] }) {
   // Price, funding and limits all come from here. A plan is never filled from an
   // older read, and an answer for a ticker that is no longer selected is dropped.
   async function loadContract() {
-    const sym = st.symbol, id = ++loadId;
+    const sym = st.symbol, id = ++loadId, priceId = ++priceAsked;
     lost = false;
     try {
       const answer = await ticketContract({ symbol: sym });
@@ -238,7 +239,8 @@ export function mountOrderTicket(root, { params = [] }) {
       refused = false;
       ({ contract } = answer);
       err = contract ? null : `${sym} is not a trading US-equity perp`;
-      last = contract?.price ?? null;
+      if (!contract) last = null;
+      else if (priceId > priceShown) { last = contract.price; priceShown = priceId; }
       if (!Number.isFinite(st.entry) && last && !touched) { st.entry = last; syncInputs(); await fill(); }
     } catch (e) {
       if (closed || id !== loadId) return;
@@ -252,11 +254,11 @@ export function mountOrderTicket(root, { params = [] }) {
   async function pollLast() {
     if (refused) return;
     if (lost) { loadContract(); return; }
-    const sym = st.symbol;
+    const sym = st.symbol, id = ++priceAsked;
     try {
       const { price: now } = await lastPrice({ symbol: sym });
-      if (closed || sym !== st.symbol || !contract) return;
-      last = now;
+      if (closed || sym !== st.symbol || !contract || id < priceShown) return;
+      last = now; priceShown = id;
     } catch { /* keep the previous print */ }
   }
 

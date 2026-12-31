@@ -43,12 +43,16 @@ export async function refreshLedger() {
   }
 }
 
+let marketAsked = 0;                                      // a slow answer never replaces a newer one
 export async function refreshMarket() {
+  const id = ++marketAsked;
   const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
   try {
     const { days, phases } = await tradingDays({ start: day(-10), end: day(45) });
+    if (id !== marketAsked) return;
     appState.set({ market: { status: 'ready', days, phases, loadedAt: Date.now(), error: null } });
   } catch (e) {
+    if (id !== marketAsked) return;
     appState.set(s => ({ market: { ...s.market, status: s.market.days ? 'stale' : 'error', loadedAt: Date.now(), error: e.message } }));
   }
 }
