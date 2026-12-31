@@ -6,7 +6,7 @@ Written by the program `map`. Everything is before costs.
 |---|---:|---:|---:|---:|---:|---:|
 | money | 52 | 36 | 0 | 0 | 16 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
-| risk | 19 | 4 | 0 | 1 | 14 | 0.037% |
+| risk | 19 | 5 | 0 | 1 | 13 | 0.037% |
 
 **Provisional:** each answer moves the bar of its family, so this can change until nothing is open.
 
@@ -80,6 +80,7 @@ Nothing.
 | [D02](D02.md) | Calm and thin (volatility and trading volume low, volume still falling): does knowing the change add to today's state alone, for volatility in the top fifth of the 90 days before? | +0.0025 ± 0.00083 Brier | 0.56% | 10 of 12 | 79% | Not met: clears the bar of its family | – |
 | [D03](D03.md) | Price rising while open interest falls: does knowing the change add to today's state alone, for a fall of more than one unit? | -0.000038 ± 0.00018 Brier | 58% | 3 of 6 | -114% | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 | [D04](D04.md) | Price rising while open interest falls: does knowing the change add to today's state alone, for a fall of more than one unit? | -0.00017 ± 0.00024 Brier | 78% | 3 of 6 | -676% | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
+| [D05](D05.md) | Price falling while open interest rises: does knowing the change add to today's state alone, for a move of more than one unit, up or down? | -0.00033 ± 0.00026 Brier | 92% | 2 of 6 | -245% | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | – |
 
 ## Without an answer
 
