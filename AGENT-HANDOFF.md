@@ -124,7 +124,7 @@ Archived logs:
 
 ## Next actions and open questions
 
-In **`docs/ROADMAP.md`**, the only place they are kept. All wait for the user: follow T27 on paper or not, approve each Rust phase, choose the next idea.
+In **`docs/ROADMAP.md`**, the only place they are kept. A new roadmap was proposed on 2026-12-31 and waits for the user's approval.
 
 ---
 
