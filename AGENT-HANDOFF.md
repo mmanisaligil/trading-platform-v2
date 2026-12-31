@@ -102,3 +102,5 @@ In **`docs/ROADMAP.md`**, the only place they are kept.
 - **Documents:** this file started fresh; the old one is in `docs/archive/` word for word. The rebuild plan, the December audit, H-01 and the S8 to S10 design moved there too. `README.md` and
   `CLAUDE.md` describe today's state. New: `docs/README.md`, an index of the documents.
 - **Code:** removed the unused `CIRCUIT_BREAKER` and an unused style. `anyTradeable` in `src/stocks/verdicts.js` is unused too, but stays until the stock comparison is over.
+- **Disk (approved by the user):** the 17 merged worktrees, `rust/target/debug` and old test folders are deleted, their branches kept. `.env` and an older copy,
+  `.env.old-copy-2026-12-28` (the user wants to keep it), can only be read by the user's own account, administrators and Windows. Codex's sandbox account can't read them any more.
