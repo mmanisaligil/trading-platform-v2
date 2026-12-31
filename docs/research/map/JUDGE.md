@@ -10,6 +10,9 @@ command). Everything on this page was measured on made-up numbers. No market dat
   nothing was ever called real.
 - **One world still fools it, and no statistics can help:** a small steady gain with a loss so rare that it never happened in the scored years. Then the
   judge says "real" in 11% of the histories. In short plans it takes less: with 48 releases and a loss once in 50, 3.5% pass the hardest mark. Every page about a gain therefore needs the question "what is the loss we haven't seen?"
+- **Regimes as long as a quarter fool it too.** When whole quarters are good or bad by the toss of a coin, 0.035% of three-year histories pass the hardest
+  mark (promised: 0.021%), 1.3% of those with 549 days and 20% of those with half a year. Every page shows how many quarters were positive, and what is
+  to become money must hold on new data.
 - **It finds what it says it can find.** At the size stated on a page as the smallest visible effect, 74% to 86% of the planted effects were found (promised: 80%). At one and a half times that size it is 88% to 100%.
 - **It needs large effects.** An effect must be about 6 times its own error to be found 80 times in 100 at the hardest mark. A single ideal test would need
   about 4.4 times. That is the price of taking the worst of three block lengths.
@@ -23,10 +26,13 @@ command). Everything on this page was measured on made-up numbers. No market dat
    settings are chosen together, inside the learning years, by splits in the order of time. Learning rows whose outcome ends after the border are dropped.
 3. **The improvement** for each moment is one of three: the gain in bp at the same money, the loss of a volatility forecast (QLIKE), or the loss of a stated
    chance (Brier). Same money means: whoever takes larger positions gets them made smaller, using only what came before. The page shows the average
-   position of both, so that anyone can see how near they are.
+   position of both, so that anyone can see how near they are. It also shows how much of the gain is **not through size**: what is left when both hold the
+   smaller of their two positions of each coin at every moment, so that only the direction can differ. That number has no p and decides nothing, because a fact
+   that says when to bet rightly works through size.
 4. **The answer.** Coins at one moment are averaged first, so 50 coins that move together count as one date. Then blocks of 14, 30 and 90 days are drawn
    again and again. The p of each length is never smaller than what Student's t gives for the number of blocks, and the worst of the three counts. A block
-   length is used only with at least 8 blocks. Fewer than 8 blocks of 14 days give no answer at all.
+   length is used only with at least 8 blocks. Fewer than 8 blocks of 14 days give no answer at all. Beside the p stands how many calendar quarters were
+   positive. That is told, not judged.
 5. **The bar.** Each family (money 5%, timing 2.5%, risk 2.5%) is held against Benjamini-Yekutieli over all its questions. Open, void and unanswerable ones
    count as p = 1.
 6. **Gate 2.** Real means: clears the bar, adds something, stays positive whichever year is left out, and the last year keeps at least half of what the
@@ -34,6 +40,11 @@ command). Everything on this page was measured on made-up numbers. No market dat
    question that fails one of them counts as p = 1 for the others.
 7. **Promising** is for plans too short for blocks of 90 days or for a second year. A promising finding clears its own bar, among promising ones only,
    and is shown apart. The promise about false findings holds for the list of real ones and for the list of promising ones, each by itself.
+
+8. **The list of answers belongs to Git.** `map ask` refuses when the committed `map/answers.jsonl` isn't the beginning of the one on disk, and when
+   something under `rust/` or `map/` that the answer depends on isn't committed (parts like the recorder or the desktop app don't count). Each answer
+   carries the commit. So after `map freeze`, commit both files in `map/`, and commit the list after each answer: an answer that was never committed can still
+   be taken off the end unseen. A rehearsal doesn't ask Git.
 
 ## The command
 
@@ -62,7 +73,10 @@ finished outcomes must stay the same. `crates/map/src/rehearsal.rs` shows how sh
   left out for both models, and counted on the page.
 - **No model for chances.** Both learners fit 0 and 1 by least squares, which is what Brier measures. The answer is cut to 1% to 99%.
 - **Copies.** In a ridge, a second copy of a fact halves its shrinking and can win without any news. The line therefore sees of a new fact only what the
-  base facts don't explain, and nothing when less than 5% of it is left.
+  base facts don't explain, and nothing when less than 5% of it is left. **A real remainder below 5% is lost on purpose:** it can't be told from what cutting outliers
+  leaves. Cutting can also leave more than 5% of an exact sum. So the uncut fact is tested too, and dropped when the base leaves less than a thousandth of
+  the fact's ordinary scatter, outliers not counted. A real fact whose outliers it shares with the base still moves by itself on ordinary days, so
+  it stays.
 - **Outliers.** Facts are cut to the range of the learning years, without its outermost thousandths.
 - **The lab's judge** uses blocks of one length and one bar for a growing list. The map needs three lengths and a bar for a fixed register, so it has its own.
 
@@ -82,11 +96,14 @@ Share of made-up histories with a p at or below each mark. The last mark is the 
 | small gains, rare large losses | every day, 3 years | 20000 | 3.195% | 0.400% | 0.005% | 0.000% | 0.000% |
 | small gains, losses almost never | every day, 3 years | 20000 | 11% | 11% | 11% | 11% | 0.000% |
 | all of it, 10 coins | every day, 3 years | 20000 | 2.620% | 0.140% | 0.000% | 0.000% | 0.000% |
+| regimes of 90 days | every day, 3 years | 20000 | 3.585% | 0.220% | 0.070% | 0.035% | 0.000% |
 
 The rows to read twice:
 
 - **Long memory** passes the 5% mark in 6.0% and the 1% mark in 1.3% of the histories: a little more than promised. A quarter of a year isn't long enough for a day that
   keeps 95% of the day before. At the hard marks it holds.
+- **Regimes of 90 days** (each quarter is +1 or -1 a day by a fair coin, with a noise of 2) pass the hardest mark in 0.035%, 7 of 20,000 where 4 are allowed.
+  Twelve quarters are all good once in 4,096 histories, which is 0.024% already. No method can do much better: a plain sign test over 12 quarters ends there.
 - **Losses almost never** (1 day in 500, and the average is zero): in 11% of the histories the loss didn't happen, and nothing in the numbers shows it.
 
 Shorter and rarer moments:
@@ -108,9 +125,18 @@ Shorter and rarer moments:
 | independent days | events in 40 waves, 3 years | 5000 | 2.940% | 0.380% | 0.000% | 0.000% | 0.000% |
 | all of it, 10 coins | events in 40 waves, 3 years | 5000 | 2.460% | 0.060% | 0.000% | 0.000% | 0.000% |
 | small gains, rare large losses | events in 40 waves, 3 years | 5000 | 2.220% | 0.920% | 0.300% | 0.220% | 0.000% |
+| regimes of 90 days | every day, 549 days | 5000 | 14% | 3.140% | 1.380% | 1.340% | 0.000% |
+| regimes of 90 days | every day, 184 days | 5000 | 25% | 25% | 23% | 20% | 0.000% |
+| regimes of 90 days | 48 releases, 4 years | 5000 | 4.800% | 0.740% | 0.080% | 0.000% | 0.000% |
+| regimes of 90 days | 36 first days, 3 years | 5000 | 4.320% | 0.620% | 0.040% | 0.000% | 0.000% |
+| regimes of 90 days | events in 40 waves, 3 years | 5000 | 4.020% | 0.820% | 0.100% | 0.020% | 0.000% |
 
 **Rare large losses in short plans break the promise too.** With 48 releases or 36 first days and a loss once in 50, the loss is often missing or happens once, and
 3.5% and 1.1% pass even the hardest mark. Answers about releases, first days and half a year are safe only when the gain can't hide a rare large loss.
+
+**Regimes of 90 days break the promise for short plans.** 549 days hold six of them, and 1.3% pass the hardest mark. Half a year holds two: both are good in
+a quarter of the histories, and 20% pass. Such plans can only become "promising", and this is the reason to take that word seriously: look at the quarters
+beside the p.
 
 ## Whole registers through gate 2
 
@@ -166,12 +192,12 @@ New facts that carry nothing, and new facts that work, through learning, scoring
 
 | Models: facts and outcome | Measure | Repetitions | average improvement, in its errors | p ≤ 5% | p ≤ 1% | p ≤ 0.1% |
 |---|---|---:|---:|---:|---:|---:|
-| nothing works | Gain | 300 | -0.04 | 3.667% | 0.000% | 0.000% |
-| the base works, the new facts are noise | Gain | 300 | -0.45 | 0.333% | 0.000% | 0.000% |
-| the base turns round every year, the new facts are noise | Gain | 300 | 0.11 | 4.333% | 0.000% | 0.000% |
-| the base works, one new fact is a blurred copy of it | Gain | 300 | -0.39 | 0.667% | 0.000% | 0.000% |
-| a new fact works a little | Gain | 100 | 0.50 | 9.000% | 1.000% | 0.000% |
-| a new fact works well | Gain | 100 | 2.35 | 76% | 43% | 3.000% |
+| nothing works | Gain | 300 | -0.04 | 4.000% | 0.000% | 0.000% |
+| the base works, the new facts are noise | Gain | 300 | -0.46 | 0.333% | 0.000% | 0.000% |
+| the base turns round every year, the new facts are noise | Gain | 300 | 0.12 | 4.667% | 0.000% | 0.000% |
+| the base works, one new fact is a blurred copy of it | Gain | 300 | -0.40 | 0.667% | 0.000% | 0.000% |
+| a new fact works a little | Gain | 100 | 0.49 | 8.000% | 1.000% | 0.000% |
+| a new fact works well | Gain | 100 | 2.35 | 76% | 42% | 3.000% |
 | nothing works | Risk | 300 | -0.76 | 0.000% | 0.000% | 0.000% |
 | the base works, the new facts are noise | Risk | 300 | -0.68 | 0.333% | 0.000% | 0.000% |
 | the base turns round every year, the new facts are noise | Risk | 300 | -0.64 | 0.667% | 0.000% | 0.000% |
@@ -188,7 +214,7 @@ New facts that carry nothing, and new facts that work, through learning, scoring
 | Models: facts and outcome | Measure | Repetitions | average improvement, in its errors | p ≤ 5% | p ≤ 1% | p ≤ 0.1% |
 |---|---|---:|---:|---:|---:|---:|
 | nothing works | Gain | 3000 | -0.08 | 2.400% | 0.067% | 0.000% |
-| the base turns round every year, the new facts are noise | Gain | 3000 | 0.01 | 3.033% | 0.300% | 0.000% |
+| the base turns round every year, the new facts are noise | Gain | 3000 | 0.01 | 3.167% | 0.333% | 0.000% |
 | the base works, one new fact is a blurred copy of it | Chance | 3000 | -0.50 | 0.633% | 0.000% | 0.000% |
 
 Useless facts make a forecast slightly worse, so the shares sit below the marks. That is right: learning them costs something.
@@ -197,17 +223,17 @@ Trees, held against the base and against the line:
 
 | Models: facts and outcome | Measure | Repetitions | average improvement, in its errors | p ≤ 5% | p ≤ 1% | p ≤ 0.1% |
 |---|---|---:|---:|---:|---:|---:|
-| nothing works | Gain | 60 | -0.06 | 1.667% | 0.000% | 0.000% |
-| the base turns round every year, the new facts are noise | Gain | 60 | -0.04 | 6.667% | 1.667% | 0.000% |
-| a new fact works well | Gain | 30 | 2.16 | 73% | 30% | 3.333% |
+| nothing works | Gain | 60 | -0.07 | 1.667% | 0.000% | 0.000% |
+| the base turns round every year, the new facts are noise | Gain | 60 | -0.03 | 6.667% | 3.333% | 0.000% |
+| a new fact works well | Gain | 30 | 2.16 | 70% | 30% | 3.333% |
 
 | Models: facts and outcome | Measure | Repetitions | average improvement, in its errors | p ≤ 5% | p ≤ 1% | p ≤ 0.1% |
 |---|---|---:|---:|---:|---:|---:|
-| nothing works | Gain | 100 | -0.09 | 2.000% | 1.000% | 0.000% |
-| a straight relation: the line is right | Gain | 100 | -0.08 | 3.000% | 0.000% | 0.000% |
-| two facts work only together | Gain | 50 | 0.66 | 12% | 4.000% | 0.000% |
+| nothing works | Gain | 100 | -0.10 | 2.000% | 1.000% | 0.000% |
+| a straight relation: the line is right | Gain | 100 | -0.06 | 3.000% | 0.000% | 0.000% |
+| two facts work only together | Gain | 50 | 0.65 | 12% | 4.000% | 0.000% |
 
-The trees tables have only 30 to 100 repetitions, because each learns for seconds. So 6.7% are 4 of 60 and can't be told from 5%. Two facts that work only together
+The trees tables have only 30 to 100 repetitions, because each learns for seconds. So 6.7% and 3.3% are 4 and 2 of 60, too few to tell from 5% and 1%. Two facts that work only together
 are found by trees in 12% of the cases at the 5% mark at this strength: trees need more of an effect than the line does.
 
 ## A leak planted on purpose
@@ -217,8 +243,10 @@ answer. A study that doesn't send its values through `sees` is noticed too, beca
 
 ## What the second model found
 
-Codex read the statistics twice and tried to break them. It ran no market data. Both times it said "do not freeze yet". What it
-found the second time was repaired and checked with tests of our own; Codex hasn't seen those repairs.
+Codex read the statistics three times and tried to break them. It ran no market data. Each time it said "do not freeze yet". What it
+found the third time was repaired as the coordinating session decided and checked with tests of our own; Codex hasn't seen those repairs.
+
+### The first and the second review
 
 | Found | What was done |
 |---|---|
@@ -236,7 +264,22 @@ found the second time was repaired and checked with tests of our own; Codex hasn
 | `count` and `ask` could disagree about the folds | Repaired: one function for both |
 | Outcomes that are missing vanish quietly | Shown: the page counts them and warns, also when there is no answer |
 
-What wasn't repaired, and why:
+### The third review
+
+It found the bar and the two separate lists sound: the other checks can only raise a p, so at most 5%, 2.5% and 2.5% of each list are false on average, as long as each p
+is right.
+
+| Found | What was done |
+|---|---|
+| Equal money began anew at every fold's border. Two models with the same positions, but other sizes in their learning years, got 0.79 bp a day apart when the market moved only in every second fold | Repaired: the usual size is carried over the folds, and both factors are worked out before either is applied. 0.015 bp is left of it. With yearly folds and a market that gives 20 bp a day in the first year, at most 0.032 bp a day is handed out; the test allows 0.05 |
+| Its own repair, both models at the smaller position at every moment | **Not done.** It would erase what study B asks: a signal that is only worth betting on under a condition. The number is shown instead, as "not through size" |
+| An exact sum of two base facts survives when outliers are cut from each fact by itself (6.3% left) | Repaired: the uncut facts are tested too, with Codex's example as a test, and a second test for a real fact whose outliers dominate |
+| A real remainder of 4% disappears | Kept on purpose, see above |
+| Regimes as long as a quarter pass the hardest mark too often | A limit, measured above. No new statistics: with 9 to 12 quarters no method can do it at that mark. The quarters stand beside every p |
+| The last answer could be cut off and asked again | Repaired against the committed list: `map ask` compares both, wants committed sources and writes the commit down |
+| Freeze the studies' programs before the first answer, too | Not done. Each answer names its commit and its sources, and a second run shows whether they changed |
+
+### What wasn't repaired, and why
 
 - **A loss that never happened** can't be seen. It is a limit, shown above with its size.
 - **What was learned is taken as given.** A coefficient learned in 2020 touches all three scored years. The answer is about these fitted models in these years, not about
@@ -246,9 +289,9 @@ What wasn't repaired, and why:
 - **Events outside the leak check.** For events the check covers the decisions, not the gains, because equal moments may lie later. The study has to
   test the choice of its equals itself.
 - **Settings are chosen by squared error,** by rows and not by the score of the measure. That can cost power, not honesty: both models get the same.
-- **Removing the last line of the answers** isn't noticed by the program. Git shows it, so the list should be committed after every answer.
+- **An answer that was never committed** can be taken off the end unseen. Commit the list after every answer.
 
 ## Run it again
 
 From `rust/`: `cargo run -p map-core --example simulate -- <table>`, with one of `no-effect`, `moments`, `power`, `registers`, `fading`, `lines`, `lines-often`, `trees`,
-`trees-against-line`. The seeds are fixed and the result doesn't depend on the number of threads. On three threads of a busy PC, in seconds: `no-effect` 199, `moments` 61, `registers` 100, `power` 159, `fading` 107, `lines` 39, `lines-often` 38, `trees` 36, `trees-against-line` 32.
+`trees-against-line`. A second word runs only the worlds with it in their name, for `no-effect` and `moments`. The seeds are fixed and the result doesn't depend on the number of threads. On three threads of a busy PC, in seconds: `no-effect` 199, `moments` 61, `registers` 123, `power` 159, `fading` 107, `lines` 40, `lines-often` 41, `trees` 35, `trees-against-line` 36.
