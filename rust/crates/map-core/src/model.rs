@@ -109,6 +109,9 @@ pub struct Compared {
     pub no_outcome: usize,
     /// Trees with the new facts: how much better they are than the straight line with the same facts.
     pub over_line: Option<f64>,
+    /// Gain: the improvement in bp when both models hold the smaller of their two positions of each coin at every moment.
+    /// The rest came through size. Told, not judged: a fact that says when to bet works through size alone.
+    pub not_through_size: Option<f64>,
     /// One new fact: did the learned model go with it (+1) or against it (-1)?
     pub direction: Option<i8>,
     /// Chance: stated against real frequencies, of the model with the new facts.
@@ -127,6 +130,11 @@ const SEED: u32 = 11;
 /// A new fact of which the base facts leave less than this share of its scatter is a copy (99.75% explained). Cutting
 /// outliers alone leaves a rest of 1% to 2% of a sum of two.
 const COPY: f64 = 0.05;
+/// The same test before outliers are cut, because cutting each fact by itself can leave more than 5% of an exact sum. What
+/// the base leaves of the uncut fact is held against the scatter of the CUT fact, so against its ordinary movement and not
+/// against its outliers. A real fact that shares its outliers with the base still moves by itself on ordinary days, by far
+/// more than this. Only rounding is as small as a thousandth.
+const ROUNDING: f64 = 0.001;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Settings {
@@ -214,6 +222,13 @@ impl<'a> Prepared<'a> {
         let base = rows[0].base.len();
         let width = base + if sees == Sees::All { rows[0].new.len() } else { 0 };
         let mut columns: Vec<Vec<f32>> = (0..width).map(|j| rows.iter().map(|r| fact(r, j)).collect()).collect();
+        let line = learner == Learner::Line && base > 0;
+        let uncut: Vec<f64> = if line {
+            let (of_base, of_new) = columns.split_at(base);
+            of_new.iter().map(|c| scatter(&unexplained(of_base, c).1)).collect()
+        } else {
+            Vec::new()
+        };
         let ranges: Vec<(f32, f32)> = columns.iter().map(|c| range(c)).collect();
         for (column, (low, high)) in columns.iter_mut().zip(&ranges) {
             for v in column {
@@ -221,15 +236,13 @@ impl<'a> Prepared<'a> {
             }
         }
         let mut explained = Vec::new();
-        if learner == Learner::Line && base > 0 {
+        if line {
             let (of_base, of_new) = columns.split_at_mut(base);
-            for column in of_new {
-                let by_base = fit_ridge(of_base, column, 1e-10);
+            for (column, uncut) in of_new.iter_mut().zip(uncut) {
                 let before = scatter(column);
-                for (i, v) in column.iter_mut().enumerate() {
-                    *v = (f64::from(*v) - by_base.predict(|j| of_base[j][i])) as f32;
-                }
-                let left = scatter(column) > COPY * before;
+                let (by_base, rest) = unexplained(of_base, column);
+                *column = rest;
+                let left = scatter(column) > COPY * before && uncut > ROUNDING * before;
                 if !left {
                     column.fill(0.0);
                 }
@@ -263,6 +276,14 @@ impl<'a> Prepared<'a> {
             )),
         }
     }
+}
+
+/// What the base facts say about a new one, and what they leave of it.
+fn unexplained(base: &[Vec<f32>], new: &[f32]) -> (Ridge, Vec<f32>) {
+    let by_base = fit_ridge(base, new, 1e-10);
+    let rest = |(i, v): (usize, &f32)| (f64::from(*v) - by_base.predict(|j| base[j][i])) as f32;
+    let rest = new.iter().enumerate().map(rest).collect();
+    (by_base, rest)
 }
 
 fn scatter(values: &[f32]) -> f64 {
@@ -411,46 +432,62 @@ fn says(learn: &[&Row], score: &[&Row], sees: Sees, settings: Settings, measure:
     }
 }
 
-/// How many moments the learning years count for when the usual size of a position is estimated, and how many it takes to
-/// make up for a difference in money.
+/// How many moments the first learning years count for when the usual size of a position is estimated, and how many it
+/// takes to make up for a difference in money.
 const START: f64 = 60.0;
 
 /// Keeps both models at the same money, without a look at later forecasts. The model with the larger positions gets them
-/// made smaller. What one has used more than the other so far is carried on, over the folds too, and given back bit by bit.
+/// made smaller. What one has used more than the other so far is given back bit by bit.
+///
+/// All of it is carried over the folds. Only the first fold starts from the size in the learning years. Starting from
+/// there again in every fold would hand money to one model at every border, and the market's drift with it.
 #[derive(Default)]
 struct SameMoney {
-    ahead: [f64; 2],
+    /// Sum of each model's own sizes, and the moments behind it.
+    own: [f64; 2],
+    seen: f64,
+    /// How much more the second model has used than the first.
+    ahead: f64,
 }
 
 impl SameMoney {
     /// Changes the positions of one fold and returns the average size used by each model.
     fn apply(&mut self, score: &[&Row], a: &mut Says, b: &mut Says) -> (f64, f64) {
-        let mut own = [a.money * START, b.money * START];
+        if self.seen == 0.0 {
+            self.own = [a.money * START, b.money * START];
+            self.seen = START;
+        }
         let mut used = [0.0; 2];
-        let (mut seen, mut from) = (0.0, 0);
+        let (mut moments, mut from) = (0.0, 0);
         while from < score.len() {
             let coins = score[from..].iter().take_while(|r| r.t == score[from].t).count();
-            let usual = own.map(|sum| sum / (START + seen));
+            let usual = self.own.map(|sum| sum / self.seen);
             let same = usual[0].min(usual[1]);
+            // Both factors come from earlier moments only, before either is applied.
+            let back = self.ahead / START;
+            let factors = [(same + back) / usual[0], (same - back) / usual[1]].map(|f| f.clamp(0.0, 1.0));
             for (i, values) in [&mut a.values, &mut b.values].into_iter().enumerate() {
-                let factor = if usual[i] > 0.0 {
-                    ((same - self.ahead[i] / START) / usual[i]).clamp(0.0, 1.0)
-                } else {
-                    0.0
-                };
+                let factor = if usual[i] > 0.0 { factors[i] } else { 0.0 };
                 let sizes = &mut values[from..from + coins];
                 let size = sizes.iter().fold(0.0, |s, v| s + v.abs()) / coins as f64;
                 sizes.iter_mut().for_each(|v| *v *= factor);
-                own[i] += size;
+                self.own[i] += size;
                 used[i] += size * factor;
-                self.ahead[i] += size * factor;
-                self.ahead[1 - i] -= size * factor;
+                self.ahead += size * factor * [-1.0, 1.0][i];
             }
+            self.seen += 1.0;
             from += coins;
-            seen += 1.0;
+            moments += 1.0;
         }
-        (used[0] / seen, used[1] / seen)
+        (used[0] / moments, used[1] / moments)
     }
+}
+
+/// What is left of the improvement when both hold the smaller of their two positions: only the direction can differ.
+fn without_size(a: f64, b: f64, y: f64) -> f64 {
+    let size = a.abs().min(b.abs());
+    let direction = |v: f64| if v == 0.0 { 0.0 } else { v.signum() };
+    size * (direction(b) - direction(a)) * y
 }
 
 /// QLIKE, less the part that no forecast can change. Lower is better.
@@ -566,6 +603,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
     let mut stated: Vec<(f64, f64)> = Vec::new();
     let mut losses = (0.0, 0.0);
     let mut over_line: Vec<(f64, f64)> = Vec::new();
+    let mut by_direction = (0.0, 0.0);
     for fold in folds {
         let Some(Split {
             learn,
@@ -607,6 +645,11 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
         }
         let money = (measure == Measure::Gain).then(|| same_money.apply(&score, &mut a, &mut b));
         let (of_a, of_b) = (results(&score, &a, measure), results(&score, &b, measure));
+        if measure == Measure::Gain {
+            let left = |i: usize| without_size(a.values[i], b.values[i], f64::from(score[i].y));
+            by_direction.0 += average(&(0..score.len()).map(left).collect::<Vec<_>>()) * moments as f64;
+            by_direction.1 += moments as f64;
+        }
         for (i, r) in score.iter().enumerate() {
             let more = of_b[i] - of_a[i];
             all.points.push(Point {
@@ -650,6 +693,7 @@ pub fn compare_fully(rows: &[Row], folds: &[Fold], model: Model, question: &Ques
         let moments: f64 = over_line.iter().map(|x| x.1).sum();
         all.over_line = Some(over_line.iter().map(|x| x.0 * x.1).sum::<f64>() / moments);
     }
+    all.not_through_size = (by_direction.1 > 0.0).then_some(by_direction.0 / by_direction.1);
     if goes_with != 0.0 {
         all.direction = Some(if goes_with > 0.0 { 1 } else { -1 });
     }
@@ -685,29 +729,80 @@ fn table(stated: &[(f64, f64)]) -> Vec<Stated> {
 mod tests {
     use super::*;
 
+    fn says(values: Vec<f64>, money: f64) -> Says {
+        Says {
+            values,
+            settings: Settings::Line(1.0),
+            money,
+        }
+    }
+
+    fn row(d: i64) -> Row<'static> {
+        Row {
+            t: d * DAY,
+            end: (d + 1) * DAY,
+            key: 0,
+            base: &[],
+            new: &[],
+            y: 0.0,
+        }
+    }
+
     /// The second model doubles its positions once the learning is over. Codex found 0.61 against 0.5 here.
     #[test]
     fn growing_positions_get_no_more_money() {
-        let says = |size: f64, money| Says {
-            values: vec![size; 365],
-            settings: Settings::Line(1.0),
-            money,
-        };
-        let rows: Vec<Row> = (0..365)
-            .map(|d| Row {
-                t: d * DAY,
-                end: (d + 1) * DAY,
-                key: 0,
-                base: &[],
-                new: &[],
-                y: 0.0,
-            })
-            .collect();
+        let rows: Vec<Row> = (0..365).map(row).collect();
         let score: Vec<&Row> = rows.iter().collect();
         let mut same = SameMoney::default();
         for learned in [0.5, 0.75, 0.83] {
-            let (a, b) = same.apply(&score, &mut says(0.5, 0.5), &mut says(1.0, learned));
+            let (a, b) = same.apply(
+                &score,
+                &mut says(vec![0.5; 365], 0.5),
+                &mut says(vec![1.0; 365], learned),
+            );
             assert!((b / a - 1.0).abs() < 0.02, "{a} and {b}");
         }
+    }
+
+    /// What the second model gains a day over the first when both say +1 at every moment. `folds`: days, both learned
+    /// sizes, and the market's move a day.
+    fn handed_out(folds: &[(i64, [f64; 2], f64)]) -> f64 {
+        let mut same = SameMoney::default();
+        let (mut sum, mut days) = (0.0, 0);
+        for &(long, learned, drift) in folds {
+            let rows: Vec<Row> = (days..days + long).map(row).collect();
+            let score: Vec<&Row> = rows.iter().collect();
+            let [mut a, mut b] = learned.map(|money| says(vec![1.0; rows.len()], money));
+            same.apply(&score, &mut a, &mut b);
+            sum += (0..rows.len())
+                .map(|i| (b.values[i] - a.values[i]) * drift)
+                .sum::<f64>();
+            days += long;
+        }
+        sum / days as f64
+    }
+
+    /// The same positions give the same gain, whatever size each model had in its learning years: less than 0.05 bp a day is
+    /// handed out by the way to equal money, in a market that gives 20 bp a day in the first year.
+    #[test]
+    fn learned_sizes_hand_out_no_gain() {
+        for (one, other) in [(0.8, 0.6), (0.6, 0.8), (0.9, 0.5), (0.5, 0.9)] {
+            let years = [
+                (365, [one, other], 20.0),
+                (365, [other, one], 0.0),
+                (365, [one, other], 0.0),
+            ];
+            let gain = handed_out(&years);
+            assert!(gain.abs() < 0.05, "{one} and {other}: {gain}");
+        }
+        // Codex's market moves only in every second fold of 30 days. It gave 0.79 bp a day when each fold began anew.
+        let folds: Vec<_> = (0..36)
+            .map(|i| match i % 2 {
+                0 => (30, [0.8, 0.6], 10.0),
+                _ => (30, [0.6, 0.8], 0.0),
+            })
+            .collect();
+        let gain = handed_out(&folds);
+        assert!(gain.abs() < 0.05, "{gain}");
     }
 }

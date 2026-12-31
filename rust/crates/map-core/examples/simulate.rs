@@ -70,10 +70,12 @@ enum World {
     HiddenLosses,
     /// Autocorrelated, heavy tails, changing volatility and 10 coins together.
     All,
+    /// Each 90 days are all good or all bad (+1 or -1 a day, by a fair coin), with a noise of 2 a day.
+    Regimes,
 }
 
 impl World {
-    const EVERY: [World; 10] = [
+    const EVERY: [World; 11] = [
         World::Independent,
         World::Autocorrelated,
         World::LongMemory,
@@ -84,6 +86,7 @@ impl World {
         World::RareLosses,
         World::HiddenLosses,
         World::All,
+        World::Regimes,
     ];
 
     fn name(self) -> &'static str {
@@ -98,6 +101,7 @@ impl World {
             World::RareLosses => "small gains, rare large losses",
             World::HiddenLosses => "small gains, losses almost never",
             World::All => "all of it, 10 coins",
+            World::Regimes => "regimes of 90 days",
         }
     }
 
@@ -128,6 +132,12 @@ impl World {
         let wild = matches!(self, World::ChangingVolatility | World::All);
         let new = (1.0f64 - keeps * keeps).sqrt();
         let (mut level, mut volatility) = (rng.normal(), rng.normal());
+        let regimes: Vec<f64> = if self == World::Regimes {
+            let coin = |_| if rng.draw() < 0.5 { -1.0 } else { 1.0 };
+            (0..=length / 90).map(coin).collect()
+        } else {
+            Vec::new()
+        };
         let mut all = Vec::new();
         let mut wanted = days.iter().peekable();
         for d in 0..length {
@@ -158,6 +168,8 @@ impl World {
                     0.3 * rng.normal() + if rng.draw() < 0.02 { -7.0 } else { 1.0 / 7.0 }
                 } else if self == World::HiddenLosses {
                     0.1 * rng.normal() + if rng.draw() < 0.002 { -22.4 } else { 22.4 / 499.0 }
+                } else if self == World::Regimes {
+                    regimes[(d / 90) as usize] + 2.0 * own
                 } else {
                     own * size
                 };
@@ -277,6 +289,8 @@ fn no_effect_moments() {
             cases.push((world, *when, 5_000));
         }
     }
+    // Added later. At the end, so that the other rows keep their numbers.
+    cases.extend(When::EVERY[1..].iter().map(|&when| (World::Regimes, when, 5_000)));
     false_alarms(8, &cases);
 }
 
@@ -284,7 +298,12 @@ fn false_alarms(table: u64, cases: &[(World, When, usize)]) {
     println!("| No effect: world | Moments | Repetitions | p ≤ 5% | p ≤ 1% | p ≤ 0.1% | p ≤ 0.0212% | no answer |");
     println!("|---|---|---:|---:|---:|---:|---:|---:|");
     let one_sided = question(1);
+    // A second word runs only the worlds with this in their name.
+    let only = std::env::args().nth(2).unwrap_or_default();
     for (case, &(world, when, turns)) in cases.iter().enumerate() {
+        if !world.name().contains(&only) {
+            continue;
+        }
         let all = ps(turns, |turn| {
             let mut rng = seeded(table, case, turn);
             let days = when.days(&mut rng);

@@ -76,6 +76,9 @@ pub struct Answer {
     /// The last year's mean as a share of the mean of all years before. None when only one year was scored, or when the
     /// years before gave nothing.
     pub last_year_kept: Option<f64>,
+    /// Calendar quarters with a mean above 0, and all quarters with a moment. Told beside p, not judged: regimes as long as
+    /// a quarter leave too few of them for any test.
+    pub quarters: (usize, usize),
 }
 
 /// No answer, not a weak one.
@@ -318,6 +321,11 @@ fn year(t: i64) -> i32 {
     Day::at(t).year()
 }
 
+fn quarter(t: i64) -> (i32, i32) {
+    let (year, month, _) = Day::at(t).parts();
+    (year, (month - 1) / 3)
+}
+
 /// The moments on their calendar, before anything is judged.
 struct Laid {
     moments: Vec<Moment>,
@@ -492,6 +500,10 @@ pub fn answer_with(points: &[Point], question: &Question, effort: Effort) -> Res
             (y, n, average, error)
         })
         .collect();
+    let quarters: Vec<f64> = moments
+        .chunk_by(|a, b| quarter(a.t) == quarter(b.t))
+        .map(|of| mean(of, |_| true).1)
+        .collect();
     let several = years.len() > 1;
     let last = *years.last().expect("dates were counted");
     let without = |y: i32| mean(&moments, |m| year(m.t) != y).1;
@@ -513,6 +525,7 @@ pub fn answer_with(points: &[Point], question: &Question, effort: Effort) -> Res
         } else {
             Vec::new()
         },
+        quarters: (quarters.iter().filter(|&&m| m > 0.0).count(), quarters.len()),
         last_year_kept: (several && before * side > 0.0).then(|| mean(&moments, |m| year(m.t) == last).1 / before),
     })
 }

@@ -13,8 +13,12 @@ use map_core::{
     register, study,
 };
 
+use crate::git;
+
 pub struct Place {
     pub root: PathBuf,
+    /// Made-up studies outside every repository: Git isn't asked.
+    pub rehearsal: bool,
     pub studies: Vec<Box<dyn Study>>,
     pub descriptions: Vec<Box<dyn Description>>,
 }
@@ -214,6 +218,11 @@ impl Place {
         if log.void(id).is_some() {
             return Err(format!("{id} is void"));
         }
+        let commit = if self.rehearsal {
+            None
+        } else {
+            Some(git::commit(&self.root)?)
+        };
         let ready = self.ready(question)?;
         if let Some(leak) = ready.leaks.first() {
             return Err(format!("{id} looks into the future, so it gets no answer: {leak}"));
@@ -233,6 +242,7 @@ impl Place {
         let record = Record {
             register: register.hash.clone(),
             sources: env!("SOURCES").into(),
+            commit,
             data: study::fingerprint(&ready.work),
             data_words: ready.study.data(),
             day: today().to_string(),

@@ -230,10 +230,14 @@ pub fn question(results: &Results, id: &str, runs: &[Record]) -> Result<String, 
     }
     if let Some(first) = runs.first() {
         put(format!(
-            "\nAsked on {}. Register `{}`, program `{}`, data `{}` ({}).\n",
+            "\nAsked on {}. Register `{}`, program `{}`, {}data `{}` ({}).\n",
             first.day,
             short(&first.register),
             short(&first.sources),
+            first
+                .commit
+                .as_ref()
+                .map_or(String::new(), |c| format!("commit `{}`, ", short(c))),
             short(&first.data),
             first.data_words.trim_end_matches('.'),
         ));
@@ -277,7 +281,7 @@ fn answered(results: &Results, q: &Question, record: &Record, gate: &Gate) -> St
     }
     let _ = write!(
         text,
-        "\n\n| Improvement ({}) | Error | p | The best of its family needs | Independent dates | Smallest effect it could have seen | Cost of trading it once |\n|---:|---:|---:|---:|---:|---:|---:|\n",
+        "\n\n| Improvement ({}) | Error | p | Quarters positive | The best of its family needs | Independent dates | Smallest effect it could have seen | Cost of trading it once |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n",
         unit(q.measure)
     );
     let cost = match (&record.cost, q.measure) {
@@ -286,10 +290,12 @@ fn answered(results: &Results, q: &Question, record: &Record, gate: &Gate) -> St
     };
     let _ = writeln!(
         text,
-        "| {} | {} | {} | {} | {} | {} | {cost} |",
+        "| {} | {} | {} | {} of {} | {} | {} | {} | {cost} |",
         signed(a.mean),
         number(a.error),
         percent(a.p),
+        a.quarters.0,
+        a.quarters.1,
         percent(hardest),
         a.dates,
         number(a.smallest(hardest)),
@@ -401,6 +407,13 @@ fn models(text: &mut String, q: &Question, c: &crate::Compared) {
     }
     if q.measure == Measure::Gain {
         text.push_str("\nThe result is the gain of each model for one moment, coins averaged, at nearly the same money: the average positions show how near.\n");
+    }
+    if let Some(better) = c.not_through_size {
+        let _ = writeln!(
+            text,
+            "\nOf this, not through size: {} bp. Here both models hold the smaller of their two positions at every moment, so only the direction can differ. Described, without a p.",
+            signed(better)
+        );
     }
     for f in &c.skipped {
         let _ = writeln!(
@@ -525,13 +538,15 @@ pub fn overview(results: &Results) -> String {
             };
             let _ = writeln!(
                 rows,
-                "| [{}]({}.md) | {} | {} ± {} {measure} | {} | {} | {what} | {cost} |",
+                "| [{}]({}.md) | {} | {} ± {} {measure} | {} | {} of {} | {} | {what} | {cost} |",
                 q.id,
                 q.id,
                 q.asks.replace('|', "/"),
                 signed(a.mean),
                 number(a.error),
                 percent(a.p),
+                a.quarters.0,
+                a.quarters.1,
                 a.last_year_kept
                     .map_or("–".into(), |k| jsnum::to_fixed(k * 100.0, 0) + "%"),
             );
@@ -539,7 +554,7 @@ pub fn overview(results: &Results) -> String {
         if rows.is_empty() {
             page.push_str("Nothing.\n");
         } else {
-            page.push_str("| | Question | Improvement | p | Last year keeps | What it may become, or why not | Cost |\n|---|---|---:|---:|---:|---|---:|\n");
+            page.push_str("| | Question | Improvement | p | Quarters positive | Last year keeps | What it may become, or why not | Cost |\n|---|---|---:|---:|---:|---:|---|---:|\n");
             page.push_str(&rows);
         }
     }

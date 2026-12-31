@@ -139,6 +139,7 @@ fn a_page_without_an_answer_shows_what_is_missing() {
     let record = Record {
         register: register.hash.clone(),
         sources: String::new(),
+        commit: None,
         data: String::new(),
         data_words: "Made up".into(),
         day: "2026-12-31".into(),

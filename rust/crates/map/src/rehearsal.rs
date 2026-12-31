@@ -23,6 +23,7 @@ pub fn place(folder: &Path) -> Result<Place, String> {
     }
     Ok(Place {
         root: folder.to_owned(),
+        rehearsal: true,
         studies: vec![
             Box::new(Made {
                 id: "R1",

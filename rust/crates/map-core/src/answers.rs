@@ -29,6 +29,8 @@ pub struct Record {
     /// Of the register, of the program's sources and of the rows that were judged.
     pub register: String,
     pub sources: String,
+    /// The commit of the sources. None in a rehearsal.
+    pub commit: Option<String>,
     pub data: String,
     /// The study's own words about its data.
     pub data_words: String,

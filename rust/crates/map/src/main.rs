@@ -1,5 +1,6 @@
 //! The command for the map: count, ask and show the questions of `map/register.json` (docs/MAP-DESIGN.md).
 
+mod git;
 mod rehearsal;
 mod run;
 mod studies;
@@ -20,6 +21,7 @@ fn main() -> ExitCode {
             .ok_or_else(|| "run this inside the repository".into())
             .map(|root| run::Place {
                 root,
+                rehearsal: false,
                 studies: studies::all(),
                 descriptions: studies::described(),
             })

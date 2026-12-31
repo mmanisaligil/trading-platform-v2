@@ -146,6 +146,78 @@ fn the_difference_of_two_base_facts_adds_nothing() {
     assert!(mean.abs() < 0.5, "{mean}");
 }
 
+/// Codex's example: a few rows with large values of opposite sign, just rare enough to be cut. Cutting each fact by itself
+/// leaves 6% of the exact sum.
+#[test]
+fn an_exact_sum_with_outliers_adds_nothing() {
+    let q = question(Measure::Chance);
+    let sums: Vec<Made> = made(17, 11, |_, _, _| 0.0)
+        .into_iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let base = match i % 1005 {
+                500 => [100.0, -1.0],
+                900 => [-100.0, 1.0],
+                _ => m.base.map(f32::signum),
+            };
+            let new = base[0] + base[1];
+            Made {
+                base,
+                new: [new],
+                y: f32::from(u8::from(base[0] > 1.0)),
+                ..m
+            }
+        })
+        .collect();
+    let points = compare(&rows(&sums), &q.folds, LINE, &q);
+    let largest = points.iter().fold(0.0, |w: f64, p| p.better.abs().max(w));
+    assert!(largest < 1e-6, "{largest}");
+}
+
+/// A real fact that shares rare, huge values with the base: next to those its own news looks like rounding, and it stays.
+#[test]
+fn a_fact_whose_outliers_dominate_is_kept() {
+    let q = question(Measure::Gain);
+    let shared: Vec<Made> = made(18, 5, |_, new, noise| 100.0 * (0.25 * new + noise))
+        .into_iter()
+        .enumerate()
+        .map(|(i, m)| {
+            if i % 2500 == 0 {
+                Made {
+                    base: [1e6, m.base[1]],
+                    new: [1e6],
+                    ..m
+                }
+            } else {
+                m
+            }
+        })
+        .collect();
+    let all = compare_fully(&rows(&shared), &q.folds, LINE, &q);
+    let a = answer_with(&all.points, &q, QUICK).unwrap();
+    assert!(a.p < 0.001 && a.mean > 3.0, "{a:?}");
+}
+
+/// Base fact 1 is always up, and the new fact says when it is worth betting: that works through size alone.
+#[test]
+fn a_condition_works_through_size() {
+    let q = question(Measure::Gain);
+    let mut when = made(19, 5, |_, new, noise| {
+        100.0 * (if new > 0.0 { 0.4 } else { 0.05 } + noise)
+    });
+    for m in &mut when {
+        m.new[0] = f32::from(u8::from(m.new[0] > 0.0));
+    }
+    let all = compare_fully(&rows(&when), &q.folds, LINE, &q);
+    let mean = all.points.iter().map(|p| p.better).sum::<f64>() / all.points.len() as f64;
+    let left = all.not_through_size.unwrap();
+    assert!(mean > 3.0 && left.abs() < 0.2 * mean, "{mean}, of this {left}");
+    // Where the new fact turns the direction round, more is left.
+    let turns = made(1, 5, |a, new, noise| 100.0 * (0.05 * a - 0.25 * new + noise));
+    let all = compare_fully(&rows(&turns), &q.folds, LINE, &q);
+    assert!(all.not_through_size.unwrap() > 3.0, "{:?}", all.not_through_size);
+}
+
 /// The new fact is louder in the scored years than in the learning years. Both models still get the same money.
 #[test]
 fn louder_facts_get_no_more_money() {
