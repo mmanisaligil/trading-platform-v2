@@ -153,8 +153,8 @@ fn kept(root: &Path, day: &str, kind: Kind) -> Kept {
 }
 
 /// Every moment that lies well inside of a mark is in the files, and nothing is there twice. The column `number` holds
-/// the moment.
-fn complete(kept: &Kept, number: usize, contract: &str, every: i64, skipped: &[i64]) -> usize {
+/// the moment. Returns how many milliseconds were compared.
+fn complete(kept: &Kept, number: usize, contract: &str, every: i64, skipped: &[i64]) -> i64 {
     let rows = kept.rows.iter().filter(|r| r[3] == contract);
     let moments: Vec<i64> = rows.map(|r| r[number].parse().unwrap()).collect();
     let once: BTreeSet<i64> = moments.iter().copied().collect();
@@ -177,7 +177,7 @@ fn complete(kept: &Kept, number: usize, contract: &str, every: i64, skipped: &[i
                     once.contains(&moment),
                     "{moment} is missing from {contract}, watched {from} to {to}"
                 );
-                inside += 1;
+                inside += every * MOMENT;
             }
         }
     }
@@ -269,14 +269,14 @@ async fn cuts_silence_and_garbage_are_gaps_and_nothing_else_is_lost() {
     }
     let best = kept(&folder.0, &day, Kind::Best);
     for contract in ["AAAUSDT", "BBBUSDT"] {
-        assert!(complete(&best, 4, contract, 1, &[]) > 200);
+        assert!(complete(&best, 4, contract, 1, &[]) > 2500);
     }
     let depth = kept(&folder.0, &day, Kind::Depth);
-    assert!(complete(&depth, 4, "AAAUSDT", 100 / MOMENT, &[]) > 25);
+    assert!(complete(&depth, 4, "AAAUSDT", 100 / MOMENT, &[]) > 2500);
     let row = &depth.rows[0];
     assert_eq!((row[5].as_str(), row.len()), ("2", 6 + 2 * 3));
     let liquidations = kept(&folder.0, &day, Kind::Liquidations);
-    assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 40);
+    assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 2500);
     let journal = journal(&folder.0, &day);
     assert!(
         journal
@@ -320,9 +320,9 @@ async fn a_planned_new_connection_leaves_no_gap_and_nothing_twice() {
     let journal = journal(&folder.0, &day);
     assert!(journal.iter().filter(|l| l["planned"] == true).count() >= 6);
     assert!(!journal.iter().any(|l| l["what"] == "lost"), "an overlap isn't a loss");
-    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "BBBUSDT", 1, &[]) > 150);
+    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "BBBUSDT", 1, &[]) > 2500);
     let liquidations = kept(&folder.0, &day, Kind::Liquidations);
-    assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 30);
+    assert!(complete(&liquidations, 7, "币USDT", LIQUIDATION_EVERY, &[]) > 2500);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -389,7 +389,7 @@ async fn midnight_begins_a_new_day_and_then_a_new_list_without_a_gap() {
     best.rows.extend(next.rows);
     best.marks.extend(next.marks);
     assert!(
-        complete(&best, 4, "AAAUSDT", 1, &[]) > 150,
+        complete(&best, 4, "AAAUSDT", 1, &[]) > 2500,
         "whole across midnight and the new list"
     );
     let has = |contract: &str| best.rows.iter().any(|r| r[3] == contract);
@@ -486,7 +486,7 @@ async fn after_a_kill_the_next_start_writes_the_gap() {
         "an old file is never touched"
     );
     let best = kept(&folder.0, &day, Kind::Best);
-    assert!(complete(&best, 4, "AAAUSDT", 1, &[]) > 60);
+    assert!(complete(&best, 4, "AAAUSDT", 1, &[]) > 1000);
     stop(&folder, running).await;
 
     // After a clean stop the reason is known, and the list of the day is used again.
@@ -539,7 +539,7 @@ async fn missing_snapshots_and_quiet_contracts_are_told_and_are_no_gaps() {
     }
     assert!(lines("quiet").iter().all(|l| l["contract"] == "BBBUSDT") && lines("quiet").len() == 1);
     assert_eq!(lines("quiet-over").len(), 1);
-    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "AAAUSDT", 1, &skipped) > 150);
+    assert!(complete(&kept(&folder.0, &day, Kind::Best), 4, "AAAUSDT", 1, &skipped) > 2500);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

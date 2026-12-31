@@ -229,20 +229,28 @@ pub fn read_file(path: &Path, each: &mut dyn FnMut(Line)) -> io::Result<Vec<Dama
     Ok(read(&fs::read(path)?, each))
 }
 
-/// How far the files of this kind go: the end of their last mark.
+/// How far the files of this kind go: the end of their last mark. Only the newest hour that has one is read.
 pub fn last_mark(root: &Path, kind: Kind) -> Option<i64> {
     for day in days(root).iter().rev() {
-        let mut last = None;
-        for (_, path) in files(&root.join(day)).iter().filter(|(k, _)| *k == kind) {
-            // A file that can't be opened counts as nothing, so the gap gets longer and not shorter.
-            let _ = read_file(path, &mut |line| {
-                if let Line::Watched(_, to) = line {
-                    last = last.max(Some(to));
-                }
-            });
+        let mut hours: BTreeMap<String, Vec<PathBuf>> = BTreeMap::new();
+        for (_, path) in files(&root.join(day)).into_iter().filter(|(k, _)| *k == kind) {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let hour = name.chars().skip(kind.name().len() + 1).take(2).collect();
+            hours.entry(hour).or_default().push(path);
         }
-        if last.is_some() {
-            return last;
+        for paths in hours.values().rev() {
+            let mut last = None;
+            for path in paths {
+                // A file that can't be opened counts as nothing, so the gap gets longer and not shorter.
+                let _ = read_file(path, &mut |line| {
+                    if let Line::Watched(_, to) = line {
+                        last = last.max(Some(to));
+                    }
+                });
+            }
+            if last.is_some() {
+                return last;
+            }
         }
     }
     None
@@ -325,6 +333,9 @@ mod tests {
         })
         .unwrap();
         assert_eq!(seen, ["3,a", "2,b", "4,b", "1-5"]);
+        assert_eq!(last_mark(&root, Kind::Best), Some(6));
+        // A last hour in which nothing could be read is passed over, whatever its files are called.
+        fs::write(root.join("2027-01-01").join("best-01.csv.gz"), "nothing").unwrap();
         assert_eq!(last_mark(&root, Kind::Best), Some(6));
         assert_eq!(last_mark(&root, Kind::Depth), None);
         fs::remove_dir_all(root).unwrap();

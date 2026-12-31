@@ -32,7 +32,7 @@
 //! | Kind | Columns |
 //! |---|---|
 //! | all | `ours`: when it reached this PC. `event`: when Binance sent it. `trade`: when it happened in the matching engine |
-//! | `liquidations` | `contract, side, type, tif, size, price, average, status, last_filled, filled`. `side` is the order's: `SELL` closes a long position. **Binance publishes only the latest one per contract and second,** so sums are too low when it matters most |
+//! | `liquidations` | `contract, side, type, tif, size, price, average, status, last_filled, filled`. `side` is the order's: `SELL` closes a long position. **Binance publishes only the largest one per contract and second,** so sums are too low when it matters most |
 //! | `best` | `contract, bid, bid_size, ask, ask_size` |
 //! | `depth` | `contract, update, bids`, then `bids` times price and size from the best one down, then the asks the same way up to the end of the line |
 //! | `iex` | `ours, quote_time, contract, ticker, bid, bid_size, ask, ask_size, trade_time, trade_price, trade_size` |
@@ -128,7 +128,7 @@ impl Kind {
     pub fn rule(self) -> &'static str {
         match self {
             Kind::Liquidations => {
-                "all that Binance sends: only the latest liquidation of each contract and second. A liquidation that two connections sent is kept once"
+                "all that Binance sends: only the largest liquidation of each contract and second. A liquidation that two connections sent is kept once"
             }
             Kind::Best => {
                 "from depth20@100ms, so at most one row in 100 ms, and only when a best price or its size changed. After 2.5 GB in a day at most one a second"

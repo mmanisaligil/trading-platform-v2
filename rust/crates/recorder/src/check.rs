@@ -333,10 +333,11 @@ fn told(journal: &[Value], feed: Feed, end: i64) -> Vec<Told> {
         }
     }
     told.extend(open);
-    // A clean stop writes its last block just before. What comes after it is the stop's.
+    // A clean stop writes its last block just before. What is dark after that, and after the last gap, is the stop's.
     if let Some((at, why)) = stopped {
+        let last_gap = told.iter().map(|t| t.to).filter(|&to| to <= at).max();
         told.push(Told {
-            from: at - STILL_COMING,
+            from: (at - STILL_COMING).max(last_gap.unwrap_or(0)),
             to: end,
             why: format!("the recorder stopped: {why}"),
             rest: false,

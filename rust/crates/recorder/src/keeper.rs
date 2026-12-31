@@ -696,7 +696,7 @@ impl Keeper {
                 && at - to > silent
             {
                 let why = match &watch.trouble {
-                    Some((when, why)) if at - when < 2 * silent => why.clone(),
+                    Some((when, why)) if *when > to => why.clone(), // an older one has nothing to do with it
                     _ if watch.garbled_at > to => "only unreadable messages came".to_owned(),
                     _ => "nothing came".to_owned(),
                 };
