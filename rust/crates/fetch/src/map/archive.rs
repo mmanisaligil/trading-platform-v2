@@ -185,10 +185,10 @@ impl<O: Outside> Fetch<'_, O> {
         }
     }
 
-    /// Prices by the second, one file a month: spot from Binance's own bars, futures from every single trade.
-    pub async fn map_seconds(&self, contracts: &[String], spot: bool) -> Result<(), String> {
+    /// Prices by the second, one file a month from `first` on: spot from Binance's own bars, futures from every single trade.
+    pub async fn map_seconds(&self, contracts: &[String], spot: bool, first: Day) -> Result<(), String> {
         let mut failed = Vec::new();
-        for (from, to) in months(START, END) {
+        for (from, to) in months(first.max(START), END) {
             for contract in contracts {
                 let name = format!("{contract}/{}", month_name(from));
                 if !self.folder.wants(&format!("{name}.json")) {
