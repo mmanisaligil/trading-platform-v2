@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "frozen": false,
+  "frozen": true,
   "note": "Joined on 2026-12-31 from docs/research/map/register/ after docs/research/map/QUESTIONS.md. Never edited after freezing.",
   "families": {
     "money": {
@@ -3574,5 +3574,7 @@
       "who": "The coins of Z01, in its scored years",
       "market": "crypto"
     }
-  ]
+  ],
+  "hash": "3cd95ce570f34e01a5f50a18b931eec9094a1fd311eae78cec08289f4c76d1d8",
+  "frozen_at": "2026-12-31"
 }
