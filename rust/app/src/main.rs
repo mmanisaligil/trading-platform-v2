@@ -95,15 +95,12 @@ const STOCKS_IN_JAVASCRIPT: &str = "--stocks-in-javascript";
 const THE_MARK: &str = "window.__STOCKS_IN_JAVASCRIPT__ = true;";
 
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
-    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
-    let window = if std::env::args_os().skip(1).any(|a| a == STOCKS_IN_JAVASCRIPT) {
-        window
-            .title("Trading Platform (stock hub in JavaScript)")
-            .initialization_script(THE_MARK)
-    } else {
-        window.title("Trading Platform")
-    };
+    let mut window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
+    if std::env::args_os().skip(1).any(|a| a == STOCKS_IN_JAVASCRIPT) {
+        window = window.initialization_script(THE_MARK);
+    }
     window
+        .title("Trading Platform")
         .inner_size(1440.0, 900.0)
         .min_inner_size(800.0, 600.0)
         .center()

@@ -387,14 +387,14 @@ of the same compiler, so there is none. `rust/.gitattributes` pins line endings 
 own build folder of 1 GB or more, so clean up old ones.
 
 **The bridge.** `src/adapters/host.js` is the only file that knows whether the page runs in Tauri or in a browser. It offers
-`calendar`, `snapshots`, `bars` and `paperLedger`; phase 4 adds seven questions of the stock hub, which Rust answers whole.
-The crypto screens and their live streams stay on `src/adapters/binance.js`. In a browser it calls today's addresses, so `npm run dev` and existing tests keep
+`calendar`, `snapshots`, `bars` and `paperLedger`; phase 4 adds the Binance calls and live streams with subscribe, cancel and reconnect,
+as `src/adapters/binance.js` has them now. In a browser it calls today's addresses, so `npm run dev` and existing tests keep
 working. In the app it calls Tauri's `invoke`. `src/adapters/alpaca.js` keeps its parsing and only changes how it fetches. The app
 finds the project folder, and with it `.env` and `paper/ledger.json`, through a setting on the Rust side. The page never sends a path.
 
 **Permissions.** No file-system, shell or web-request plugin is installed. The commands are declared in `build.rs` with
 `AppManifest::commands`. One file in `rust/app/capabilities/` allows exactly these for the main window. The content policy allows `self`, Tauri's own channel and the Binance addresses used in
-`src/adapters/binance.js`. They stay for as long as the crypto screens read prices in the page. `on_navigation` refuses every address but the app's own, and
+`src/adapters/binance.js`. They come out when the phase 4 trial is over. `on_navigation` refuses every address but the app's own, and
 `on_new_window` refuses all. Commands that take time are asynchronous, because others block the window. Every answer carries the symbol
 and request it belongs to, and a late one is dropped. The single-instance plugin prevents two copies running at once.
 

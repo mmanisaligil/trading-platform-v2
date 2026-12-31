@@ -15,7 +15,7 @@ Build it with `npm run app`, not with `cargo build` alone: the program carries t
 - **What the page can ask for:** the eleven commands in `capabilities/main.json`. A new one has to be added there, in `build.rs` and in
   `src/adapters/host.js`.
 - **Who answers the stock hub:** Rust (`src/stocks.rs`). Started with `--stocks-in-javascript` (add it to the target of a shortcut), the window
-  uses the JavaScript answers of the browser version instead, and its title says so. That is the way back while `npm run trial` compares the
+  uses the JavaScript answers of the browser version instead. That is the way back while `npm run trial` compares the
   two for five US sessions. `calendar`, `snapshots` and `bars` are only for that. Close the program first: a second copy only brings the first to the front.
 - **Where the page can go:** nowhere. It may read Binance's two hosts, for the crypto screens. They are named in the content policy (`tauri.conf.json`) and
   in the web view's host list (`src/main.rs`). Both are needed: when the window refuses to leave, WebView2 has already sent one request.
