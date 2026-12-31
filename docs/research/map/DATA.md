@@ -10,7 +10,7 @@ cargo run -r -p cli -- fetch map <what> --into C:/MM/trading-platform/strategy-s
 
 `<what>`: `open-interest`, `premium`, `depth`, `minutes`, `spot-seconds`, `futures-seconds`, `liquidations`, `books`, `first-day-trades`, `coinbase`, `figures`, `funds`. After it, contracts can be named (`depth BTCUSDT,ETHUSDT`). `check` prints the table of usable days below, `faults` the list of faulty open interest.
 
-**All that the 88 questions need is there** since 2026-12-31, 23:18. Still loading are only the trades and books of the free days for the ten coins beside Bitcoin and Ether, which no question uses. The program takes at most 4 MB/s, two thirds of the line, because the recorder shares it. **To go on,** from `rust/` in Git Bash, as often as needed (a second run beside a first one is refused):
+**All that the 88 questions need is there** since 2026-12-31, 23:18. **The rest was stopped on 2027-01-01,** because research is paused and the download slowed the recorder: of the ten coins beside Bitcoin and Ether, the free days' trades end with 2023-02-01 and no books were fetched. No question uses them. The books would take about 45 GB. The program takes at most 4 MB/s, two thirds of the line, because the recorder shares it. **To go on,** from `rust/` in Git Bash, as often as needed (a second run beside a first one is refused):
 
 ```
 for w in first-day-trades books; do cargo run -r -p cli -- fetch map $w --into C:/MM/trading-platform/strategy-selector/data/map; done
@@ -31,8 +31,8 @@ for w in first-day-trades books; do cargo run -r -p cli -- fetch map $w --into C
 | `futures-1s/` | Futures, 1 second | 2020 to 2023 | 2 | 8.5 GB | complete |
 | `spot-1s/` | Spot, 1 second | 2020 to 2023 | 2 | 8.5 GB | complete |
 | `first-days/liquidations/` | Forced sales | 48 days | all | 60 MB | complete |
-| `first-days/book/` | Best five prices | 48 days | 12 a day | about 55 GB | Bitcoin and Ether there |
-| `first-days/trades-1s/` | Trades by the second | 48 days | 12 a day | about 2 GB | Bitcoin and Ether there |
+| `first-days/book/` | Best five prices | 48 days | 12 a day | about 55 GB | Bitcoin and Ether complete; the ten others not fetched |
+| `first-days/trades-1s/` | Trades by the second | 48 days | 12 a day | about 2 GB | Bitcoin and Ether complete; the ten others to 2023-02-01, stopped |
 | `coinbase-1m/` | Coinbase, 1 minute | 2021 to 2023 | 2 | 61 MB | complete |
 | `macro/` | Inflation, positions | 2013 to 2023 | | 3 MB | complete |
 | `sip-1m/` | QQQ and UUP, 1 minute | 2020 to 2023 | 2 | 70 MB | complete |
