@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 44 | 0 | 0 | 8 | 0.021% |
+| money | 52 | 44 | 1 | 0 | 7 | 0.021% |
 | timing | 17 | 17 | 0 | 0 | 0 | 0.043% |
 | risk | 19 | 17 | 0 | 1 | 1 | 0.037% |
 
@@ -104,6 +104,7 @@ Nothing.
 
 ## Without an answer
 
+- [F02](F02.md) can't be answered: 14 independent dates, at least 30 are needed
 - [G03](G03.md) void: No free data: the public archive of Deribit has no option trades from 2020 to 2023, so there is no study. Known before the freeze; no result was seen.
 
 <!-- Written by hand from here on. The program keeps it. -->
