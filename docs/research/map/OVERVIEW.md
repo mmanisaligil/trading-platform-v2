@@ -4,7 +4,7 @@ Written by the program `map`. Everything is before costs.
 
 | Family | Questions | Answered | Can't be answered | Void | Open | The best needs p below |
 |---|---:|---:|---:|---:|---:|---:|
-| money | 52 | 13 | 0 | 0 | 39 | 0.021% |
+| money | 52 | 14 | 0 | 0 | 38 | 0.021% |
 | timing | 17 | 13 | 0 | 0 | 4 | 0.043% |
 | risk | 19 | 0 | 0 | 1 | 18 | 0.037% |
 
@@ -49,6 +49,7 @@ Nothing.
 | [A24](A24.md) | Bitcoin and Ether → 20 coins, 1w: does the leader's last move say where the follower goes over the same span? | -2.38 ± 4.40 bp | 73% | 6 of 12 | -9913% | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 16.0 bp |
 | [A25](A25.md) | QQQ → Bitcoin, regular US hours, 1min: does the leader's last move say where the follower goes over the same span? | +0.18 ± 0.043 bp | 0.082% | 10 of 12 | 17% | Not met: the last year keeps at least half of the years before | 10.5 bp |
 | [A26](A26.md) | QQQ → Bitcoin, regular US hours, 15min: does the leader's last move say where the follower goes over the same span? | +0.56 ± 0.23 bp | 1.8% | 9 of 12 | -26% | Not met: clears the bar of its family; the last year keeps at least half of the years before | 10.5 bp |
+| [A27](A27.md) | QQQ → Bitcoin, regular US hours, 1h: does the leader's last move say where the follower goes over the same span? | -0.29 ± 0.35 bp | 82% | 4 of 12 | – | Not met: clears the bar of its family; adds something, measured in blocks of 14, 30 and 90 days; stays positive whichever year is left out; the last year keeps at least half of the years before | 10.5 bp |
 
 ## Without an answer
 
