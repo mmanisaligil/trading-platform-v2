@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBoard, focusOf, verdictOf, noSetupReasons, STAGE } from '../src/ui/watchdog/board.js';
 import { INELIGIBLE } from '../src/scenarios/contract.js';
+import { isBeyondStop } from '../src/ui/recon/min-risk.js';
 
 const vetoes = [{ id: 'V1', label: 'no squeeze release' }, { id: 'V2', label: 'break on no participation' }];
 const S2 = { code: 'S2', status: 'paper', role: 'core', scenario: { label: 'Compression Breakout', vetoes } };
@@ -50,6 +51,40 @@ test('verdict: a paper signal only on the book timeframe AND universe', () => {
 test('verdict: parked-only eligibility is research, and nothing is none', () => {
   assert.equal(verdictOf(buildBoard([vetoed(['V1']), eligible('LONG')], [S2, S4]), { tf: '4h', inBook: true, bookRuns: true }).kind, 'research');
   assert.equal(verdictOf(buildBoard([vetoed(['V1']), ineligible(INELIGIBLE.NO_DIRECTION)], [S2, S1]), { tf: '4h', inBook: true, bookRuns: true }).kind, 'none');
+});
+
+test('a limit entry past the stop is refused, whatever its reward, and only for a scenario that enters by limit', () => {
+  const plan = (dir, anchor) => ({ ...eligible(dir), geo: { ...geo, dir, atr: 2, sl: dir === 'SHORT' ? 104 : 96, tp2: dir === 'SHORT' ? 90 : 110, zone: { anchor } } });
+  const one = (dir, anchor, entry = S1) => buildBoard([plan(dir, anchor)], [entry])[0].pip;
+  for (const [dir, anchor] of [['LONG', 95], ['LONG', 96], ['SHORT', 105], ['SHORT', 104]]) {
+    assert.deepEqual([one(dir, anchor).pip, isBeyondStop(one(dir, anchor))], ['lowrisk', true], `${dir} ${anchor}`);
+  }
+  assert.match(one('LONG', 95).summary, /limit entry lies below the stop → the paper book refuses it/);
+  assert.match(one('SHORT', 105).summary, /above the stop/);
+  for (const p of [one('LONG', 98), one('SHORT', 102), one('LONG', 95, S2), one('LONG', 95, { ...S4, status: 'parked' })]) {
+    assert.ok(!isBeyondStop(p));
+    assert.notEqual(p.pip, 'lowrisk');
+  }
+  // On the right side but too close stays the minimum-risk refusal.
+  assert.deepEqual([one('LONG', 96.1).pip, isBeyondStop(one('LONG', 96.1))], ['lowrisk', false]);
+  // Below the reward floor it was no trade already, and says so.
+  assert.equal(buildBoard([{ ...plan('LONG', 95), geo: { ...plan('LONG', 95).geo, viable: false } }], [S1])[0].pip.pip, 'subr');
+});
+
+test('verdict: an entry past the stop is no setup, gives its reason, and a real setup still comes first', () => {
+  const bad = { ...eligible('LONG'), geo: { ...geo, dir: 'LONG', atr: 2, sl: 96, tp2: 110, zone: { anchor: 95 } } };
+  const near = { ...eligible('LONG'), geo: { ...geo, dir: 'LONG', atr: 2, entry: 96.1, sl: 96, tp2: 110 } };
+  const none = ineligible(INELIGIBLE.NO_DIRECTION), at = { tf: '4h', inBook: true, bookRuns: false };
+  const alone = buildBoard([bad, none], [S1, S2]), v = verdictOf(alone, at);
+  assert.equal(v.kind, 'lowrisk');
+  assert.equal(v.headline, 'ENTRY BEYOND THE STOP · S1 LONG · the simulator refuses this order');
+  assert.equal(v.signals.length, 0);
+  assert.equal(focusOf(alone).code, 'S1');
+  assert.match(noSetupReasons(alone)[0], /^S1: eligible LONG · the limit entry lies below the stop/);
+  assert.match(verdictOf(buildBoard([bad, near], [S1, S2]), at).headline, /^REFUSED · S1 LONG \+ S2 LONG/);
+  const both = buildBoard([bad, eligible('SHORT')], [S1, S2]);
+  assert.equal(focusOf(both).code, 'S2');
+  assert.deepEqual(verdictOf(both, at).signals.map(s => s.code), ['S2']);
 });
 
 test('focus prefers a paper signal over research, and noSetupReasons names fired vetoes', () => {

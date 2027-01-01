@@ -36,6 +36,8 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | 2027-01-01 | A second narrow exception: 2024 to August 2026 is opened once for the 24-hour range. Nothing is built from it yet, and the years stay shut for everything else. | Chat; [METHOD-NEWER](research/2027-01-01-range/METHOD-NEWER.md) |
 | 2027-01-01 | A third narrow exception: the sealed crypto months 2026-09-04 to 2026-12-31 are downloaded and opened once, for the repair of the 24-hour range only. The repair is learned once on 2020 to August 2026. Nothing is built, and the months stay sealed for everything else. | Chat; [PLAN-CALM-COINS](research/2027-01-01-range/PLAN-CALM-COINS.md) |
 | 2027-01-01 | The Predictive Engine shows each coin's repaired 24-hour range and its own record of the last 30 days. Size only, never a signal. The label calm, normal or wild waits until the stock comparison is over. | Chat; `src/ui/predictive/day-range.js` |
+| 2027-01-01 | Watchdog shows the same range beside each setup's target and stop. Information only: no verdict, veto or signal may read it. | Chat; `src/ui/watchdog/range-check.js` |
+| 2027-01-01 | Watchdog and TradeRecon show an S1 plan as refused when its limit entry lies at or past its stop, as the simulator does. Display only: S1's rules stay. | Chat; `src/ui/recon/min-risk.js` |
 | standing | Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code" line. | [AGENTS.md](../AGENTS.md), Attribution; [audit](archive/HYGIENE-AUDIT-2026-12-28.md), finding 5 |
 
 ## 2. Recorded as decided, decider not stated

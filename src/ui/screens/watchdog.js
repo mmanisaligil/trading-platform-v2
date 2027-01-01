@@ -8,6 +8,8 @@
 //   trades — not v0.8's ATR-multiple ladder) · a verdict that only states what
 //   the research supports: its headline beside the title, its reasons first in
 //   the main column.
+// Beside the plan's target and stop stands the coin's tested 24-hour range (src/ui/predictive/day-range.js): on the map, on
+// every card with a plan and under the levels. Size only. The verdict, the vetoes and the answer line never read it.
 // Binance only (v0.8 mixed Bybit prices with Binance levels — audit H-06).
 // ══════════════════════════════════════════════════════════════════
 
@@ -20,9 +22,14 @@ import { fetchSymbolSnapshot, fetchFormingKline, openSymbolStream } from '../../
 import { getUniverse } from '../universe.js';
 import { deepScan } from '../watchdog/deep-scan.js';
 import { buildBoard, focusOf, verdictOf, noSetupReasons, REGIME_LENS, STAGE } from '../watchdog/board.js';
+import { rangeCheck, placeText } from '../watchdog/range-check.js';
+import { coinRanks, RECORD_DAYS, TESTED } from '../predictive/day-range.js';
+import { edgePx, noRange, rangeHours, rangePct } from '../predictive/range-text.js';
+import { ranges } from '../scan-service.js';
+import { CancelledError } from '../../adapters/queue.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT } from '../recon/pips.js';
-import { minRiskText } from '../recon/min-risk.js';
+import { isBeyondStop, minRiskText } from '../recon/min-risk.js';
 import { SCENARIOS, STATUS } from '../../scenarios/registry.js';
 import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 import { intervalMs } from '../../config/intervals.js';
@@ -31,6 +38,8 @@ const TFS = ['15m', '1h', '4h', '1d'];
 const BOOK_TF = BOOK.tf, BOOK_TF_TITLE = BOOK_RUNS ? 'The paper book’s timeframe' : 'The timeframe paper-v1 was tested on, until it ended';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
 const RETRY_MS = 20_000;                  // a scan that failed is tried again
+const RANGE_RETRY_MS = 60_000;            // the same for the 24-hour range, whose request is ten times heavier
+const HOUR = intervalMs('1h');
 const store = createPrefs('ss.watchdog.prefs.v1');
 let resume = null;                        // the control that opened the next pair, so focus survives the change
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -57,6 +66,7 @@ export function mountWatchdog(root, { params = [] }) {
   let scan = null, board = null, scanning = false, attemptedBar = null, attemptedAt = 0, navList = [], known = null;
   let wsState = 'off', warnedWs = false, lastPoll = 0, lastPriceAt = 0;
   let scanError = null, unknownPair = false, wrongPair = null;
+  let rank = null, rangeBusy = false, rangeError = null, rangeTriedAt = 0, closed = false;   // rank: place among the coins, 0 = not a coin, null = not known yet
 
   root.className = 'screen';
   render(root, html`
@@ -94,7 +104,7 @@ export function mountWatchdog(root, { params = [] }) {
         <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ SCENARIO BOARD</span><span class="wdv2-ptitle-right" data-boardsub>—</span></div><div data-p="board"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
         <div class="wd-row2">
           <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ STRUCTURAL MAP</span><span class="wdv2-ptitle-right" data-bos>—</span></div><div data-p="ladder"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
-          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ LEVELS</span><span class="wdv2-ptitle-right" data-levelsub>—</span></div><div data-p="levels"><div class="wdv2-empty" data-wait>Scanning…</div></div></div>
+          <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◈ LEVELS</span><span class="wdv2-ptitle-right" data-levelsub>—</span></div><div data-p="levels"><div class="wdv2-empty" data-wait>Scanning…</div></div><div data-p="range"></div></div>
         </div>
       </div>
     </div>
@@ -218,7 +228,7 @@ export function mountWatchdog(root, { params = [] }) {
         ${b.stage === STAGE.EVALUATED
           ? html`<ul class="vb-vetoes">${b.vetoes.map(v => html`<li class="vv-${v.state}" title="${v.error ? `veto threw: ${v.error} — fails closed` : ''}"><span class="vv-ico">${v.state === 'fired' ? '✕' : '✓'}</span>${v.id} · ${v.label}</li>`)}</ul>`
           : STAGE_TEXT[b.stage] && html`<div class="vb-stage">${STAGE_TEXT[b.stage]}</div>`}
-        ${b.geo && html`<div class="vb-geo">entry ${px(b.geo.entry)} · stop ${px(b.geo.sl)} · target ${px(b.geo.tp2)} · ${b.geo.tp2R.toFixed(2)}R${b.geo.viable ? '' : ' · below floor'}${b.pip.pip === PIP.LOWRISK ? ' · below minimum risk' : ''}</div>`}
+        ${b.geo && html`<div class="vb-geo">entry ${px(b.geo.entry)} · stop ${px(b.geo.sl)} · target ${px(b.geo.tp2)} · ${b.geo.tp2R.toFixed(2)}R${b.geo.viable ? '' : ' · below floor'}${isBeyondStop(b.pip) ? ` · limit entry ${px(b.geo.anchor)} beyond the stop` : b.pip.pip === PIP.LOWRISK ? ' · below minimum risk' : ''}</div><div class="vb-range" data-vbrange="${b.code}"></div>`}
         ${b.tiers && html`<details class="vb-tele"><summary>score telemetry · not a gate</summary>
           <div>score ${b.score} · T1 ${b.tiers.t1.toFixed(2)} · T2 ${b.tiers.t2.toFixed(2)} · T3 ${b.tiers.t3.toFixed(2)}</div>
           <div class="dim">${Object.entries(b.buckets ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ')}</div></details>`}
@@ -242,6 +252,12 @@ export function mountWatchdog(root, { params = [] }) {
       rows.push({ cls: 'wdl-sl', label: 'STOP', price: g.sl, meta: pctFrom(g.sl), extra: html`<span class="wdl-tag wdl-tag-sl">INVALIDATION</span>` });
       if (focus.code === 'S1' && Number.isFinite(g.anchor)) rows.push({ cls: 'wdl-entry-pat', label: 'LIMIT ENTRY', price: g.anchor, meta: pctFrom(g.anchor), extra: html`<span class="wdl-tag wdl-tag-pat">MAKER</span>` });
     }
+    const range = rangeNow();
+    if (range) {
+      const tag = html`<span class="wdl-tag pe-range-tag">${rangeIsOld(range) ? 'OLD 24 H RANGE' : '24 H RANGE'}</span>`;
+      rows.push({ cls: 'pe-edge', label: 'UPPER EDGE', price: range.high, text: edgePx(range.high), meta: pctFrom(range.high), extra: tag },
+        { cls: 'pe-edge', label: 'LOWER EDGE', price: range.low, text: edgePx(range.low), meta: pctFrom(range.low), extra: tag });
+    }
     rows.sort((a, b) => b.price - a.price);
     const out = [];
     let placed = false;
@@ -255,13 +271,13 @@ export function mountWatchdog(root, { params = [] }) {
     const banner = f
       ? html`<div class="wdl-dir-banner ${f.dir === 'LONG' ? 'long' : 'short'} kind-${f.pip.pip}">
           <span class="wdl-dir-arrow">${f.dir === 'LONG' ? '▲' : '▼'}</span><span class="wdl-dir-txt">${f.dir}</span>
-          <span class="wdl-dir-state">${f.code} · ${f.pip.pip === PIP.SIGNAL ? 'PAPER SCENARIO' : f.pip.pip === PIP.RESEARCH ? 'RESEARCH ONLY' : f.pip.pip === PIP.LOWRISK ? '⊘ BELOW MINIMUM RISK' : 'BELOW REWARD FLOOR'}</span></div>`
+          <span class="wdl-dir-state">${f.code} · ${f.pip.pip === PIP.SIGNAL ? 'PAPER SCENARIO' : f.pip.pip === PIP.RESEARCH ? 'RESEARCH ONLY' : isBeyondStop(f.pip) ? '⊘ ENTRY BEYOND STOP' : f.pip.pip === PIP.LOWRISK ? '⊘ BELOW MINIMUM RISK' : 'BELOW REWARD FLOOR'}</span></div>`
       : html`<div class="wdl-dir-banner none"><span class="wdl-dir-txt dim">NO SCENARIO ELIGIBLE ON THIS BAR · levels are structure only</span></div>`;
     render(panel('ladder'), html`
       ${banner}
       <div class="wd-price-ladder">${out.map(r => r.current
         ? html`<div class="wdl-item wdl-current"><span class="wdl-label">CLOSE</span><span class="wdl-price">${px(price)}</span><span class="wdl-meta">of the evaluated bar</span></div>`
-        : html`<div class="wdl-item ${r.cls}"><span class="wdl-label">${r.label}</span><span class="wdl-price">${px(r.price)}</span><span class="wdl-meta">${r.meta}</span>${r.extra}</div>`)}</div>
+        : html`<div class="wdl-item ${r.cls}"><span class="wdl-label">${r.label}</span><span class="wdl-price">${r.text ?? px(r.price)}</span><span class="wdl-meta">${r.meta}</span>${r.extra}</div>`)}</div>
       <div class="wd-ema-levels">
         ${[['EMA9', d.e9], ['EMA21', d.e21], ['EMA50', d.e50], ['EMA200', d.e200]].filter(([, v]) => Number.isFinite(v)).map(([l, v]) =>
           html`<span class="wd-ema-pill"><span class="dim">${l}</span> <span class="${price > v ? 'pos' : 'neg'}">${px(v)}</span> <span class="dim">${signedPct(pctOf(price, v))}</span></span>`)}
@@ -288,20 +304,68 @@ export function mountWatchdog(root, { params = [] }) {
       ? `limit ${px(g.anchor)} · maker · waits 5 bars`
       : 'market · next bar open · taker';
     sub.textContent = `${focus.code} · ${focus.status === STATUS.PAPER ? 'paper scenario' : 'research only'}`;
-    const lowRisk = minRiskText(focus.pip.minRisk, { onBook: focus.status === STATUS.PAPER });
+    const beyond = isBeyondStop(focus.pip), lowRisk = !beyond && minRiskText(focus.pip.minRisk, { onBook: focus.status === STATUS.PAPER });
     const lv = (l, v, s, c = '') => html`<div class="wdlv-item"><div class="wdlv-lbl">${l}</div><div class="wdlv-val ${c}">${v}</div>${s && html`<div class="wdlv-sub">${s}</div>`}</div>`;
     render(panel('levels'), html`
+      ${beyond && html`<div class="min-risk-note">⊘ <b>Refused: the entry lies beyond the stop.</b> ${focus.code}’s limit at ${px(g.anchor)} is ${g.dir === 'SHORT' ? 'above' : 'below'} its stop at ${px(g.sl)}, so a fill there would already be stopped out. The simulator refuses such an order.</div>`}
       ${lowRisk && html`<div class="min-risk-note">⊘ <b>Below the minimum risk.</b> ${focus.code}: ${lowRisk}.</div>`}
       <div class="wd-levels-grid">
         ${lv('PLANNED ENTRY', px(g.entry), entryMode, 'wdlv-entry')}
         ${lv('STOP', px(g.sl), `${signedPct(pctOf(g.sl, g.entry))} · ${(risk / atr).toFixed(2)}× ATR`, 'wdlv-sl')}
         ${lv('TARGET', px(g.tp2), signedPct(pctOf(g.tp2, g.entry)), 'wdlv-tp')}
         ${Number.isFinite(g.tp1) ? lv('TP1 · 50% OFF', px(g.tp1), 'then stop to break-even', 'wdlv-tp') : lv('TP1', '—', 'single target')}
-        ${lv('REWARD : RISK', `${g.tp2R.toFixed(2)}R`, !g.viable ? 'below the floor → no trade' : lowRisk ? 'but below the minimum risk' : 'clears the floor', g.viable && !lowRisk ? 'wdlv-rr-good' : 'wdlv-rr-bad')}
+        ${lv('REWARD : RISK', `${g.tp2R.toFixed(2)}R`, !g.viable ? 'below the floor → no trade' : beyond ? 'but the entry lies beyond the stop' : lowRisk ? 'but below the minimum risk' : 'clears the floor', g.viable && !lowRisk && !beyond ? 'wdlv-rr-good' : 'wdlv-rr-bad')}
         ${lv('RISK', `${((risk / g.entry) * 100).toFixed(2)}%`, 'of price, to the stop')}
       </div>
       <div class="wdlv-note">Planned from the signal bar’s close by ${focus.code}’s own geometry, the function the backtest uses. Costs and funding are charged in the simulator, not shown here.</div>`);
   }
+
+  // ── the 24-hour range beside the plans ───────────────────────────
+  const rangeNow = () => { const r = rank ? ranges.get(symbol) : null; return r?.state === 'ready' ? r : null; };
+  const rangeIsOld = (r) => r.from < Math.floor((Date.now() - 15_000) / HOUR) * HOUR;   // a new hour gets 15 s to arrive
+  function renderRange() {
+    const r = rangeNow(), rec = rank ? ranges.get(symbol) : null;
+    // The cards: one line each, changed in place, so an opened telemetry box stays open.
+    for (const el of root.querySelectorAll('[data-vbrange]')) {
+      const b = board.find(x => x.code === el.dataset.vbrange), c = rangeCheck(b.geo, b.dir, r);
+      const word = { inside: 'inside', beyond: 'beyond', passed: 'already passed' };
+      el.textContent = c ? `24 h range: target ${word[c.target.place]} · stop ${word[c.stop.place]}` : rank === null || rangeBusy ? '24 h range: reading…' : '24 h range: none';
+    }
+    const title = (right) => html`<div class="pe-sec wd-range-title"><span>NEXT 24 HOURS</span><span>${right}</span></div>`;
+    if (!r) {
+      const why = rank === null ? (rangeError ? `No pair list, so there is no range yet: ${rangeError}` : 'Loading the pair list…') : noRange(symbol, { isCoin: rank > 0, rec, busy: rangeBusy, failed: rangeError });
+      return repaint(panel('range'), html`${title('')}<div class="wdlv-note">${why}${rangeError && !rangeBusy && '. Trying again every minute.'}</div>`);
+    }
+    const focus = board && focusOf(board), c = focus && rangeCheck(focus.geo, focus.dir, r), own = TESTED.own[symbol];
+    const row = (label, value, sub) => html`<div class="wd-rr"><span class="wd-rr-lbl">${label}</span><span>${value}${sub && html` <span class="dim">${sub}</span>`}</span></div>`;
+    repaint(panel('range'), html`
+      ${title(`${rangeIsOld(r) ? 'OLD · ' : ''}${rangeHours(r)}`)}
+      ${row('RANGE', `${edgePx(r.low)} to ${edgePx(r.high)}`, rangePct(r))}
+      ${c && html`${row(`${focus.code} TARGET`, placeText(c.target))}${c.tp1 && row(`${focus.code} TP1`, placeText(c.tp1))}${row(`${focus.code} STOP`, placeText(c.stop))}`}
+      ${row(`LAST ${RECORD_DAYS} D`, `held on ${r.held} of ${r.judged} UTC days`, html`<button class="btn-ghost wd-range-more" data-act="predictive" data-k="predictive">DAY BY DAY</button>`)}
+      ${rangeError && !rangeBusy && html`<div class="pe-old">A newer range could not be read: ${rangeError}. Trying again every minute.</div>`}
+      <div class="wdlv-note">How far ${symbol} usually moves in 24 hours, not which way, and not a signal. A plan may stay open longer. In the test it held on ${(100 * TESTED.held).toFixed(0)}% of all coin days${own ? `, for ${symbol} on ${own} of ${TESTED.days}` : ''}; days with a setup were not tested on their own.${rank > TESTED.top && html` <b>${symbol} is number ${rank} by volume today, outside the ${TESTED.top} the test covered.</b>`}</div>`);
+  }
+
+  /** The pair list says whether this is a coin; then the shared loader, which asks at most once an hour. */
+  async function loadRange() {
+    if (rangeBusy) return;
+    rangeBusy = true; rangeTriedAt = Date.now();
+    renderRange();
+    try {
+      rank = coinRanks(await getUniverse()).get(symbol) ?? 0;
+      if (rank && !closed) await ranges.load(symbol);
+      rangeError = null;
+    } catch (e) {
+      if (e instanceof CancelledError) rangeTriedAt = 0;             // another screen emptied the queue: not a failure
+      else { if (e.message !== rangeError && !closed) log(`24-hour range: ${e.message}`, 'log-err'); rangeError = e.message; }
+    } finally {
+      rangeBusy = false;
+      if (!closed) { if (scan) renderLadder(); renderRange(); }
+    }
+  }
+  const rangeDue = () => rank !== 0 && !rangeBusy && Date.now() - rangeTriedAt > RANGE_RETRY_MS
+    && !(rank && ranges.get(symbol)?.from >= Math.floor((Date.now() - 3000) / HOUR) * HOUR);
 
   // ── verdict ──────────────────────────────────────────────────────
   function renderVerdict() {
@@ -386,7 +450,7 @@ export function mountWatchdog(root, { params = [] }) {
   }
 
   function renderScan() {
-    renderCandles(); renderState(); renderBoard(); renderLadder(); renderLevels(); renderVerdict(); renderAnswer(); renderTicker();
+    renderCandles(); renderState(); renderBoard(); renderLadder(); renderLevels(); renderRange(); renderVerdict(); renderAnswer(); renderTicker();
   }
 
   // ── actions ─────────────────────────────────────────────────────
@@ -437,6 +501,7 @@ export function mountWatchdog(root, { params = [] }) {
     const b = ev.target.closest('button');
     if (!b || b.getAttribute('aria-disabled') === 'true') return;
     if (b.dataset.act === 'scan') runScan();
+    else if (b.dataset.act === 'predictive') location.hash = `#/predictive/${symbol}/${tf}`;
     else if (b.dataset.act === 'prev') step(-1);
     else if (b.dataset.act === 'next') step(1);
     else if (b.dataset.tf && b.dataset.tf !== tf) { resume = `[data-tf="${b.dataset.tf}"]`; go(symbol, b.dataset.tf); }
@@ -485,6 +550,8 @@ export function mountWatchdog(root, { params = [] }) {
     if (live.dirty) renderTicker();
     renderFeed();
     renderAnswer();
+    renderRange();
+    if (rangeDue()) loadRange();
     if (live.formingDirty && scan) { live.formingDirty = false; renderCandles(); }
     // A new bar closed: rescan once, 3s after the close, and retry every 20s
     // until the exchange publishes it (the scan returns the old bar until then).
@@ -512,8 +579,10 @@ export function mountWatchdog(root, { params = [] }) {
   log(`Deep scan ${symbol} on ${tf}`);
   renderAnswer();
   runScan();
+  loadRange();
 
   return () => {
+    closed = true;
     clearInterval(tick);
     document.removeEventListener('keydown', onKey);
     unsub();

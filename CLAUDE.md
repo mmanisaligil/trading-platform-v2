@@ -142,7 +142,8 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
   ledger. Built: shell and landing, Paper Book, and
   - TradeRecon (the scenario scanner: `src/ui/recon/` for pips and the per-bar scan
     cache, `src/adapters/queue.js` for request pacing)
-  - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
+  - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict; the coin's 24-hour range beside each
+    plan is information only, and no verdict may read it)
   - Predictive Engine (each coin's tested 24-hour range, the S2 compression watch and live order flow: `src/ui/predictive/`;
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
   - Research (the recorder's status and the map's results: `src/ui/research/`; the verdicts come from `map/results.json`,

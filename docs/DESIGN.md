@@ -23,7 +23,8 @@ name the conflict and let the user decide.
 - **A setup below the minimum risk is not a signal.** Mark it in words and a glyph as well
   as colour: "below the minimum risk", refused by the paper book. Read the threshold from
   the simulator (`src/ui/recon/min-risk.js`). Show no reward figure beside it, because a
-  tiny risk is what makes the reward look large.
+  tiny risk is what makes the reward look large. A limit entry at or past the stop is refused
+  in the same way, with its own words: "entry beyond stop" (2027-01-01).
 - **Colours live in `src/ui/styles/tokens.css` only.** For a tint use the channel tokens:
   `rgb(var(--cyan-rgb) / 0.08)`. A canvas reads the tokens too.
 - **Fonts are served from the project** (`src/ui/fonts/`, licences beside them). Nothing is

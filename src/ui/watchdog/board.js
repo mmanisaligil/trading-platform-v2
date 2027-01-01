@@ -13,6 +13,7 @@
 import { INELIGIBLE } from '../../scenarios/contract.js';
 import { BOOK_RUNS } from '../../paper/book-end.js';
 import { classifyPip, followed, isRefused, isSetup, summarizeGeo, PIP } from '../recon/pips.js';
+import { isBeyondStop } from '../recon/min-risk.js';
 
 /** Where a scenario's evaluation stopped. */
 export const STAGE = Object.freeze({ NA: 'na', NODIR: 'nodir', DIR_OFF: 'dir-off', EVALUATED: 'evaluated' });
@@ -62,7 +63,7 @@ export function buildBoard(results, entries) {
 
 /**
  * The scenario the structural map and levels follow: a setup of S1 or S2 first, then one
- * of theirs below the minimum risk (the verdict names it), then research, then sub-floor.
+ * of theirs the simulator refuses (the verdict names it), then research, then sub-floor.
  */
 export function focusOf(board) {
   const is = (kind) => (b) => b.pip.pip === kind;
@@ -77,7 +78,7 @@ export function focusOf(board) {
  * verdictOf(board, { tf, bookTf, inBook, bookRuns }) → { kind, headline, signals[], research[] }
  *   kind: 'signal'    paper scenario eligible + viable, on the book's tf and universe
  *         'untested'  the same shape, but off the book's tf or universe, or no book is running
- *         'lowrisk'   a paper scenario is eligible, but below the simulator's minimum risk
+ *         'lowrisk'   a paper scenario is eligible, but the simulator refuses it: below its minimum risk, or a limit entry past the stop
  *         'research'  only parked/retired scenarios eligible
  *         'none'      nothing eligible and viable on this bar
  */
@@ -98,6 +99,10 @@ export function verdictOf(board, { tf, bookTf = '4h', inBook, bookRuns = BOOK_RU
     };
   }
   const lowRisk = board.filter(b => isRefused(b.pip));
+  if (lowRisk.some(b => isBeyondStop(b.pip))) {
+    const all = lowRisk.every(b => isBeyondStop(b.pip));
+    return { kind: 'lowrisk', headline: `${all ? 'ENTRY BEYOND THE STOP' : 'REFUSED'} · ${lowRisk.map(name).join(' + ')} · the ${bookRuns ? 'paper book' : 'simulator'} refuses ${all ? 'this order' : 'these orders'}`, signals, research };
+  }
   if (lowRisk.length) {
     return { kind: 'lowrisk', headline: `BELOW THE MINIMUM RISK · ${lowRisk.map(name).join(' + ')} · the ${bookRuns ? 'paper book' : 'simulator'} refuses a fill this close to the stop`, signals, research };
   }

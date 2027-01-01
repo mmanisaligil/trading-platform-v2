@@ -19,6 +19,7 @@ import { html, render, repaint } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
 import { px, utc, utcDate } from '../lib/format.js';
+import { edgePx, noRange, rangeHours, rangePct } from '../predictive/range-text.js';
 import { appState } from '../app-state.js';
 import { openOrderFlowStream, fetchDepth, fetchAggTrades } from '../../adapters/binance.js';
 import { CancelledError } from '../../adapters/queue.js';
@@ -28,7 +29,7 @@ import { lastClosedOpen } from '../recon/scanner.js';
 import { watchResult } from '../recon/result.js';
 import { PIP_GLYPH, pipTitle } from '../recon/pips.js';
 import { createFlowBook } from '../predictive/orderflow.js';
-import { coinRanks, MIN_AGE_DAYS, RECORD_DAYS, TESTED } from '../predictive/day-range.js';
+import { coinRanks, RECORD_DAYS, TESTED } from '../predictive/day-range.js';
 import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 
 const TFS = ['15m', '1h', '4h'];                  // S2's declared timeframes
@@ -51,8 +52,6 @@ const usd = (v, signed = false) => {
 };
 const atrTxt = (v) => (Number.isFinite(v) ? `${v.toFixed(2)} ATR` : '—');
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? '' : v > 0 ? 'pos' : 'neg');
-const edge = (price) => px(Number(price.toPrecision(4)));   // a forecast, so no more digits than it can carry
-const edges = (r) => `+${r.upPct.toFixed(1)} / −${r.downPct.toFixed(1)}%`;
 const DAY_MARK = { held: ['', 'held'], above: ['▲', 'went above the range'], below: ['▼', 'went below the range'], both: ['↕', 'went past both edges'], unknown: ['?', 'not known, hours are missing'] };
 const LEAN = { up: ['▲', 'long', 'up'], down: ['▼', 'short', 'down'], flat: ['·', 'dim', 'flat'] };
 
@@ -207,7 +206,7 @@ export function mountPredictive(root, { params = [] }) {
     if (r.state === 'young') return say('too new');
     if (r.state === 'gaps') return say('prices missing');
     const old = !ranges.isFresh(r), untested = coins.get(sym) > TESTED.top;
-    return html`<td class="num pe-range ${old ? failed ? 'failed' : 'stale' : ''}">${edges(r)}${old && ` · OLD${failed ? ', FAILED' : ''}`}${untested && html` <span class="pe-untested" title="Outside the ${TESTED.top} busiest coins, which the test covered">UNTESTED</span>`}</td><td class="num pe-range">${r.judged ? `${r.held} of ${r.judged}` : '—'}</td>`;
+    return html`<td class="num pe-range ${old ? failed ? 'failed' : 'stale' : ''}">${rangePct(r)}${old && ` · OLD${failed ? ', FAILED' : ''}`}${untested && html` <span class="pe-untested" title="Outside the ${TESTED.top} busiest coins, which the test covered">UNTESTED</span>`}</td><td class="num pe-range">${r.judged ? `${r.held} of ${r.judged}` : '—'}</td>`;
   }
 
   function renderTable() {
@@ -247,14 +246,12 @@ export function mountPredictive(root, { params = [] }) {
     if (!sym) return;
     const r = ranges.get(sym), ready = r?.state === 'ready', failed = rangeFailures.get(sym), busy = rangeBusy.has(sym), old = ready && !ranges.isFresh(r);
     $('[data-rangettl]').textContent = `◬ NEXT 24 HOURS · ${sym}`;
-    $('[data-rangesub]').textContent = ready ? `${old ? 'OLD · ' : ''}${utc(r.from).slice(5)} to ${utc(r.until).slice(5)} UTC` : '';
+    $('[data-rangesub]').textContent = ready ? `${old ? 'OLD · ' : ''}${rangeHours(r)}` : '';
     const again = (word) => html`<button class="btn-ghost" data-range1="${sym}" data-k="range1" aria-disabled="${String(busy)}">${busy ? 'READING…' : word}</button>`;
     const none = (text, act = '') => repaint(el, html`<div class="wdv2-empty">${text} ${act}</div>`);
     if (!universe.length) return none(loadError ? 'No pair list, so there is no range yet.' : 'Loading the pair list…');
-    if (!coins.has(sym)) return none(`No range: ${sym} isn’t a coin contract of the pair list, and the range was tested on coins only.`);
-    if (!r) return none(busy ? 'Reading a month and a half of hourly prices…' : failed ? `The range of ${sym} could not be read: ${failed}` : `The range of ${sym} is not read yet.`, !busy && again(failed ? 'TRY AGAIN' : 'READ IT'));
-    if (r.state === 'young') return none(`No range yet: ${sym} has ${r.age} days of history and the range needs ${MIN_AGE_DAYS}.`);
-    if (r.state === 'gaps') return none(`No range: too many hourly prices of ${sym} are missing in the last month.`);
+    const why = noRange(sym, { isCoin: coins.has(sym), rec: r, busy, failed });
+    if (why) return none(why, coins.has(sym) && !r && !busy && again(failed ? 'TRY AGAIN' : 'READ IT'));
 
     const live = book?.metrics().last?.price ?? null, past = live > r.high ? 'upper' : live != null && live < r.low ? 'lower' : null;
     const list = (state) => r.days.filter(d => d.state === state).map(d => utcDate(d.at).slice(5)).join(', ');
@@ -263,9 +260,9 @@ export function mountPredictive(root, { params = [] }) {
     const row = (label, price, meta, cls = '') => html`<div class="wdl-item ${cls}"><span class="wdl-label">${label}</span><span class="wdl-price">${price}</span><span class="wdl-meta">${meta}</span></div>`;
     repaint(el, html`
       <div class="wd-price-ladder">
-        ${row('UPPER EDGE', edge(r.high), `+${r.upPct.toFixed(1)}%`, 'pe-edge')}
+        ${row('UPPER EDGE', edgePx(r.high), `+${r.upPct.toFixed(1)}%`, 'pe-edge')}
         ${row('START', px(r.start), `close at ${utc(r.from).slice(11)} UTC`)}
-        ${row('LOWER EDGE', edge(r.low), `−${r.downPct.toFixed(1)}%`, 'pe-edge')}
+        ${row('LOWER EDGE', edgePx(r.low), `−${r.downPct.toFixed(1)}%`, 'pe-edge')}
       </div>
       ${past && html`<div class="pe-past">The live price ${px(live)} is already past the ${past} edge.</div>`}
       ${old && html`<div class="pe-old">A newer hour has closed since.${failed && ` Reading it failed: ${failed}.`} ${again(failed ? 'TRY AGAIN' : 'UPDATE')}</div>`}

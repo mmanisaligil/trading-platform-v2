@@ -10,7 +10,8 @@
 //   subr      eligible but the geometry is below its reward floor → no trade
 //             (the backtest and the paper book skip these too)
 //   lowrisk   eligible and viable, but the entry sits closer to the stop than
-//             the simulator's minimum risk → the paper book refuses the fill
+//             the simulator's minimum risk, or a limit entry lies past the stop
+//             (minRisk.state says which) → the paper book refuses the fill
 //   vetoed   a direction resolved and a veto fired — the vetoes are listed
 //   nodir     no direction resolved, or a direction the scenario does not trade
 //   na        the scenario does not declare this timeframe
@@ -45,7 +46,7 @@ export const STATUS_TEXT = Object.freeze({
 export const followed = (p) => p.status === STATUS.PAPER || p.status === STATUS.ENDED;
 /** A setup of S1 or S2 that clears every rule: a signal while a book runs, research after its end. */
 export const isSetup = (p) => p.pip === PIP.SIGNAL || (p.pip === PIP.RESEARCH && p.status === STATUS.ENDED);
-/** The same, but too close to its stop: the simulator refuses it. */
+/** The same, but too close to its stop or entering past it: the simulator refuses it. */
 export const isRefused = (p) => p.pip === PIP.LOWRISK && followed(p);
 
 /** The trade geometry, trimmed to what the scanner shows. */
@@ -72,7 +73,7 @@ export function classifyPip(result, entry) {
     if (!base.geo.viable) return { ...base, pip: PIP.SUBR, summary: `eligible ${base.dir} · ${R(base.geo)} to target, below the reward floor → no trade` };
     const onBook = entry.status === STATUS.PAPER;
     const minRisk = minRiskCheck(result.geo, entryModeOf(entry.code));
-    if (minRisk.state === 'below') {
+    if (minRisk.state === 'below' || minRisk.state === 'beyond') {
       return { ...base, minRisk, pip: PIP.LOWRISK, summary: `eligible ${base.dir} · ${minRiskText(minRisk, { onBook })}` };
     }
     return {

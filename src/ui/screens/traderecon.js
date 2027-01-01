@@ -21,7 +21,7 @@ import { CancelledError } from '../../adapters/queue.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { scanQueue, scanner as sharedScanner } from '../scan-service.js';
 import { PIP, PIP_GLYPH, STATUS_TEXT, isRefused, isSetup, pipTitle } from '../recon/pips.js';
-import { roomText } from '../recon/min-risk.js';
+import { isBeyondStop, roomText } from '../recon/min-risk.js';
 import { scanResult } from '../recon/result.js';
 import { SCENARIOS } from '../../scenarios/registry.js';
 import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
@@ -207,7 +207,7 @@ export function mountTradeRecon(root) {
     });
     // A signal the ledger already settled says so here: SKIPPED means the sleeve held that pair.
     const status = (s) => s.kind === 'signal' ? loggedStatus(s.code, s.symbol, recOf(s.symbol)?.barOpen) : null;
-    const word = (s) => ({ refused: BOOK_RUNS ? 'refused' : 'below minimum risk', outside: 'outside the book', untested: 'untested', research: 'research only' })[s.kind] ?? status(s)?.toLowerCase();
+    const word = (s) => ({ refused: s.beyond ? 'entry beyond stop' : BOOK_RUNS ? 'refused' : 'below minimum risk', outside: 'outside the book', untested: 'untested', research: 'research only' })[s.kind] ?? status(s)?.toLowerCase();
     const setups = res.setups.slice(0, 6);
     setAnswer(root, { kind: res.kind, head: res.head, body: html`
       ${setups.map(s => html`<button class="answer-setup is-${NOT_TAKEN.includes(status(s)) ? 'settled' : s.kind}" data-wd="${s.symbol}" data-k="res:${s.symbol}:${s.code}" title="Open ${s.symbol} in Watchdog">${s.symbol} <b>${s.code}</b> <span class="${s.dir === 'LONG' ? 'long' : 'short'}">${s.dir}</span>${word(s) && html` · ${word(s)}`}</button>`)}
@@ -244,7 +244,7 @@ export function mountTradeRecon(root) {
     ]}`);
     const lg = (pip, text, st = '') => html`<span class="lg"><span class="pip pip-${pip} ${st}">${PIP_GLYPH[pip]}</span>${text}</span>`;
     repaint($('[data-legend]'), html`${[
-      BOOK_RUNS && lg('signal', 'paper signal'), lg('lowrisk', 'below minimum risk'), lg('subr', 'below reward floor'),
+      BOOK_RUNS && lg('signal', 'paper signal'), lg('lowrisk', 'refused: below minimum risk, or entry beyond the stop'), lg('subr', 'below reward floor'),
       lg('research', 'eligible, research only', 'st-parked'), lg('vetoed', 'vetoed'), lg('nodir', 'no direction'), lg('na', 'not on this timeframe'),
     ]}`);
   }
@@ -255,7 +255,7 @@ export function mountTradeRecon(root) {
 
   function signalCell(u, rec) {
     if (!rec) return html`<span class="dim">not scanned</span>`;
-    // A setup below the minimum risk is named here, never as a signal.
+    // A setup the simulator refuses is named here, never as a signal.
     const sigs = rec.pips.filter(p => isSetup(p) || isRefused(p));
     if (!sigs.length) return html`<span class="dim">none</span>`;
     const inBook = bookSet().has(u.symbol);
@@ -264,7 +264,7 @@ export function mountTradeRecon(root) {
       const status = loggedStatus(p.code, u.symbol, rec.barOpen);
       const logged = status && html`<span class="tag ${NOT_TAKEN.includes(status) ? '' : 'tag-ok'}" title="This exact signal is in paper/ledger.json">LOGGED · ${status}</span>`;
       // No reward figure here: a tiny risk is what makes it look enormous.
-      if (p.pip === PIP.LOWRISK) return html`<span class="sig-chip">${dir} <span class="tag tag-warn" title="${p.summary}">⊘ BELOW MIN RISK · ${roomText(p.minRisk.roomAtr)} ATR</span>${logged}</span>`;
+      if (p.pip === PIP.LOWRISK) return html`<span class="sig-chip">${dir} <span class="tag tag-warn" title="${p.summary}">${isBeyondStop(p) ? '⊘ ENTRY BEYOND STOP' : `⊘ BELOW MIN RISK · ${roomText(p.minRisk.roomAtr)} ATR`}</span>${logged}</span>`;
       let tag;
       if (st.tf !== BOOK_TF) tag = html`<span class="tag tag-warn" title="Only ${BOOK_TF} ${BOOK_RUNS ? 'is' : 'was ever'} on the paper book">UNTESTED TF</span>`;
       else if (!BOOK_RUNS) tag = html`<span class="tag" title="No paper book is running">RESEARCH ONLY</span>`;

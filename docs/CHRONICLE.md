@@ -242,4 +242,5 @@ Built on 2026-12-28 from the archived handoffs
 - Why Bitcoin and Ether are too narrow, on 2021 to 2023: they are calm. The other calm coins miss by as much (78.4% in the calmest fifth, 83.4% in the wildest). A factor for each coin was the first idea and was dropped.
 - The user allowed one look at the sealed months 2026-09-04 to 12-31 for a repair: the range that expects calm coins to get wilder and wild ones calmer. It held 79.8% for the calmest and 79.1% for the wildest ten coins, the old one 77.7% and 85.5%. 119 days, so support and no proof. [RESULT-SEALED](research/2027-01-01-range/RESULT-SEALED.md)
 - The repaired range was built into the Predictive Engine the same day, with each coin's record of the last 30 UTC days. On 2 to 31 December the nine majors held on 23 to 27 of 30 days.
+- The same range was added to Watchdog, beside each plan's target and stop.
 - The recorder was found stopped: the PC was shut down at 01:24 local time (22:24 UTC on 2026-12-31), and nothing starts it after a reboot.

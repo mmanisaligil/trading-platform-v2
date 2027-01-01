@@ -132,6 +132,15 @@
 .min-risk-note { margin-bottom: 8px; padding: 7px 10px; border: 1px solid var(--yellow); border-radius: var(--radius); font-size: 13px; line-height: 1.45; color: var(--yellow); }
 .wdlv-note { margin-top: 8px; font-size: var(--fs-data); color: var(--text3); line-height: 1.45; }
 
+/* The 24-hour range beside the plans. Neutral on purpose: it is no verdict. */
+.vb-range { font-family: var(--font-data); font-size: var(--fs-label); color: var(--text2); margin-top: 2px; }
+.wdl-tag.pe-range-tag { color: var(--text2); border-color: var(--border2); background: var(--bg3); }
+.wd-range-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.wd-rr { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-data); font-size: var(--fs-data); color: var(--text1); line-height: 1.6; }
+.wd-rr-lbl { width: 84px; flex-shrink: 0; color: var(--text3); }
+.wd-range-more { margin-left: 6px; }
+.wdlv-note b { font-weight: 400; color: var(--yellow); }
+
 /* Verdict: the reasons under the headline in the answer line */
 .wd-verdict-panel.vs-signal   { background: rgb(var(--cyan-rgb) / 0.05);  border-color: rgb(var(--cyan-rgb) / 0.4); }
 .wd-verdict-panel.vs-untested, .wd-verdict-panel.vs-lowrisk { background: rgb(var(--yellow-rgb) / 0.04); border-color: rgb(var(--yellow-rgb) / 0.35); }

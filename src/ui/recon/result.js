@@ -12,6 +12,7 @@
 
 import { BOOK_RUNS } from '../../paper/book-end.js';
 import { isRefused, isSetup } from './pips.js';
+import { isBeyondStop } from './min-risk.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -64,6 +65,7 @@ export function readScope({ loaded, loadError = null, symbols, recOf, isFresh, f
  *   inBook     symbol → is it on the paper book?
  *   bookRuns   is there a running paper book? If not, a setup is research, on every pair and timeframe
  *   setups     { symbol, code, dir, kind: 'signal' | 'refused' | 'outside' | 'untested' | 'research' }
+ *              with beyond: true when it is refused because its entry lies past its stop
  */
 export function scanResult({ inBook, ...scope }) {
   const s = readScope(scope);
@@ -76,15 +78,17 @@ export function scanResult({ inBook, ...scope }) {
       const at = { symbol, code: p.code, dir: p.dir };
       if (isSetup(p)) setups.push({ ...at, kind: tf !== bookTf ? 'untested' : !bookRuns ? 'research' : inBook(symbol) ? 'signal' : 'outside' });
       // A refusal is only named where setups were ever taken, and while a book runs only for its own pairs.
-      else if (isRefused(p) && tf === bookTf && (!bookRuns || inBook(symbol))) setups.push({ ...at, kind: 'refused' });
+      else if (isRefused(p) && tf === bookTf && (!bookRuns || inBook(symbol))) setups.push({ ...at, kind: 'refused', ...(isBeyondStop(p) && { beyond: true }) });
     }
   }
   const count = (k) => setups.filter(x => x.kind === k).length;
+  const beyond = setups.filter(x => x.beyond).length, below = count('refused') - beyond;
+  const refusals = [below && `${plural(below, 'setup')} below the minimum risk`, beyond && `${plural(beyond, 'setup')} with the entry beyond the stop`].filter(Boolean).join(' · ');
   const out = (kind, head, detail = s.read) => ({ ...s, kind, head, detail, setups });
 
   function withoutBook() {
     const found = setups.length - count('refused');
-    const detail = [s.read, count('refused') && `${plural(count('refused'), 'setup')} below the minimum risk`, 'no paper book is running'].filter(Boolean).join(' · ');
+    const detail = [s.read, refusals, 'no paper book is running'].filter(Boolean).join(' · ');
     if (found) return out('untested', `${plural(found, 'SETUP', 'SETUPS')} · RESEARCH ONLY`, detail);
     if (run && !s.scanned) return out('scanning', 'SCANNING');
     return out(count('refused') ? 'refused' : s.partial ? 'partial' : 'none', `NO S1 OR S2 SETUP${s.partial ? ' SO FAR' : ''}`, detail);
@@ -94,7 +98,7 @@ export function scanResult({ inBook, ...scope }) {
   if (tf !== bookTf) return out('untested', setups.length ? `${plural(setups.length, 'SETUP', 'SETUPS')} · RESEARCH ONLY` : 'NO SETUP · RESEARCH ONLY');
   if (count('signal')) return out('signal', plural(count('signal'), 'PAPER SIGNAL', 'PAPER SIGNALS'));
   const head = s.partial ? 'NO PAPER SIGNAL SO FAR' : 'NO PAPER SIGNAL';
-  if (count('refused')) return out('refused', head, `${s.read} · ${plural(count('refused'), 'setup')} below the minimum risk`);
+  if (count('refused')) return out('refused', head, `${s.read} · ${refusals}`);
   if (run && !s.scanned) return out('scanning', 'SCANNING');
   return out(s.partial ? 'partial' : 'none', head);
 }

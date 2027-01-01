@@ -61,8 +61,8 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
 
 ### Git
 - Work happens on **`feat/lab`**. Everything is merged into it; all other branches are kept as they were.
-- The remote `origin` is a **public** repository: nothing personal or secret may be committed. **Push only when the user says so.** The user wants
-  the next push after Node is removed. `master` is far behind; fast-forward it only when asked.
+- The remote `origin` is a **public** repository: nothing personal or secret may be committed. **Push only when the user says so.** The user
+  asked for a push on 2027-01-01, before Node is removed. `feat/lab` is GitHub's default branch, there is no `main`, and `master` is far behind; fast-forward it only when asked.
 
 ### The recorder
 - **NOT RUNNING when checked on 2027-01-01, 11:36 UTC.** It ended at 22:23:53 UTC on 2026-12-31, when the PC was shut down. Start it by hand when the user asks.
@@ -112,9 +112,16 @@ In **`docs/ROADMAP.md`**, the only place they are kept.
 - **Built, at the user's request:** the repaired range in the Predictive Engine. `src/ui/predictive/day-range.js` calculates, `range-loader.js` loads (shared queue, one request of 1,465 hours per coin and hour).
   `test/day-range.test.js` compares it with the research code on 2023 prices (`screen-fixture.mjs` makes that file) and its numbers with `repair.json`. The record counts whole UTC days, as the test did.
   The table now shows all scanned pairs by default. Checked in a headless browser: 9 and 100 pairs, slow, failed, stopped, old, too new, not a coin, keyboard, 1440, 1024 and 200% zoom. `npm test` 441 of 441, lint, golden and build fine.
+- **Then in Watchdog, at the user's request:** the same range beside each plan's target and stop: on the map, on every card with a plan, and under the levels. `src/ui/watchdog/range-check.js` compares
+  (`test/range-check.test.js`), `src/ui/predictive/range-text.js` holds the words for both screens. Levels are measured from the range's own start, not from the entry. The verdict, vetoes and answer line don't read it.
+  Don't give chances of reaching a level: the test only says how often the whole path stayed inside, and it never looked at days with a setup on their own.
+- **Watchdog and TradeRecon mark S1 plans whose limit entry lies at or past the stop as refused (user's decisions):** `minRiskCheck` in `src/ui/recon/min-risk.js` answers `beyond`, and `classifyPip` refuses it for
+  both screens. The simulator always refused them (`anchor-beyond-stop`), the screens called them setups. `test/min-risk.test.js` compares the check with the simulator. S1's rules and the engine are unchanged.
+  General rule (the first fix sat in one screen only): a reason the simulator refuses an order goes into `min-risk.js`, with a test against `simulateTrade`, never into one screen.
+  Checked in a headless browser with HYPE and ZEC on 4h. `npm test` 452 of 452, lint and golden fine.
 - **Waits until after the stock comparison (7 January):** the label calm, normal or wild. It needs 120 days of hours and `src/adapters` can't fetch that many. The desktop app shows the range only after `npm run app`.
 - Learned: before giving a coin its own number, check whether all coins like it have the same fault.
-- Committed on `feat/lab`, not pushed.
+- Committed on `feat/lab`; the user then asked for the push.
 
 ### 2027-01-01: hygiene and housekeeping
 - **Documents:** this file started fresh; the old one is in `docs/archive/` word for word. The rebuild plan, the December audit, H-01 and the S8 to S10 design moved there too. `README.md` and

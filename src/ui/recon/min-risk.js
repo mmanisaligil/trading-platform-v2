@@ -12,6 +12,10 @@
 //           the stop, NOT the close to the stop (geo.riskAtr). Known in advance.
 //   market  the fill is the next bar's open. The panel only knows the planned
 //           entry, the signal bar's close, so it can only speak of planned risk.
+//
+// A limit can also rest at or past the stop, because S1 takes both from separate
+// rules. The simulator refuses that too ('anchor-beyond-stop'): a fill there
+// would already be stopped out.
 // ══════════════════════════════════════════════════════════════════
 
 import { COST_DEFAULTS } from '../../config/costs.js';
@@ -27,23 +31,28 @@ export const entryModeOf = (code) => (LIMIT_ENTRY.has(code) ? 'limit' : 'market'
 export const roomText = (v) => (Math.floor(v * 100 + 1e-9) / 100).toFixed(2);
 
 /**
- * minRiskCheck(geo, mode) → { state: 'ok' | 'below' | 'unknown', roomAtr, minAtr, mode }
- *   unknown  the geometry carries no ATR, or a limit rests on the wrong side of
- *            the stop: the simulator refuses that too, but for another reason
+ * minRiskCheck(geo, mode) → { state: 'ok' | 'below' | 'beyond' | 'unknown', roomAtr, minAtr, mode, side? }
+ *   beyond   a limit rests at or past the stop; side says where: 'below' it for a long, 'above' it for a short
+ *   unknown  the geometry carries no ATR, or not both prices
  */
 export function minRiskCheck(geo, mode = 'market') {
   const unknown = { state: 'unknown', roomAtr: null, minAtr: MIN_RISK_ATR, mode };
   const from = mode === 'limit' ? geo?.zone?.anchor : geo?.entry;
-  if (!(geo?.atr > 0) || !Number.isFinite(from) || !Number.isFinite(geo.sl)) return unknown;
+  if (!Number.isFinite(from) || !Number.isFinite(geo.sl)) return unknown;
   const room = geo.dir === 'SHORT' ? geo.sl - from : from - geo.sl;
-  if (!(room > 0)) return unknown;
+  if (mode === 'limit' && room <= 0) return { ...unknown, state: 'beyond', side: geo.dir === 'SHORT' ? 'above' : 'below' };
+  if (!(geo.atr > 0) || !(room > 0)) return unknown;
   return { state: room < MIN_RISK_ATR * geo.atr ? 'below' : 'ok', roomAtr: room / geo.atr, minAtr: MIN_RISK_ATR, mode };
 }
 
-/** The refusal in words, or null when the setup is not below the minimum. */
+/** Does the limit entry of this pip lie at or past its stop? */
+export const isBeyondStop = (p) => p?.minRisk?.state === 'beyond';
+
+/** The refusal in words, or null when the setup isn't refused. */
 export function minRiskText(check, { onBook = true } = {}) {
-  if (check?.state !== 'below') return null;
   const who = onBook ? 'the paper book' : 'the simulator';
+  if (check?.state === 'beyond') return `the limit entry lies ${check.side} the stop → ${who} refuses it`;
+  if (check?.state !== 'below') return null;
   const room = roomText(check.roomAtr), min = check.minAtr.toFixed(2);
   return check.mode === 'limit'
     ? `limit entry only ${room} ATR from the stop, below the ${min} ATR minimum risk → ${who} refuses it`

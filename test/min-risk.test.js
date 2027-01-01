@@ -11,7 +11,7 @@ import test from 'node:test';
 import { bookAnswer, barsBehind } from '../src/ui/paper/book-model.js';
 import { sessionAnswer } from '../src/ui/stocks/session-answer.js';
 import assert from 'node:assert/strict';
-import { minRiskCheck, minRiskText, entryModeOf, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
+import { minRiskCheck, minRiskText, entryModeOf, isBeyondStop, roomText, MIN_RISK_ATR } from '../src/ui/recon/min-risk.js';
 import { classifyPip, pipTitle, PIP, PIP_GLYPH } from '../src/ui/recon/pips.js';
 import { scanResult, watchResult } from '../src/ui/recon/result.js';
 import { buildBoard, focusOf, verdictOf, noSetupReasons } from '../src/ui/watchdog/board.js';
@@ -33,12 +33,12 @@ const geoAt = ({ room, mode = 'market', dir = 'LONG', closeRoom = 2 }) => {
 const bar = (t, o, h, l, c) => [t, String(o), String(h), String(l), String(c), '1', t + 1, '1'];
 
 /** What the simulator does when the fill lands exactly on the planned price. */
-function refused(geo, mode) {
+function refused(geo, mode, reason = 'risk-below-floor') {
   const open = geo.entry;
   const touch = mode === 'limit' ? geo.zone.anchor : open;      // the entry bar trades down (or up) to the limit
   const bars = [bar(0, open, open, open, open), bar(1, open, Math.max(open, touch), Math.min(open, touch), open), bar(2, open, open, open, open)];
   const t = simulateTrade(bars, 0, geo, { entryMode: mode, slippagePct: 0 });
-  return t?.expired === true && t.reason === 'risk-below-floor';
+  return t?.expired === true && t.reason === reason;
 }
 
 test('the threshold is the simulator’s own default', () => {
@@ -67,9 +67,21 @@ test('a limit entry is measured from the limit, not from the close (riskAtr)', (
   assert.ok(refused(geo, 'limit'));
 });
 
-test('no ATR, or a limit beyond the stop, is unknown rather than a pass or a refusal', () => {
+test('a limit at or past the stop is refused, exactly when simulateTrade says anchor-beyond-stop', () => {
+  for (const dir of ['LONG', 'SHORT']) for (const room of [-3, -0.1, 0, 0.1, 1]) {
+    const geo = geoAt({ room, mode: 'limit', dir }), check = minRiskCheck(geo, 'limit');
+    assert.equal(check.state === 'beyond', refused(geo, 'limit', 'anchor-beyond-stop'), `${dir} ${room}`);
+    assert.equal(check.state === 'beyond', room <= 0);
+  }
+  assert.match(minRiskText(minRiskCheck(geoAt({ room: -1, mode: 'limit' }), 'limit')), /limit entry lies below the stop → the paper book refuses it/);
+  assert.match(minRiskText(minRiskCheck(geoAt({ room: -1, mode: 'limit', dir: 'SHORT' }), 'limit'), { onBook: false }), /above the stop → the simulator refuses it/);
+  assert.equal(minRiskCheck({ ...geoAt({ room: -1, mode: 'limit' }), atr: undefined }, 'limit').state, 'beyond');
+  assert.equal(minRiskCheck(geoAt({ room: -1 })).state, 'unknown');      // a market entry has no such case: its geometry is never built
+});
+
+test('no ATR, or no price, is unknown rather than a pass or a refusal', () => {
   assert.equal(minRiskCheck({ ...geoAt({ room: 0.1 }), atr: undefined }).state, 'unknown');
-  assert.equal(minRiskCheck(geoAt({ room: -0.1, mode: 'limit' }), 'limit').state, 'unknown');
+  assert.equal(minRiskCheck({ ...geoAt({ room: 0.1, mode: 'limit' }), zone: {} }, 'limit').state, 'unknown');
   assert.equal(minRiskCheck(null).state, 'unknown');
   assert.equal(minRiskText(minRiskCheck(null)), null);
 });
@@ -99,6 +111,20 @@ test('pips: a setup below the minimum risk is never a signal, whatever its rewar
   assert.equal(classifyPip(eligible(geoAt({ room: 0.1 })), S6).pip, PIP.LOWRISK);
   assert.equal(classifyPip(eligible(geoAt({ room: 1 })), S2).pip, PIP.SIGNAL);
   assert.equal(classifyPip(eligible({ ...geoAt({ room: 0.1 }), viable: false }), S2).pip, PIP.SUBR);
+});
+
+test('pips: an entry past the stop is refused on both screens, whatever its reward', () => {
+  const p = classifyPip(eligible({ ...geoAt({ room: -1.4, mode: 'limit' }), tp2R: 4 }), S1);
+  assert.equal(p.pip, PIP.LOWRISK);
+  assert.ok(isBeyondStop(p));
+  assert.match(pipTitle(p), /limit entry lies below the stop/);
+  assert.ok(!isBeyondStop(classifyPip(eligible(geoAt({ room: 0.1, mode: 'limit' })), S1)));
+  const r = answer({ ZEC: { pips: [p] }, BTC: { pips: [setup('S2', PIP.LOWRISK)] } }, { bookRuns: false });
+  assert.equal(r.head, 'NO S1 OR S2 SETUP');
+  assert.equal(r.kind, 'refused');
+  assert.match(r.detail, /1 setup below the minimum risk · 1 setup with the entry beyond the stop/);
+  assert.deepEqual(r.setups[0], { symbol: 'ZEC', code: 'S1', dir: 'LONG', kind: 'refused', beyond: true });
+  assert.doesNotMatch(answer({ ZEC: { pips: [p] } }).detail, /minimum risk/);
 });
 
 test('watchdog: the verdict names the refusal, and the levels follow the same scenario', () => {

@@ -45,6 +45,7 @@ export const MODULES = [
       'Live ticker, candle strip and structural map, from Binance only (no mixed exchanges).',
       'Scenario board: each scenario’s vetoes with pass or fail, instead of a conviction scorecard.',
       'Entry, stop and targets from s1Geometry and s2Geometry: the same functions the paper book trades.',
+      'The coin’s tested 24-hour range beside each plan’s target and stop. Size only, no part of the verdict.',
       'Regime banner (volatility plus trend) and a working higher-timeframe filter. The score is collapsed telemetry.',
       'Links to the paper ledger when the current signal is already logged there.',
     ],
