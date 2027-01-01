@@ -143,7 +143,7 @@ The v0.8 audit's critical findings were all seams, so there are three rules:
   - TradeRecon (the scenario scanner: `src/ui/recon/` for pips and the per-bar scan
     cache, `src/adapters/queue.js` for request pacing)
   - Watchdog (the per-pair deep view: `src/ui/watchdog/` for the veto board and verdict)
-  - Predictive Engine (the S2 compression watch plus live order flow: `src/ui/predictive/`;
+  - Predictive Engine (each coin's tested 24-hour range, the S2 compression watch and live order flow: `src/ui/predictive/`;
     shares TradeRecon's scan cache through `src/ui/scan-service.js`)
   - Research (the recorder's status and the map's results: `src/ui/research/`; the verdicts come from `map/results.json`,
     which the map's own program writes)

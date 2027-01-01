@@ -232,3 +232,14 @@ Built on 2026-12-28 from the archived handoffs
 - 13 of the money questions had too little data to see even four times the cost. The nearest was F01, inflation surprises: +38 ± 29 bp on 48 releases.
 - The first of five sessions of Rust against JavaScript for stocks ended without a difference in 80 checks.
 - The user chose to wait: the recorder collects for some months, no new research until then. The descriptions (5 of 46 written) and the last download, which no question used, were stopped.
+
+## 2027-01-01, afternoon: a range for how far a coin moves, 2021 to 2023
+
+- Checked with the user's yes, as an exception to the pause: a range from the volatility of the last day, week and month held 80.8% of the time over 24 hours and 79.7% over 4 hours (goal 80%), 2021 to 2023, and passed all rules written beforehand. A constant range held only 67 to 69% when coins were wild. Direction wasn't asked. [RESULT](research/2027-01-01-range/RESULT.md)
+- Found only after the rules were passed: the 4-hour range holds 74% from 12:00 UTC and 85% from 04:00. The 24-hour range holds from all six starting times (78 to 79%, eight large coins).
+- On 11% of days more than half of the 50 coins broke their 24-hour range together.
+- Later that day the user allowed one look at 2024 to August 2026: 80.7% [79.3, 82.2], all seven rules passed. Bitcoin held 76%, Ether 77%, a little too narrow. [RESULT-NEWER](research/2027-01-01-range/RESULT-NEWER.md)
+- Why Bitcoin and Ether are too narrow, on 2021 to 2023: they are calm. The other calm coins miss by as much (78.4% in the calmest fifth, 83.4% in the wildest). A factor for each coin was the first idea and was dropped.
+- The user allowed one look at the sealed months 2026-09-04 to 12-31 for a repair: the range that expects calm coins to get wilder and wild ones calmer. It held 79.8% for the calmest and 79.1% for the wildest ten coins, the old one 77.7% and 85.5%. 119 days, so support and no proof. [RESULT-SEALED](research/2027-01-01-range/RESULT-SEALED.md)
+- The repaired range was built into the Predictive Engine the same day, with each coin's record of the last 30 UTC days. On 2 to 31 December the nine majors held on 23 to 27 of 30 days.
+- The recorder was found stopped: the PC was shut down at 01:24 local time (22:24 UTC on 2026-12-31), and nothing starts it after a reboot.

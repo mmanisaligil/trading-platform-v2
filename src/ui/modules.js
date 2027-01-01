@@ -51,12 +51,13 @@ export const MODULES = [
   },
   {
     hub: 'crypto', id: 'predictive', icon: '◬', name: 'PREDICTIVE ENGINE', color: 'var(--green)', ready: true, phase: 5,
-    desc: 'Compression before release (S2’s precondition) · live microstructure, display only',
-    tag: 'LIVE · WATCH LIST',
+    desc: 'How far each coin usually moves in 24 hours · compression before release (S2’s precondition) · live order flow',
+    tag: 'LIVE · RANGE + WATCH LIST',
     plan: [
+      'Each coin’s 24-hour range and how often it held in the last 30 days. Size only, no direction (tested: docs/research/2027-01-01-range/).',
       'Pairs in compression that have not released yet: S2’s precondition, the one idea from the old engine that survived.',
       'Live order flow (CVD, order-book imbalance, liquidations) with the v0.8 socket bugs fixed (M-02/M-03/M-04).',
-      'Everything here is labelled unvalidated. It is a watch list, never a signal.',
+      'The watch list and the order flow are labelled unvalidated. Nothing here is a signal.',
     ],
   },
   {

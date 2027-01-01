@@ -295,7 +295,7 @@ For a resting order = chance of a fill × result **if** filled. What a missed tr
 
 ### Stage 4: proof, then a paper book in Rust
 
-Rules, start date, smallest useful gain and an end date are written before the first trade. If the yearly gain is twice its yearly scatter, a clear answer takes 1.6 years for one rule and 2.2 for three; at three times, 8 months and one year. The sealed crypto months can shorten this; opening them is the user's decision.
+Rules, start date, smallest useful gain and an end date are written before the first trade. If the yearly gain is twice its yearly scatter, a clear answer takes 1.6 years for one rule and 2.2 for three; at three times, 8 months and one year. The sealed crypto months can shorten this; opening them is the user's decision (2026-09-04 to 12-31 was opened once for the 24-hour range only).
 No paper book starts before this stage.
 
 ### Stage 5: real money
@@ -324,6 +324,11 @@ How new data for T27, T29 and T32 could be followed: [FORWARD](research/2026-12-
 2. **The account's real fees:** one look at Binance's fee page, for crypto and stock contracts.
 3. **Where the recorder runs:** on this PC, which must then stay on, or on a server, which needs a separate yes.
 4. ~~Slower strategies, waiting, or ending the search.~~ Decided on 2027-01-01: wait for new data, no new research until then.
+5. ~~Show the 24-hour range in the Predictive Engine?~~ Built on 2027-01-01 with the repaired range of point 6: each coin's range and how often it held in the last 30 days. **Still open: the label calm, normal or wild, after 7 January.** The unrepaired range held on [2021 to 2023](research/2027-01-01-range/RESULT.md) and on [2024 to August 2026](research/2027-01-01-range/RESULT-NEWER.md), opened once for it. Bitcoin and Ether are a little too narrow (76 and 77%).
+   Those years are no longer unseen for the volatility and range forecasts of stage 3 (numbers 2 to 4). Calm, normal or wild needs 120 days,
+   more than `src/adapters` can fetch now, and that folder is off limits until the stock comparison is over. [NODE-LEFT](NODE-LEFT.md) lists this screen among those that go if the old crypto screens are given up.
+6. ~~Test a repair of that range on the sealed months September to December 2026?~~ Done on 2027-01-01, [passed](research/2027-01-01-range/RESULT-SEALED.md): calm and wild coins now hold equally often (80 and 79%). Point 5 uses this repaired range
+   (`repair.json`). Those months stay sealed for everything but range and volatility forecasts.
 
 ## 9. Every point of the review, and where it is
 

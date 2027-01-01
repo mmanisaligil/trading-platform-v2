@@ -54,7 +54,10 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
   minute, at most 0.1 bp against costs of 10.5 to 24 bp. `docs/LAB-FINDINGS.md`, `docs/research/map/GATE-2.md`.
 - **RESEARCH IS PAUSED (user, 2027-01-01):** wait some months for the recorder's data. No new tests, studies or downloads until then, and none of the unfinished
   descriptions (5 of 46 written).
+- **Three exceptions, all done on 2027-01-01 with the user's yes:** the range checks, `docs/research/2027-01-01-range/`. The 24-hour range held on 2021 to 2023 and, opened once for it, on 2024 to August 2026 (80.7%). The
+  4-hour one only on average (by time of day 74 to 85%). The repaired 24-hour range is built into the Predictive Engine (the user's decision, same day). Not a locked test, not in the map.
 - **What runs:** the recorder, and the stock comparison of Rust against JavaScript.
+- (The recorder is stopped, see below.)
 
 ### Git
 - Work happens on **`feat/lab`**. Everything is merged into it; all other branches are kept as they were.
@@ -62,7 +65,8 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
   the next push after Node is removed. `master` is far behind; fast-forward it only when asked.
 
 ### The recorder
-- Runs since 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`, into `data/recorded/`. It ends with a
+- **NOT RUNNING when checked on 2027-01-01, 11:36 UTC.** It ended at 22:23:53 UTC on 2026-12-31, when the PC was shut down. Start it by hand when the user asks.
+- It ran from 2026-12-31 13:14 UTC as a background task of the coordinating session, from `data/recorder-program/`, into `data/recorded/`. It ends with a
   restart of the PC or the app. Look at it on the Research screen or with `data/recorder-program/recorder.exe status --into data/recorded`. How to start it: the top of
   `rust/crates/recorder/src/lib.rs`.
 - The user saw the Windows task and decided against it. Don't ask again. After a restart, start the recorder by hand when the user asks.
@@ -79,7 +83,7 @@ fingerprints of locked tests, and none of the gaps can give a wrong answer today
   which writes `map/results.json` for the Research screen.
 - **Locked lab tests** hash their files too: don't edit `lab/core`, `lab/macro`, `tools/lib/significance.js`, `lab-core`, `jsnum`, `store`, `us-session` or `macro-data` without a reason.
   Lock tests only in the main checkout, never on a branch.
-- **Sealed years:** stocks from 2025-01-01, crypto from 2026-09-04. Loaders stop there; never work around it. `data/macro/DGS10.json` reaches into them, so cut every side calculation.
+- **Sealed years:** stocks from 2025-01-01, crypto from 2026-09-04. `data/sealed-2026-09/` holds September to December 2026 for the range test only; read it for nothing else. Loaders stop there; never work around it. `data/macro/DGS10.json` reaches into them, so cut every side calculation.
 - **SEC data** (`data/sec/`): every request goes through `lab/stocks/sec-web.js`. Its contact address stays in `.env` and goes to sec.gov only.
 - **Macro screen:** background only, no scenario may read it. The source names and FRED's notice must stay visible, because their terms ask for it. Bitcoin dominance has no free history.
 - **The finished app allows one copy at a time.** A second start brings the user's window to the front, so don't start it for a check while theirs is open.
@@ -97,6 +101,20 @@ In **`docs/ROADMAP.md`**, the only place they are kept.
 ---
 
 ## Log
+
+### 2027-01-01, afternoon: range check
+- Method written first, then `checks.mjs`, then the run. All four questions passed with the first candidate. `npm test` 427 of 427, lint clean. No file under `src`, `lab` or `rust` changed.
+- Learned: the written rules missed the time of day; add it to the rules of any span shorter than a day.
+- Learned: a constant range from 90 days looks right on average (79%) and is wrong exactly when a coin is wild (67 to 69%). Judge a range by state, not on average.
+- Then the newer years, with new rules written first (`METHOD-NEWER.md`): all seven passed. `newer.mjs` refuses a second look. 2024 to August 2026 stays shut for everything else.
+- The user asked for a fix for Bitcoin and Ether: `PLAN-CALM-COINS.md`, designed on 2020 to 2023 only. The cause is calmness, not the coin. The user said yes the same day: passed on 2026-09-04 to 12-31, opened once (`RESULT-SEALED.md`). Modest evidence: 119 days.
+- `sealed.mjs` and `newer.mjs` refuse a second look.
+- **Built, at the user's request:** the repaired range in the Predictive Engine. `src/ui/predictive/day-range.js` calculates, `range-loader.js` loads (shared queue, one request of 1,465 hours per coin and hour).
+  `test/day-range.test.js` compares it with the research code on 2023 prices (`screen-fixture.mjs` makes that file) and its numbers with `repair.json`. The record counts whole UTC days, as the test did.
+  The table now shows all scanned pairs by default. Checked in a headless browser: 9 and 100 pairs, slow, failed, stopped, old, too new, not a coin, keyboard, 1440, 1024 and 200% zoom. `npm test` 441 of 441, lint, golden and build fine.
+- **Waits until after the stock comparison (7 January):** the label calm, normal or wild. It needs 120 days of hours and `src/adapters` can't fetch that many. The desktop app shows the range only after `npm run app`.
+- Learned: before giving a coin its own number, check whether all coins like it have the same fault.
+- Committed on `feat/lab`, not pushed.
 
 ### 2027-01-01: hygiene and housekeeping
 - **Documents:** this file started fresh; the old one is in `docs/archive/` word for word. The rebuild plan, the December audit, H-01 and the S8 to S10 design moved there too. `README.md` and

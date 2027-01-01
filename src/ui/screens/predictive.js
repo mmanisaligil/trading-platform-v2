@@ -1,12 +1,16 @@
 // ══════════════════════════════════════════════════════════════════
-// SCREEN · PREDICTIVE ENGINE — the compression watch
+// SCREEN · PREDICTIVE ENGINE — the 24-hour range and the compression watch
 //
 // v0.8's Predictive Engine scored five "precursor families" into an ignition
 // window; the audit found it non-functional (C-03, C-04, C-05). What survived
 // the research is one idea: compression is S2's precondition. So this screen
 // is a WATCH LIST of pairs in a squeeze — with what S2's own code will demand
 // if one releases — plus a live order-flow panel for the selected pair.
-// It predicts no direction, no timing and no outcome, and says so.
+// The squeeze predicts no direction, no timing and no outcome, and says so.
+//
+// One thing here is a tested forecast: how far a coin usually moves in the next
+// 24 hours (src/ui/predictive/day-range.js). Size only. It is shown with the
+// coin's own record of the last 30 days, and it doesn't depend on the timeframe.
 //
 // Scans share TradeRecon's bar-keyed cache (src/ui/scan-service.js).
 // ══════════════════════════════════════════════════════════════════
@@ -14,26 +18,27 @@
 import { html, render, repaint } from '../lib/html.js';
 import { answerSlot, setAnswer } from '../lib/answer.js';
 import { createPrefs } from '../lib/prefs.js';
-import { px, utc } from '../lib/format.js';
+import { px, utc, utcDate } from '../lib/format.js';
 import { appState } from '../app-state.js';
 import { openOrderFlowStream, fetchDepth, fetchAggTrades } from '../../adapters/binance.js';
 import { CancelledError } from '../../adapters/queue.js';
 import { getUniverse } from '../universe.js';
-import { scanQueue, scanner } from '../scan-service.js';
+import { scanQueue, scanner, ranges } from '../scan-service.js';
 import { lastClosedOpen } from '../recon/scanner.js';
 import { watchResult } from '../recon/result.js';
 import { PIP_GLYPH, pipTitle } from '../recon/pips.js';
 import { createFlowBook } from '../predictive/orderflow.js';
+import { coinRanks, MIN_AGE_DAYS, RECORD_DAYS, TESTED } from '../predictive/day-range.js';
 import { BOOK, BOOK_RUNS } from '../../paper/book-end.js';
 
 const TFS = ['15m', '1h', '4h'];                  // S2's declared timeframes
 const BOOK_TF = BOOK.tf, BOOK_TF_TITLE = BOOK_RUNS ? 'The paper book’s timeframe' : 'The timeframe paper-v1 was tested on, until it ended';
 const FALLBACK_BOOK = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'DOGEUSDT'];
 const SCOPES = { book: BOOK_RUNS ? 'BOOK · 9 MAJORS' : '9 MAJORS', top50: 'TOP 50 BY VOLUME', top100: 'TOP 100 BY VOLUME' };
-const SHOW = { watch: 'COMPRESSED + RELEASED', all: 'ALL SCANNED' };
+const SHOW = { all: 'ALL SCANNED', watch: 'COMPRESSED + RELEASED' };
 const store = createPrefs('ss.predictive.prefs.v1');
 const SQUEEZE_CAP = 50;                           // detectBBKCSqueeze stops counting at 50 bars
-const COLS = 9;
+const COLS = 11;
 const RELOAD_MS = 20_000;                         // a pair list that failed to load is tried again
 
 const sanitize = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -46,6 +51,9 @@ const usd = (v, signed = false) => {
 };
 const atrTxt = (v) => (Number.isFinite(v) ? `${v.toFixed(2)} ATR` : '—');
 const cls = (v) => (!Number.isFinite(v) || v === 0 ? '' : v > 0 ? 'pos' : 'neg');
+const edge = (price) => px(Number(price.toPrecision(4)));   // a forecast, so no more digits than it can carry
+const edges = (r) => `+${r.upPct.toFixed(1)} / −${r.downPct.toFixed(1)}%`;
+const DAY_MARK = { held: ['', 'held'], above: ['▲', 'went above the range'], below: ['▼', 'went below the range'], both: ['↕', 'went past both edges'], unknown: ['?', 'not known, hours are missing'] };
 const LEAN = { up: ['▲', 'long', 'up'], down: ['▼', 'short', 'down'], flat: ['·', 'dim', 'flat'] };
 
 export function mountPredictive(root, { params = [] }) {
@@ -53,19 +61,20 @@ export function mountPredictive(root, { params = [] }) {
   const st = {
     tf: TFS.includes(params[1]) ? params[1] : TFS.includes(prefs.tf) ? prefs.tf : BOOK_TF,
     scope: SCOPES[prefs.scope] ? prefs.scope : 'book',
-    show: SHOW[prefs.show] ? prefs.show : 'watch',
+    show: SHOW[prefs.rows] ? prefs.rows : 'all',        // `rows`: the older `show` hid every coin that isn't compressed
     auto: !!prefs.auto,
     selected: sanitize(params[0]) || sanitize(prefs.symbol) || null,
     run: null, flow: 'off',
   };
-  const persist = () => store.save({ tf: st.tf, scope: st.scope, show: st.show, auto: st.auto, symbol: st.selected });
+  const persist = () => store.save({ tf: st.tf, scope: st.scope, rows: st.show, auto: st.auto, symbol: st.selected });
 
-  let universe = [];
+  let universe = [], coins = new Map();           // coins: symbol → place by volume among the coins of the pair list
   const inflight = new Set();
   const failures = new Map();                    // `symbol|tf` → error text, until a scan of it succeeds
   const failureOf = (sym) => failures.get(`${sym}|${st.tf}`) ?? null;
+  const rangeBusy = new Set(), rangeFailures = new Map();   // symbol → error text, until its range is read
   let closed = false, loading = false, loadError = null, loadTriedAt = 0;
-  let runToken = 0, lastSeenClose = lastClosedOpen(st.tf);
+  let runToken = 0, lastSeenClose = lastClosedOpen(st.tf), lastSeenHour = lastClosedOpen('1h');
   let book = null, closeFlow = null, lastAggId = 0, flowSince = 0, lastDepthPoll = 0, lastTradePoll = 0, warnedFlow = false, restFlow = false;
   // Adds trades once each (by aggregate id), whether they came from the stream or a REST sample.
   const addTrades = (target, ts) => { for (const t of ts) if (t.id > lastAggId) { lastAggId = t.id; target.addTrade(t); } };
@@ -73,7 +82,7 @@ export function mountPredictive(root, { params = [] }) {
   root.className = 'screen';
   render(root, html`
     <div class="module-header answer-header">
-      <div class="mh-left" title="Compression watch · S2’s precondition">
+      <div class="mh-left" title="24-hour range · compression watch">
         <span class="mh-icon" style="color:var(--green)">◬</span><span class="mh-title">PREDICTIVE ENGINE</span>
       </div>
       ${answerSlot()}
@@ -94,19 +103,22 @@ export function mountPredictive(root, { params = [] }) {
       <span class="toolbar-note toolbar-spacer" title="Requests running and waiting">QUEUE <b data-queue></b></span>
     </div>
     <div class="pe-banner">
-      Watch list, not a forecast: a squeeze is S2’s precondition. S2 picks a direction only on the release bar, and signals only if its vetoes pass.
+      Next 24 h: how far a coin usually moves, not which way. The squeeze is a watch list, not a forecast: it is S2’s precondition. S2 picks a direction only on the release bar, and signals only if its vetoes pass.
     </div>
     <div class="pe-body">
       <div class="pe-left table-wrap">
         <table class="data-table recon-table pe-table">
           <thead><tr>
-            <th class="pair-th">PAIR</th><th>STATE</th><th class="num">SQUEEZE</th><th>LEAN</th><th class="num">RANGE DEPTH</th>
-            <th class="num">TO EDGES</th><th class="num">VOL NOW</th><th class="pip-th ${BOOK_RUNS ? 'st-paper' : ''}" title="S2 on this bar">S2</th><th>BAR</th>
+            <th class="pair-th">PAIR</th>
+            <th class="num" title="The price usually stays between these two edges for 24 hours from the last closed hour">NEXT 24 H</th>
+            <th class="num" title="On how many of the last ${RECORD_DAYS} UTC days the price stayed inside the range known at their start">HELD, LAST ${RECORD_DAYS} D</th><th>STATE</th><th class="num">SQUEEZE</th><th>LEAN</th><th class="num" title="Depth of the range S2 measures, in ATR">S2 RANGE</th>
+            <th class="num" title="From the close to the edges of S2’s range, in ATR">TO S2 EDGES</th><th class="num">VOL NOW</th><th class="pip-th ${BOOK_RUNS ? 'st-paper' : ''}" title="S2 on this bar">S2</th><th>BAR</th>
           </tr></thead>
           <tbody data-body></tbody>
         </table>
       </div>
       <div class="pe-right">
+        <div class="wdv2-panel"><div class="wdv2-ptitle"><span data-rangettl>◬ NEXT 24 HOURS</span><span class="wdv2-ptitle-right" data-rangesub></span></div><div data-p="range"><div class="wdv2-empty">Select a pair in the table.</div></div></div>
         <div class="wdv2-panel"><div class="wdv2-ptitle"><span data-selttl>◬ SELECTED PAIR</span><span class="wdv2-ptitle-right" data-selsub>—</span></div><div data-p="detail"><div class="wdv2-empty">Select a pair in the table.</div></div></div>
         <div class="wdv2-panel"><div class="wdv2-ptitle"><span>◬ LIVE ORDER FLOW</span><span class="wdv2-ptitle-right"><span class="ws-status-chip"><span class="ws-dot" data-wsdot></span><span data-wslabel></span></span></span></div><div data-p="flow"><div class="wdv2-empty">Select a pair in the table.</div></div></div>
       </div>
@@ -131,6 +143,8 @@ export function mountPredictive(root, { params = [] }) {
   const bookSet = () => new Set(appState.get().ledger.data?.book?.symbols ?? FALLBACK_BOOK);
   const recOf = (sym) => scanner.get(sym, st.tf);
   const fresh = (sym) => scanner.isFresh(recOf(sym));
+  const rangeDue = (sym) => coins.has(sym) && !ranges.isFresh(ranges.get(sym));
+  const due = (sym) => !fresh(sym) || rangeDue(sym);
   function scopeRows() {
     if (st.scope === 'book') { const b = bookSet(); return universe.filter(u => b.has(u.symbol)); }
     return universe.slice(0, st.scope === 'top50' ? 50 : 100);
@@ -146,7 +160,7 @@ export function mountPredictive(root, { params = [] }) {
   // ── rendering ───────────────────────────────────────────────────
   let raf = 0;
   const renderSoon = () => { if (!raf && !closed) raf = requestAnimationFrame(() => { raf = 0; renderAll(); }); };
-  function renderAll() { renderToolbar(); renderAnswer(); renderTable(); renderDetail(); }
+  function renderAll() { renderToolbar(); renderAnswer(); renderTable(); renderRange(); renderDetail(); }
 
   function renderToolbar() {
     root.querySelectorAll('.tf-btn').forEach(b => { b.classList.toggle('active', b.dataset.tf === st.tf); b.setAttribute('aria-pressed', String(b.dataset.tf === st.tf)); });
@@ -156,11 +170,11 @@ export function mountPredictive(root, { params = [] }) {
     auto.textContent = `AUTO: ${st.auto ? 'ON' : 'OFF'}`;
     auto.classList.toggle('on', st.auto);
     auto.setAttribute('aria-pressed', String(st.auto));
-    auto.title = 'Rescan scanned pairs in scope when a new bar closes';
+    auto.title = 'Rescan scanned pairs in scope when a new bar closes, and their 24-hour ranges every hour';
     const n = scopeRows().length;
     const scan = $('[data-act="scan"]');
     scan.textContent = st.run ? `SCANNING ${st.run.done}/${st.run.total}` : `SCAN ${universe.length ? `${n} ` : ''}PAIRS`;
-    scan.title = 'Read every pair of the scope on the newest closed bar. Pairs already read on it cost no request.';
+    scan.title = 'Read every pair of the scope on the newest closed bar, with its 24-hour range. Pairs already read on it cost no request.';
     scan.setAttribute('aria-disabled', String(!!st.run || !n));
     $('[data-act="stop"]').setAttribute('aria-disabled', String(!st.run));
     $('[data-queue]').textContent = `${scanQueue.active} · ${scanQueue.pending}`;
@@ -184,6 +198,18 @@ export function mountPredictive(root, { params = [] }) {
       ${res.action === 'reload' && html`<button class="btn-ghost" data-act="reload" data-k="res:reload">RETRY NOW</button>`}` });
   }
 
+  /** The two range cells of a row. */
+  function rangeCells(sym) {
+    const r = ranges.get(sym), failed = rangeFailures.has(sym);
+    const say = (text, cls = 'dim') => html`<td class="num pe-range ${cls}">${text}</td><td class="num pe-range dim">—</td>`;
+    if (!coins.has(sym)) return say('not a coin');
+    if (!r) return rangeBusy.has(sym) ? say('READING…', 'scanning') : failed ? say('FAILED', 'failed') : say('—');
+    if (r.state === 'young') return say('too new');
+    if (r.state === 'gaps') return say('prices missing');
+    const old = !ranges.isFresh(r), untested = coins.get(sym) > TESTED.top;
+    return html`<td class="num pe-range ${old ? failed ? 'failed' : 'stale' : ''}">${edges(r)}${old && ` · OLD${failed ? ', FAILED' : ''}`}${untested && html` <span class="pe-untested" title="Outside the ${TESTED.top} busiest coins, which the test covered">UNTESTED</span>`}</td><td class="num pe-range">${r.judged ? `${r.held} of ${r.judged}` : '—'}</td>`;
+  }
+
   function renderTable() {
     const message = (text, act = '') => repaint(tbody, html`<tr><td colspan="${COLS}" class="table-empty">${text}${act}</td></tr>`);
     if (!universe.length) return message(loadError ? 'No pair list, so there is nothing to show yet.' : 'Loading the pair list…');
@@ -202,6 +228,7 @@ export function mountPredictive(root, { params = [] }) {
       return html`
         <tr data-sym="${u.symbol}" class="${st.selected === u.symbol ? 'open' : ''} ${c.state === 'none' ? 'pe-dim' : ''}">
           <td class="cell-symbol"><button class="row-toggle" data-pick="${u.symbol}" data-k="row:${u.symbol}" aria-pressed="${st.selected === u.symbol}" title="Show ${u.symbol} beside the table">${u.symbol}</button>${BOOK_RUNS && st.scope !== 'book' && b.has(u.symbol) && html`<span class="tag tag-book">BOOK</span>`}</td>
+          ${rangeCells(u.symbol)}
           <td><span class="pe-state pe-${c.state}">${c.state === 'compressed' ? 'COMPRESSED' : c.state === 'released' ? 'RELEASED' : '—'}</span></td>
           <td class="num">${c.state === 'compressed' ? html`<span class="pe-meter" title="${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''} bars in squeeze"><span style="width:${Math.min(100, (c.bars / SQUEEZE_CAP) * 100).toFixed(0)}%"></span></span> ${c.bars}${c.bars >= SQUEEZE_CAP ? '+' : ''}` : '—'}</td>
           <td class="${lcls}" title="Squeeze momentum — a lean, not a direction">${arrow} ${lword}</td>
@@ -212,6 +239,42 @@ export function mountPredictive(root, { params = [] }) {
           <td class="${inflight.has(u.symbol) ? 'scanning' : isFresh ? '' : failureOf(u.symbol) ? 'failed' : 'stale'}">${inflight.has(u.symbol) ? 'SCANNING…' : `${utc(rec.barOpen).slice(5)}${isFresh ? '' : failureOf(u.symbol) ? ' · OLD, FAILED' : ' · OLD'}`}</td>
         </tr>`;
     })}`);
+  }
+
+  // The tested part of the screen: how far, how sure, and what it can't say.
+  function renderRange() {
+    const sym = st.selected, el = $('[data-p="range"]');
+    if (!sym) return;
+    const r = ranges.get(sym), ready = r?.state === 'ready', failed = rangeFailures.get(sym), busy = rangeBusy.has(sym), old = ready && !ranges.isFresh(r);
+    $('[data-rangettl]').textContent = `◬ NEXT 24 HOURS · ${sym}`;
+    $('[data-rangesub]').textContent = ready ? `${old ? 'OLD · ' : ''}${utc(r.from).slice(5)} to ${utc(r.until).slice(5)} UTC` : '';
+    const again = (word) => html`<button class="btn-ghost" data-range1="${sym}" data-k="range1" aria-disabled="${String(busy)}">${busy ? 'READING…' : word}</button>`;
+    const none = (text, act = '') => repaint(el, html`<div class="wdv2-empty">${text} ${act}</div>`);
+    if (!universe.length) return none(loadError ? 'No pair list, so there is no range yet.' : 'Loading the pair list…');
+    if (!coins.has(sym)) return none(`No range: ${sym} isn’t a coin contract of the pair list, and the range was tested on coins only.`);
+    if (!r) return none(busy ? 'Reading a month and a half of hourly prices…' : failed ? `The range of ${sym} could not be read: ${failed}` : `The range of ${sym} is not read yet.`, !busy && again(failed ? 'TRY AGAIN' : 'READ IT'));
+    if (r.state === 'young') return none(`No range yet: ${sym} has ${r.age} days of history and the range needs ${MIN_AGE_DAYS}.`);
+    if (r.state === 'gaps') return none(`No range: too many hourly prices of ${sym} are missing in the last month.`);
+
+    const live = book?.metrics().last?.price ?? null, past = live > r.high ? 'upper' : live != null && live < r.low ? 'lower' : null;
+    const list = (state) => r.days.filter(d => d.state === state).map(d => utcDate(d.at).slice(5)).join(', ');
+    const breaks = [['above', 'Above'], ['below', 'Below'], ['both', 'Past both edges'], ['unknown', 'Not known, hours missing']].filter(([s]) => list(s));
+    const rank = coins.get(sym), own = TESTED.own[sym];
+    const row = (label, price, meta, cls = '') => html`<div class="wdl-item ${cls}"><span class="wdl-label">${label}</span><span class="wdl-price">${price}</span><span class="wdl-meta">${meta}</span></div>`;
+    repaint(el, html`
+      <div class="wd-price-ladder">
+        ${row('UPPER EDGE', edge(r.high), `+${r.upPct.toFixed(1)}%`, 'pe-edge')}
+        ${row('START', px(r.start), `close at ${utc(r.from).slice(11)} UTC`)}
+        ${row('LOWER EDGE', edge(r.low), `−${r.downPct.toFixed(1)}%`, 'pe-edge')}
+      </div>
+      ${past && html`<div class="pe-past">The live price ${px(live)} is already past the ${past} edge.</div>`}
+      ${old && html`<div class="pe-old">A newer hour has closed since.${failed && ` Reading it failed: ${failed}.`} ${again(failed ? 'TRY AGAIN' : 'UPDATE')}</div>`}
+      <div class="pe-sec">LAST ${RECORD_DAYS} UTC DAYS · each against the range known at its start</div>
+      <div class="pe-held"><b>Held on ${r.held} of ${r.judged} days</b></div>
+      <div class="pe-days" aria-hidden="true">${r.days.map(d => html`<span class="is-${d.state}" title="${utcDate(d.at)}: ${DAY_MARK[d.state][1]}">${DAY_MARK[d.state][0]}</span>`)}</div>
+      <div class="pe-days-ends" aria-hidden="true"><span>${utcDate(r.days[0].at).slice(5)}</span><span>${utcDate(r.days.at(-1).at).slice(5)}</span></div>
+      ${breaks.map(([s, word]) => html`<div class="pe-broke"><span>${DAY_MARK[s][0]} ${word}</span> ${list(s)}</div>`)}
+      <div class="pe-cond">Size only, no direction. In the test (the ${TESTED.top} busiest coins, September to December 2026) the range held on ${(100 * TESTED.held).toFixed(0)}% of all coin days${own ? `, for ${sym} on ${own} of ${TESTED.days}` : ''}. When it breaks, the price often goes well past it, and many coins break on the same day.${rank > TESTED.top && html` <b>${sym} is number ${rank} by volume today, outside the ${TESTED.top} the test covered.</b>`}</div>`);
   }
 
   function renderDetail() {
@@ -332,6 +395,7 @@ export function mountPredictive(root, { params = [] }) {
     st.selected = sym; persist();
     openFlow(sym);
     if (!recOf(sym) && universe.length) scanPair(sym, st.tf);
+    if (!ranges.get(sym)) loadRange(sym);
     renderSoon();
     renderFlow();
   }
@@ -350,14 +414,30 @@ export function mountPredictive(root, { params = [] }) {
     } finally { inflight.delete(sym); renderSoon(); }
   }
 
+  /** One coin's range, kept apart from its scan: either can fail alone. */
+  async function loadRange(sym) {
+    if (!rangeDue(sym)) return true;
+    rangeBusy.add(sym);
+    renderSoon();
+    try { await ranges.load(sym); rangeFailures.delete(sym); return true; }
+    catch (e) {
+      if (e instanceof CancelledError) return true;
+      rangeFailures.set(sym, e.message);
+      log(`${sym}, 24-hour range: ${e.message}`, 'log-err');
+      return false;
+    } finally { rangeBusy.delete(sym); renderSoon(); }
+  }
+
   async function scanList(symbols, label) {
     if (!symbols.length) return;
     const token = ++runToken, tf = st.tf;
     st.run = { done: 0, total: symbols.length };
     renderSoon();
-    let failed = 0;
+    let failed = 0, noRange = 0;
     await Promise.all(symbols.map(async (sym) => {
-      if (!await scanPair(sym, tf)) failed++;
+      const [scanned, ranged] = await Promise.all([scanPair(sym, tf), loadRange(sym)]);
+      if (!scanned) failed++;
+      if (!ranged) noRange++;
       if (st.run && token === runToken) { st.run.done++; renderSoon(); }
     }));
     if (token !== runToken) return;
@@ -365,7 +445,7 @@ export function mountPredictive(root, { params = [] }) {
     const recs = symbols.map(s => scanner.get(s, tf)).filter(Boolean);
     const comp = recs.filter(r => r.compression.state === 'compressed').map(r => r.symbol);
     const rel = recs.filter(r => r.compression.state === 'released').map(r => r.symbol);
-    log(`${label} on ${tf}: ${recs.length} scanned${failed ? ` · ${failed} failed` : ''} · compressed: ${comp.join(', ') || 'none'} · released: ${rel.join(', ') || 'none'}`, comp.length || rel.length ? 'log-ok' : 'log-info');
+    log(`${label} on ${tf}: ${recs.length} scanned${failed ? ` · ${failed} failed` : ''}${noRange ? ` · ${noRange} without a 24-hour range` : ''} · compressed: ${comp.join(', ') || 'none'} · released: ${rel.join(', ') || 'none'}`, comp.length || rel.length ? 'log-ok' : 'log-info');
     if (!st.selected) select(rel[0] ?? comp[0] ?? symbols[0]);
     renderSoon();
   }
@@ -376,13 +456,14 @@ export function mountPredictive(root, { params = [] }) {
     if (!t || t.getAttribute('aria-disabled') === 'true') return;
     if (t.dataset.pick) select(t.dataset.pick);
     else if (t.dataset.scan1) scanPair(t.dataset.scan1, st.tf);
+    else if (t.dataset.range1) loadRange(t.dataset.range1);
     else if (t.dataset.act === 'reload') loadUniverse();
     else if (t.dataset.act === 'retry') scanList(scopeRows().map(u => u.symbol).filter(s => failureOf(s) && !fresh(s)), 'Retry');
     else if (t.dataset.act === 'showall') { st.show = 'all'; persist(); renderSoon(); $('[data-show]').focus(); }
     else if (t.dataset.act === 'scan') { if (!st.run) scanList(scopeRows().map(u => u.symbol), 'Scope scan'); }
     else if (t.dataset.act === 'stop') { runToken++; const n = scanQueue.clear(); st.run = null; log(`Stopped — ${n} queued request(s) cancelled`, 'log-warn'); renderSoon(); }
     else if (t.dataset.act === 'auto') { st.auto = !st.auto; persist(); renderToolbar(); log(`Auto-rescan ${st.auto ? 'ON' : 'OFF'}`); }
-    else if (t.dataset.tf) { if (t.dataset.tf !== st.tf) { st.tf = t.dataset.tf; lastSeenClose = lastClosedOpen(st.tf); persist(); renderSoon(); scanList(scopeRows().map(u => u.symbol).filter(s => !fresh(s)), `Scope scan`); } }
+    else if (t.dataset.tf) { if (t.dataset.tf !== st.tf) { st.tf = t.dataset.tf; lastSeenClose = lastClosedOpen(st.tf); persist(); renderSoon(); scanList(scopeRows().map(u => u.symbol).filter(due), `Scope scan`); } }
     else if (t.dataset.wd) location.hash = `#/watchdog/${t.dataset.wd}/${st.tf}`;
     else if (t.dataset.sym) select(t.dataset.sym);
   });
@@ -395,12 +476,13 @@ export function mountPredictive(root, { params = [] }) {
     if (!universe.length && loadError && Date.now() - loadTriedAt > RELOAD_MS) loadUniverse();
     renderToolbar();
     renderAnswer();
-    const lc = lastClosedOpen(st.tf);
-    if (lc !== lastSeenClose) {
-      lastSeenClose = lc;
-      log(`New ${st.tf} bar closed`);
+    renderRange();
+    const lc = lastClosedOpen(st.tf), lh = lastClosedOpen('1h');
+    if (lc !== lastSeenClose || lh !== lastSeenHour) {
+      if (lc !== lastSeenClose) log(`New ${st.tf} bar closed`);
+      lastSeenClose = lc; lastSeenHour = lh;
       if (st.auto && !st.run) {
-        const stale = scopeRows().map(u => u.symbol).filter(s => recOf(s) && !fresh(s));
+        const stale = scopeRows().map(u => u.symbol).filter(s => recOf(s) && due(s));
         if (stale.length) setTimeout(() => scanList(stale, 'Auto-rescan'), 3000);
       }
       renderSoon();
@@ -425,11 +507,12 @@ export function mountPredictive(root, { params = [] }) {
     loadTriedAt = Date.now();
     try {
       universe = await getUniverse();
+      coins = coinRanks(universe);
       if (closed) return;
       loadError = null;
       log(`Universe: ${universe.length} trading perpetuals`);
       if (st.selected) select(st.selected);
-      scanList(scopeRows().map(x => x.symbol).filter(s => !fresh(s)), st.scope === 'book' ? (BOOK_RUNS ? 'Book scan' : 'Majors scan') : 'Scope scan')
+      scanList(scopeRows().map(x => x.symbol).filter(due), st.scope === 'book' ? (BOOK_RUNS ? 'Book scan' : 'Majors scan') : 'Scope scan')
         .then(() => { if (!closed && !scopeRows().some(x => !fresh(x.symbol))) log('Scope is fresh for this bar (shared cache with TradeRecon)'); });
     } catch (e) {
       if (e.message !== loadError) log(`Universe load failed: ${e.message}`, 'log-err');

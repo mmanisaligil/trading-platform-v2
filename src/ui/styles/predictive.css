@@ -25,6 +25,11 @@
 }
 
 .pe-table tbody tr.pe-dim td { color: var(--text3); }
+/* The range holds for every coin, squeezed or not, so it and the name never fade with the row. */
+.pe-table tbody tr.pe-dim td.cell-symbol { color: var(--text1); }
+.pe-table tbody td.pe-range:not(.dim, .stale, .failed, .scanning) { color: var(--text1); }
+.pe-table tbody td.pe-range.stale, .pe-table tbody td.pe-range.scanning { color: var(--yellow); }
+.pe-table tbody td.pe-range.failed { color: var(--red); }
 .pe-state {
   font-family: var(--font-data); font-size: var(--fs-label); letter-spacing: 0.1em; padding: 2px 7px; border-radius: 2px;
   border: 1px solid var(--border2); color: var(--text2); white-space: nowrap;
@@ -47,6 +52,20 @@
 .pe-need.bad { color: var(--red); }
 .pe-need.bad span { color: var(--red); }
 .pe-cond { margin-top: 8px; font-size: var(--fs-data); color: var(--text3); line-height: 1.45; }
+
+/* The 24-hour range */
+.pe-untested { color: var(--yellow); font-size: var(--fs-label); }
+.pe-edge { background: var(--bg3); border-left-color: var(--text2); }
+.pe-past, .pe-old { margin-top: 8px; font-size: 13px; color: var(--yellow); }
+.pe-held { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text1); margin-bottom: 6px; }
+.pe-days { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; align-items: end; height: 20px; }
+.pe-days span { height: 20px; font-size: 11px; line-height: 20px; text-align: center; border-radius: 2px; overflow: hidden; color: var(--bg0); background: var(--text1); }
+.pe-days .is-held { height: 8px; background: var(--text3); }
+.pe-days .is-unknown { color: var(--text2); background: none; border: 1px dashed var(--border2); line-height: 18px; }
+.pe-days-ends { display: flex; justify-content: space-between; margin: 3px 0 6px; font-family: var(--font-data); font-size: var(--fs-label); color: var(--text3); }
+.pe-broke { font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); line-height: 1.5; }
+.pe-broke span { color: var(--text1); }
+.pe-cond b { font-weight: 400; color: var(--yellow); }
 
 /* Order flow */
 .pe-flow-top { display: flex; align-items: center; gap: 12px; font-family: var(--font-data); font-size: var(--fs-data); color: var(--text2); margin-bottom: 6px; }

@@ -5,6 +5,8 @@
 import { createQueue } from '../adapters/queue.js';
 import { usedWeight } from '../adapters/binance.js';
 import { createScanner } from './recon/scanner.js';
+import { createRangeLoader } from './predictive/range-loader.js';
 
 export const scanQueue = createQueue({ concurrency: 3, minGapMs: 150, weightCeiling: 1800, usedWeight });
 export const scanner = createScanner({ queue: scanQueue });
+export const ranges = createRangeLoader({ queue: scanQueue });

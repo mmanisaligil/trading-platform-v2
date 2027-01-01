@@ -18,6 +18,7 @@
 | The lab's 35 locked tests | [LAB-FINDINGS](LAB-FINDINGS.md) |
 | The map: design, questions, judge, result | [MAP-DESIGN](MAP-DESIGN.md), [QUESTIONS](research/map/QUESTIONS.md), [JUDGE](research/map/JUDGE.md), [GATE-2](research/map/GATE-2.md) |
 | Stocks | [STOCKS-PLAN](STOCKS-PLAN.md), [EQUITY-DIAGNOSTICS](EQUITY-DIAGNOSTICS.md), [STOCKS-P2-SPEC](STOCKS-P2-SPEC.md) (hash-locked), [STOCKS-P2-FINDINGS](STOCKS-P2-FINDINGS.md) |
+| How far a coin moves in 24 hours | [2021 to 2023](research/2027-01-01-range/RESULT.md), [2024 to August 2026](research/2027-01-01-range/RESULT-NEWER.md), [repaired, September to December 2026](research/2027-01-01-range/RESULT-SEALED.md) |
 | The ended paper book | [PAPER-TEST-PROTOCOL](PAPER-TEST-PROTOCOL.md) |
 | Working papers by date | [research/](research/) |
 

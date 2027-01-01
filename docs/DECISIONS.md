@@ -32,6 +32,10 @@ Handoffs are cited as **H1** ([2026-08-31 to 09-03](archive/AGENT-HANDOFF-2026-0
 | 2026-12-31 | The roadmap with nine studies before costs is approved, to be built in parallel without waiting for further decisions, with a report at each build stage. | Chat; [ROADMAP](ROADMAP.md) |
 | 2027-01-01 | After gate 2: wait for new data. The recorder keeps collecting for some months, and no new research is done until then. | Chat; [GATE-2](research/map/GATE-2.md) |
 | 2027-01-01 | The panel gets a full Macro screen, without any trading signal. | Chat; `src/ui/macro/` |
+| 2027-01-01 | One narrow exception to the pause: check on 2020 to 2023 prices whether an "80% of the time within ±X%" range holds. Sizes only, no screen changes. The pause stays otherwise. | Chat; [METHOD](research/2027-01-01-range/METHOD.md) |
+| 2027-01-01 | A second narrow exception: 2024 to August 2026 is opened once for the 24-hour range. Nothing is built from it yet, and the years stay shut for everything else. | Chat; [METHOD-NEWER](research/2027-01-01-range/METHOD-NEWER.md) |
+| 2027-01-01 | A third narrow exception: the sealed crypto months 2026-09-04 to 2026-12-31 are downloaded and opened once, for the repair of the 24-hour range only. The repair is learned once on 2020 to August 2026. Nothing is built, and the months stay sealed for everything else. | Chat; [PLAN-CALM-COINS](research/2027-01-01-range/PLAN-CALM-COINS.md) |
+| 2027-01-01 | The Predictive Engine shows each coin's repaired 24-hour range and its own record of the last 30 days. Size only, never a signal. The label calm, normal or wild waits until the stock comparison is over. | Chat; `src/ui/predictive/day-range.js` |
 | standing | Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with Claude Code" line. | [AGENTS.md](../AGENTS.md), Attribution; [audit](archive/HYGIENE-AUDIT-2026-12-28.md), finding 5 |
 
 ## 2. Recorded as decided, decider not stated
